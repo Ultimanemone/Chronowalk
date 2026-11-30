@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using ChronowalkGame.Core.Managers;
 using ChronowalkGame.Game.Data;
 using ChronowalkGame.Game.PlayerEntities;
 using ChronowalkGame.Game.Stage.Contracts;
@@ -158,6 +159,9 @@ namespace ChronowalkGame.Game.Stage
 
         public bool TrySubmitAction(PlayerAction action)
         {
+            if (GameManager.Instance != null && GameManager.Instance.IsPaused)
+                return false;
+
             if (action.Type == ActionType.EndLoop)
                 return EndCurrentLoop();
 

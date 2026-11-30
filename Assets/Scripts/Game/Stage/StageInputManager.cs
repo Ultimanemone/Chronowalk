@@ -1,3 +1,4 @@
+using ChronowalkGame.Core.Managers;
 using ChronowalkGame.Game.Data;
 using ChronowalkGame.Game.PlayerEntities;
 using ChronowalkGame.UI;
@@ -30,6 +31,9 @@ namespace ChronowalkGame.Game.Stage
 
         private void Update()
         {
+            if (GameManager.Instance != null && GameManager.Instance.IsPaused)
+                return;
+
             StageManager stage = StageManager.Instance;
             if (stage == null)
                 return;

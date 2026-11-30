@@ -2,181 +2,102 @@
 
 \subsection{Project Background}
 
-This project develops a 2.5D puzzle game in Unity. Each level is a room in which the player must complete an objective using a limited number of turns per attempt. The player may move, wait, interact with an object, or end the attempt. When the attempt ends -- because the turn allowance is used, the player is defeated, or the player chooses to stop -- the room returns to its initial state. The completed sequence of actions is retained and replayed by a ghost during the next attempt.
+This project concerns the design and implementation of a single-player puzzle game in Unity. The game is presented as a 2.5D environment, while its movement and puzzle rules use a two-dimensional grid. A level is organized as a room with a defined starting position, a turn allowance, interactive elements, and an objective. The player's task is to reason about the room and complete its objective through a sequence of short attempts.
 
-The player and ghosts occupy the same room and can affect its mechanisms. A ghost can, for example, repeat the actions that activate a switch while the current player uses the route that the switch opens. Further attempts can add more action sequences to the puzzle. The player is therefore solving the room across several attempts, rather than relying on a single uninterrupted run.
+The central mechanic changes the meaning of an attempt ending. In an ordinary retry, the room is restored and only the player's knowledge carries forward. In this project, the actions from an ended attempt are also retained. The player can create a ghost that repeats that sequence during a later attempt, while the room returns to its initial state. Further attempts can add further ghosts, allowing the player to arrange a sequence of actions across several runs. A ghost is therefore more than a visual trace: it is an actor that executes logical commands against the current room state.
 
-The project is organized into two phases. Phase 1 covers the core gameplay loop, a playable set of rooms, action recording and replay, reset behaviour, basic objectives and interactions, and a data-driven level workflow. Phase 2 is planned to add further mechanisms and hazards, progression, scoring, presentation improvements, and broader gameplay evaluation. This report describes the Phase 1 design and prototype.
+During an attempt, the player chooses among movement, waiting, and interaction. The turn allowance bounds the number of these actions in that attempt. An attempt may also be ended manually or by the player's defeat. Ending it commits the recorded commands and resets the room; restarting the whole level clears the accumulated histories. The number of attempts is not capped by the current design. The player can also restart the current attempt while retaining completed histories or remove the most recently created history when revising a plan. Level completion is checked after the player resolves an action on an exit tile.
 
-\subsubsection{ChronoWalk as a Research and Engineering Problem}
+This structure creates a puzzle that develops over time. On an early attempt, the player may discover that the available route is too long or that an object must be moved first. After the room resets, a ghost can repeat a useful part of that attempt while the current player takes another route or performs a different interaction. If the plan still fails, the player can alter the latest sequence or add another one. A sequence that does not complete the room by itself may still become a useful part of a later solution.
 
-ChronoWalk is both a game-design experiment and a software-engineering exercise. The game-design aspect asks whether a previous attempt can become an active part of a later attempt. The engineering aspect asks how to represent, synchronize, and restore the state required for that mechanic. A command that was valid in one attempt may have a different result after a ghost, box, door, or hazard changes the room. The game must therefore distinguish a player's intended action from the action's final result.
+The project separates the logical room from its visual presentation. Grid coordinates and action rules determine whether actors and objects can move or interact. Unity objects and animations present the result of those decisions. This separation is relevant to the time-loop mechanic: a replay must be resolved against the current logical state, rather than merely moving an image along the path it followed before. The same recorded command can consequently have a different result if a box, door, hazard, or actor has changed the room.
 
-The project uses a 2D grid for gameplay decisions and a 3D Unity scene for presentation. This division allows movement and puzzle rules to use discrete cell coordinates, while Unity animates the same actions in world space. It also makes the behaviour more testable: the logical destination of a move can be checked independently from an animation, and a replay can be evaluated against the same grid rules used by the current player.
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+        loopstep/.style={draw, rounded corners, align=center, text width=3.4cm,
+            minimum height=1.2cm, inner sep=6pt},
+        flow/.style={->, >=stealth, thick}
+    ]
+        \node[loopstep] (start) at (0,0)
+            {Take an attempt\\The player acts while earlier ghosts replay};
+        \node[loopstep] (end) at (4.2,0)
+            {End the attempt\\Turn limit, defeat, or player choice};
+        \node[loopstep] (reset) at (8.4,0)
+            {Commit the action history as a ghost\\Restore the room for the next attempt};
 
-\subsubsection{Position within Puzzle-Game Research}
+        \draw[flow] (start) -- (end);
+        \draw[flow] (end) -- (reset);
+        \draw[flow] (reset.south) -- (8.4,-1.8) -- (0,-1.8) -- (start.south);
+    \end{tikzpicture}
+    \caption{Conceptual gameplay cycle for the time-loop mechanic.}
+    \label{fig:gameplay-cycle}
+\end{figure}
 
-The time-loop idea appears in several forms in existing games. Some games rewind a single character or alter the relationship between time and events, while others rely on schedules that repeat and can be observed or changed across attempts. ChronoWalk uses neither global rewind nor a fixed event timeline. Instead, it preserves an ordered sequence of player commands and instantiates a ghost for the sequence. The ghost is not a passive recording; it occupies the room and interacts with mechanisms through the normal game rules.
-
-This difference makes the time-loop mechanic an object of both puzzle design and systems design. A designer must decide how many turns an attempt contains, how replayed actions are ordered, how interactions change the room, and how state is restored. A player must learn which actions are replayable, how repeated ghosts interact with hazards and objects, and how to plan the current attempt around the behaviour of earlier attempts.
-
-\subsubsection{Project Scope}
-
-The completed and in-progress scope can be divided into three areas. First, the prototype provides a grid-based room, player movement, waiting, interaction, a turn limit, and an exit objective. Second, it provides loop management through action recording, ghost replay, room reset, loop restart, level restart, and removal of the newest ghost. Third, it provides Unity data and tooling for placing tiles and room objects and initializing them into a playable stage.
-
-The implemented room is a local, single-player experience. The project does not currently include multiplayer synchronization, network authority, economy systems, character classes, enemy AI, reinforcement learning, a campaign save system, or content downloaded at runtime. These features are outside the current Phase 1 scope. The report consequently evaluates the correctness and usability of the time-loop systems rather than a commercial-scale game or an online service.
+The current Unity project provides a concrete foundation for this design. Its stage code represents the player, ghosts, grid, room objects, and turn progression as separate systems. The project includes a test-stage scene and a sample level asset, as well as an editor window for authoring room layouts. The report distinguishes this implemented foundation from the larger set of rooms and player-facing features that the project aims to add.
 
 \subsection{Motivation}
 
-In a conventional restart, the player begins again with the same world state and only their own understanding has changed. Here, a restart also turns the previous attempt into an actor. An attempt that did not solve the room can still contribute: its ghost may hold a switch, move an object, or reach a useful position while the player follows a different plan.
+The motivation for the project is to make repeated attempts directly useful to puzzle solving. A restart conventionally gives the player another chance to act with improved knowledge, but the preceding actions disappear from the world. Here, the action history remains and can contribute as an independent actor. This turns planning over time into part of the room's spatial puzzle: the player must consider where earlier actors will go, what they will interact with, and which actions should be reserved for the current attempt.
 
-This makes the action sequence itself part of the solution. The player must consider what to do now and what they want a future ghost to do. A short turn allowance gives each attempt a clear planning limit, while the room reset makes it possible to revise a plan and try again. The design aims to make experimentation useful by showing the consequences of an attempt in the next one.
+The mechanic is distinct from a global rewind system. Rewinding ordinarily changes the state of the same actor or reverses events in the same timeline. The proposed game instead keeps the room's initial configuration as a reset point and replays selected player commands as ghosts. It is also distinct from a story-based time loop in which the player chiefly learns a repeating sequence of events. In this design, the recorded sequence physically participates in the puzzle and can change the room according to its present state. These distinctions make the replay rule itself a core part of the game design.
 
-\subsubsection{Why a Limited Turn Allowance Is Useful}
+The turn allowance supports this design by giving each sequence a finite length. The player can use an attempt to make progress, test an interaction, move an object, or place a future ghost in a useful position. Ending an attempt converts those choices into a repeatable contribution. Since the current design does not impose a fixed number of attempts, experimentation is encouraged; the per-attempt allowance supplies the immediate planning constraint. This balance is intended to make an unsuccessful attempt informative and potentially useful without making every attempt costless in terms of planning.
 
-The turn limit gives each attempt a visible and bounded purpose. Without a limit, a player could explore indefinitely and the loop mechanic would provide little need for planning. The limit in ChronoWalk is therefore both a puzzle constraint and a reset trigger. It forces the player to decide whether an attempt should collect information, manipulate a mechanism, create a useful ghost position, or move directly toward the exit.
+The project also has an engineering motivation. A replay mechanic depends on the game storing enough information to reproduce commands, resolving several actors consistently, and restoring all mutable room state without erasing the histories that remain relevant. Grid-based, turn-based rooms provide a bounded setting in which these behaviours can be specified and inspected. The implementation can therefore examine questions such as whether the same command sequence produces the same logical result, whether reset restores the room correctly, and whether the player can understand why a replayed action succeeds or fails.
 
-The limit also creates a clear unit of synchronization. One player action advances the logical turn index by one, and each ghost attempts to replay the action at the same index. The turn-based structure avoids the ambiguity of free-running animation: if two actors act in the same turn, their results are evaluated by the stage manager rather than by incidental frame timing.
-
-\subsubsection{Why Replayable Actors Improve the Puzzle}
-
-A replayable actor has an effect that cannot be obtained by information alone. A ghost can stand on a switch, push a box, open a path, or die at a hazard while the current player uses a different route. The puzzle can consequently contain goals that require parallel or sequential cooperation between attempts.
-
-This mechanic also permits a form of constructive failure. An attempt that does not reach the exit can still contribute an action sequence that improves the next attempt. At the same time, failure must remain understandable. The player should be able to identify whether a ghost failed because the target was blocked, the mechanism was unavailable, the target was outside the room, or the original sequence ended too early.
-
-\subsubsection{Expected Player Experience}
-
-The intended experience is one of experimentation and revision. The player reads the room, predicts the effect of a small set of actions, creates an attempt, and observes the room after reset. As ghosts accumulate, the player must distinguish the role of the current player from that of earlier attempts while remaining within the current turn limit.
-
-The intended difficulty curve is gradual. Initial rooms should establish movement, waiting, interaction, and the basic loop reset. Later rooms should combine ghosts with boxes, doors, traps, lasers, and limited turn budgets. Difficulty should arise from combining understandable rules, not from adding unexplained exceptions or hidden event order.
+Finally, the project is intended to produce a playable prototype and a reusable workflow for room iteration, rather than only a written mechanic proposal. A small set of rooms can introduce the core rules one at a time and then combine them. A level-authoring tool can shorten the cycle between changing a layout and trying it in the game. The value of the prototype depends on both the correctness of the loop and the clarity of its presentation: a technically repeatable puzzle is not useful if its objective, turn limit, or ghost behaviour is difficult to read.
 
 \subsection{Project Challenges}
 
-The main challenge is reliable and understandable replay. The game must record player commands and reproduce them consistently, including when an action has a different result in a later attempt. For example, a move that was possible before may be blocked by an object moved by another ghost. The rules for such cases, as well as the order in which players, ghosts, and room mechanisms act, must be defined clearly enough for players to plan around them.
+\textbf{Action recording and replay.} The game must record player intent in a form that can be read again on a later attempt. The current action model uses logical action types and direction data for move and interaction commands; it does not need to store animation frames as the puzzle's history. During replay, the command is resolved against the room as it exists at that moment. A move that was possible in the original attempt may now be obstructed, and an interaction target may have changed state. The replay system must use the same rules as the current player and make the outcome understandable rather than imply that the old result is guaranteed to repeat.
 
-Resetting the room presents a related state-management challenge. Room objects and mechanisms must return to their starting states at the end of an attempt, while the action histories needed by ghosts persist. A full level restart must also be distinguished from ending one attempt, since restarting a level should clear the histories built within it.
+Replay also requires a defined relationship between each ghost's history and the current turn. Each history may contain fewer actions than the current attempt, and several histories may be active at once. The game must stop a ghost from reading the wrong turn or duplicating an action after a reset. The stage controller therefore needs to own turn progression and coordinate player commands, ghost playback, object responses, hazard checks, and turn-limit evaluation. These responsibilities must remain explicit so that actor timing is not determined accidentally by Unity's frame update order.
 
-The project also needs a practical way to create and revise puzzle rooms. Each level must describe its layout, starting conditions, objectives, turn allowance, and interactive objects in data that the game can load. A basic level-creation workflow is included in the Phase 1 scope so that rooms can be iterated without implementing each one as a separate Unity scene.
+\textbf{Reset and state ownership.} Ending an attempt and restarting a level have different effects. At an ordinary loop reset, player and room state must return to their initial values while completed action histories remain available. Removing the newest ghost must remove only that history and then restore the room. Restarting the level has the broadest scope: it clears completed histories as well as resetting the room. State that changes during play can belong to different objects, including actor positions, door states, trap states, box positions, and object activation. A reset procedure must restore all such values, not just the player's starting position.
 
-\subsubsection{Replay Consistency}
+\textbf{Interaction and resolution rules.} The room combines movement, pushing, interaction, and hazards. Walls and closed doors can constrain movement; boxes can be pushed when the destination permits it; a door can change state through interaction; traps can defeat actors or, in a fillable-hole configuration, be covered by a box; and laser beams can be obstructed by suitable objects. These interactions must be resolved in a consistent order. The same room layout and action histories should not produce different results because two actors or room systems happened to update in a different order. The project must also distinguish a valid action from its visible animation so that the presentation follows the logical result.
 
-A ghost must replay the recorded commands in the same order and according to the same rules as the original player. Storing rendered positions or animation frames alone would be insufficient because an old position can no longer be valid after room objects move. The project therefore records logical actions and uses the current grid and room state to resolve each replay.
+\textbf{Puzzle communication and progression.} The player needs enough information to reason about the room: the objective, the remaining turns, the ghosts that will act, and the consequences of interactions. The game should communicate relevant state changes and failed actions clearly. Difficulty presents a related design problem. If too many rules are introduced at once, the player may not know which part of a replay caused the outcome; if rooms do not combine rules, the central multi-attempt mechanic may not be demonstrated. The intended level sequence should therefore introduce mechanics incrementally and use later rooms to combine familiar rules.
 
-Determinism is also needed for debugging. Given the same level, turn sequence, room state, and ghost histories, the stage should produce the same result. This requirement makes the stage state machine, ghost readiness checks, and turn-resolution order central to the implementation.
-
-\subsubsubsection{Replay Failure and Feedback}
-
-When replay encounters an invalid or blocked command, the system must not silently interpret it as success. A blocked move is not a move to the target cell, and a failed interaction must not open a door or change a mechanism. The interface and stage log should eventually communicate these differences clearly enough for a player to adjust the room plan.
-
-\subsubsubsection{Actor and Object Synchronization}
-
-At the end of a turn, all actors must have been processed before hazards and environment effects are checked. A ghost should not act outside its turn index, and a player should not submit a second command before the current turn resolves. The stage manager is consequently responsible for action acceptance and for coordinating the player, ghosts, mechanisms, hazards, and counter updates.
-
-\subsubsection{Room-State Restoration}
-
-Room reset is difficult because the initial layout, runtime state, and action histories have different lifetimes. Initial level data should remain unchanged. Runtime values such as door state, trap state, box position, and player position must return to their loop-start values. Completed \texttt{LoopActionLog} objects must remain available for ghost creation. Restarting the entire level must remove all completed histories, whereas restarting a current loop must retain them.
-
-The snapshot mechanism must cover both transforms and component state. Restoring only a player's position would leave mechanisms in a changed state and make the next attempt inconsistent. In turn, a snapshot must restore the hierarchy safely even if an object has become inactive or has been destroyed.
-
-\subsubsection{Level-Authoring Reliability}
-
-Puzzle content must be practical to create and revise. The level representation needs to store grid dimensions, origin, player start, player facing, turn limit, tile placements, object placements, directions, and pushability options. It must also reject invalid configurations that could leave the player outside the room or cause multiple elements to occupy the same logical layer.
-
-A level editor should share the same data types and validation rules as the runtime. A level that can be previewed but fails during stage initialization is of limited value. The editor and loader must therefore use \texttt{LevelData}, \texttt{ObjectData}, tile definitions, object definitions, and grid bounds consistently.
-
-\subsubsection{Human Factors and Presentation}
-
-The mechanic is not understandable from code alone. The player needs an identifiable avatar, visually distinct ghosts, clear movement, and readable feedback for doors, boxes, hazards, and room reset. The remaining turn count, loop number, and reason for reset or loop completion should also be presented.
-
-Presentation must not hide gameplay rules. An animation should not imply that a move succeeded when the logical destination was blocked. The code must validate the action, update the logical grid, and then animate the accepted result. This separation is especially important for replay and debugging.
+\textbf{Level authoring and validation.} A room description must capture its grid, start position, turn allowance, placements, and completion condition. The editor and stage loader must agree about how those values are interpreted. The current editor separates tile placement from object placement, supports a tile and an object in the same cell, and expands the effective grid bounds to include placed elements. Validation must catch configurations that the runtime cannot support, such as duplicate placements on the same layer or a player start placed on a blocking tile. Reliable authoring is necessary for iteration and for diagnosing whether a puzzle failure comes from its design or from invalid level data.
 
 \subsection{Project Objectives}
 
-Phase 1 has the following objectives:
+The general objective is to design and implement a playable Unity prototype that demonstrates a deterministic, turn-based puzzle loop in which previous player attempts become active ghosts. The prototype should show how action histories can be combined across attempts to complete a room, and it should provide the technical and authoring foundation needed to create and evaluate a small sequence of puzzles. The following objectives define the intended work; later sections should evaluate them against the features and evidence actually present in the project.
 
 \begin{itemize}
-    \item review relevant time-loop, puzzle, and action-replay designs;
-    \item define the gameplay loop, turn phases, reset rules, and system architecture;
-    \item implement player movement, waiting, and interaction, with a turn limit for each attempt;
-    \item record actions and replay completed attempts through ghosts;
-    \item reset room state while preserving the histories required for replay;
-    \item implement basic environmental interactions, objectives, and completion conditions;
-    \item store level data in Unity \texttt{ScriptableObject} assets and provide a basic level-creation workflow;
-    \item integrate the systems into a playable prototype and produce a Game Design Document.
+    \item \textbf{Define the game rules.} Specify the grid model, available player actions, turn allowance, attempt-ending conditions, ghost behaviour, reset operations, actor resolution, and level-completion rule.
+    \item \textbf{Implement the core attempt loop.} Support movement, waiting, and interaction; record the current attempt's commands; commit its history when it ends; replay completed histories as ghosts; and allow a new attempt to begin from restored room state.
+    \item \textbf{Implement loop controls and reset scopes.} Provide a way to end an attempt, restart the current attempt while retaining earlier ghosts, remove the most recently completed ghost, and restart the whole level with its histories cleared.
+    \item \textbf{Provide basic puzzle interactions.} Implement selected room elements needed to demonstrate the loop, including blocking terrain, an exit, pushable boxes, doors, and the supported trap or laser behaviours. Each element should participate in the same room and turn rules.
+    \item \textbf{Create demonstrative room content.} Develop a small, curated set of puzzle rooms that teaches the turn limit and loop reset before requiring cooperation between the player and ghosts. Each room should have a clear objective and should demonstrate a specific rule or combination of rules.
+    \item \textbf{Plan a simple player-facing flow.} The intended menu flow is a main menu with Start and Quit, followed by a level selector and access to a selected room. Basic sequential unlocking after level completion is a limited progression target for this prototype, not a complete campaign system.
+    \item \textbf{Support level creation.} Provide a data-driven room representation and a Unity Editor workflow for placing tiles and objects, editing start and turn-limit values, previewing rooms, and identifying invalid configurations.
+    \item \textbf{Integrate and evaluate the prototype.} Bring the gameplay and level systems together in a build that can be played through representative rooms. Evaluate replay consistency, reset behaviour, level correctness, and whether the rules and objectives are understandable, reporting only tests or measurements that have actually been carried out.
+    \item \textbf{Document the work.} Maintain the Game Design Document and technical report so that intended design, implemented features, observed results, and future proposals are clearly distinguished.
 \end{itemize}
 
-The number of attempts is not intended to be capped in the current design; the constraint is the turn allowance within each attempt. More advanced ghost coordination, hazards, hostile creatures, level progression, efficiency scoring, and expanded evaluation are planned for Phase 2.
+These objectives describe the project target, not a claim that every feature is complete. In particular, the desired menu flow, unlock progression, and multi-room sequence must be checked against the current Unity build before being reported as delivered. The evaluation should identify partial completion and implementation gaps rather than treating the initial design list as evidence of success.
 
-\subsubsubsection{Gameplay Objectives}
+\subsection{Project Scope}
 
-The gameplay objective is to complete a room by reaching an exit. The player may need to use previous ghosts to manipulate mechanisms or remove barriers. The core implementation should make move, wait, interact, and end-loop behaviour available without adding a separate rule for every room type. Puzzle mechanisms should use the same turn lifecycle and logical grid.
+\textbf{Gameplay scope.} The game is a local, single-player experience in which the player solves one grid-based room at a time. The core actions are move, wait, and interact. The turn limit applies to actions in an attempt, while ending an attempt is a separate loop-control operation. An attempt can end through manual choice, defeat, or exhaustion of its turn allowance. Completed command histories persist as ghosts across ordinary resets; deleting the latest history and restarting the entire level have separate reset scopes. The current completion rule is based on reaching an exit while the player is alive.
 
-\subsubsubsection{Technical Objectives}
+The room-element scope is limited to mechanics supported by the current code or explicitly selected for the prototype. The runtime code includes components for boxes, doors, traps, laser beams, and exit-based completion, as well as wall and corridor tiles. The planning notes also discuss levers, conveyors, mirrors or prisms, turrets, and crevices. Those notes describe design ideas and future mechanisms; their presence in an idea list or as a data definition does not establish that a complete runtime behaviour is implemented. They should be treated as future or incomplete work unless the implementation and an appropriate level demonstrate otherwise.
 
-The technical objective is to maintain a clear ownership of state and event order. The stage manager owns stage transitions and turn progression. The grid manager owns logical coordinates and movement rules. The player and ghost classes execute actions. Snapshot components restore changing room values, and level assets supply initial room configuration.
+\textbf{Current prototype status.} The Unity project currently contains the Bootstrap and StageTest scenes in its build settings and one authored \texttt{StageTestLevel} asset in the level resources. That asset sets a 12-turn allowance for its test room. The project also contains a separate Level Editor scene and a custom Unity Editor window for authoring level assets. This provides a testable foundation, but it is not yet the planned multi-room player experience. The current source does not include a main-menu or level-selector screen, nor a completion-based unlock system. Those features are objectives for the intended demonstration and must be described as planned until they are implemented.
 
-\subsubsubsection{Quality and Evaluation Objectives}
+Room data in the current Unity project is represented by \texttt{LevelData} ScriptableObject assets. The editor creates and saves those assets through Unity's asset database. Although the planning notes mention JSON, no JSON level-loading or saving workflow is present in the Unity source examined for this report. The report should describe the asset-based workflow as the current implementation and reserve JSON for a future change if it is later built.
 
-The prototype should be readable, deterministic, and maintainable. Replay should be correct for the same sequence and room state, reset operations should return to the intended scope, and level validation should catch invalid configurations. The project should also make failures visible so that incorrect movement or interaction is easier to diagnose.
+\textbf{Interface and presentation scope.} The prototype requires a readable presentation of the room and enough feedback to make the rules understandable. Its intended player-facing flow includes the main menu and level selector described above; within a room, the player should be able to identify the objective, turn allowance, active ghosts, and loop controls. The current StageTest scene contains canvas image elements, and the source includes gameplay input handling and a camera component. However, no functional main menu, level selector, unlock flow, settings interface, or in-game text display for the objective and turn counters is present in the project snapshot. Visual assets may remain provisional during the prototype stage, provided the player, ghosts, tiles, objects, hazards, and important object states can be distinguished. Final production art, extensive animation, and broad visual-effects polish are outside the essential scope of the core-loop demonstration.
 
-\subsubsection{Expected Deliverables}
+\textbf{Project boundaries.} The prototype does not aim to provide multiplayer, network synchronization, an online service, a complete campaign, a scoring economy, a persistent player profile, or content delivery at runtime. The planning notes place additional mechanisms such as turrets, prisms or mirrors, conveyors, and crevices in a later phase, alongside optional in-game editing and level sharing. They are not prerequisites for demonstrating the initial loop. Similarly, a basic level selector with sequential unlocking is narrower than a campaign system; it can guide the demonstration without implying a complete progression feature set.
 
-The Phase 1 deliverables are the playable Unity prototype, source implementation, level assets, a level-editor tool, the game-design document, and this report. Screenshots and test evidence can be added to later chapters after they have been captured from the actual build. Numerical claims about frame rate, completion success, or test counts will not be reported unless measured data is available.
+\subsection{Development Approach and Report Organization}
 
-\subsection{Development and Evaluation Scope}
+Development follows the dependencies among the game systems. The grid and action rules establish how a single player command changes the room. Recording can then store those commands, and the ghost system can replay them using the same rules. Reset logic follows once there is mutable room state to restore and completed histories to preserve. Basic room elements are integrated with the turn lifecycle, after which the level editor and sample room can be used to iterate on puzzle content. The intended player-facing menu and multi-room sequence should be added after the core stage loop is stable, so that navigation and unlocking do not obscure defects in replay or reset behaviour.
 
-\subsubsection{Development Phases}
+Evaluation should follow the same progression. Component-level checks can examine movement, interaction, pushing, hazards, and state restoration. Turn-loop checks can examine action recording, ghost readiness, loop completion, deletion of the newest history, and level restart. Finally, representative playthroughs can assess whether the puzzle objectives, turn allowance, and ghost effects are clear. Any claims about success rates, performance, or player feedback require corresponding measured or recorded evidence; they should not be inferred from the design alone.
 
-Development is organized into foundational implementation, system integration, content authoring, and evaluation. The first phase establishes grid movement and the stage state machine. The second establishes action recording and ghost replay. The third establishes reset snapshots, mechanism state, level loading, and level editing. The final phase evaluates the prototype, identifies defects, and records remaining work.
-
-This order is deliberate. Ghost replay cannot be validated before movement and interaction have stable rules, and reset cannot be validated until the room contains stateful objects. A level editor is similarly most useful after the runtime format is stable. The process allows each system to be tested before subsequent systems depend on it.
-
-\subsubsection{Testing Scope}
-
-The testing scope is divided into component validation, turn-system integration, and gameplay evaluation. Component validation should cover movement, blocked destinations, interaction targets, pushable objects, door state, trap state, and snapshot restoration. Turn-system integration should cover loop ending, ghost readiness, turn indexing, counter updates, reset, and level restart.
-
-Gameplay evaluation should examine whether the player understands the objective, turn limit, ghost behaviour, reset, and mechanism responses. It should also examine whether a room can be solved consistently and whether repeated ghosts create useful puzzle alternatives. Formal automated tests will be identified in the implementation and evaluation chapter if they exist in the repository.
-
-\subsubsection{Technical Risks}
-
-The principal technical risks are replay drift, incomplete snapshot coverage, unclear actor ordering, invalid level placements, and state transitions that allow duplicate input. Replay drift may occur if a ghost is resolved with the wrong turn index or uses a rule different from the current player. Snapshot omissions may leave a door, trap, or box changed after reset. Invalid placements may create overlapping objects or unsupported player starts.
-
-These risks are mitigated by a shared action resolver, explicit stage states, \texttt{IStateful} snapshots, level validation, and fixed turn resolution. Remaining risks must be tested through implementation evidence and controlled gameplay runs rather than assumed to be resolved.
-
-\subsubsection{Scope Boundaries}
-
-Phase 1 does not include an unlimited number of simultaneous room behaviours or a complete campaign. It is a single-room prototype with the core loop and selected mechanisms. A level may contain several mechanisms, but no progression, unlock, score economy, campaign map, or persistent player profile is required for the Phase 1 objective.
-
-Phase 2 may expand ghost coordination, hazards, hostile creatures, level progression, efficiency scoring, presentation, and usability. These plans are possible extensions but must not be described as already implemented. The report separates intended work from the functionality present in the Unity project.
-
-\subsection{Development Approach}
-
-Development begins by defining the action and reset rules, then implementing movement and interaction. Action recording and ghost replay are built on those rules, followed by room reset and basic mechanisms. Once the loop is in place, a set of rooms can introduce the mechanics gradually and combine them into puzzles that require cooperation across attempts. The Unity \texttt{ScriptableObject} level format and level-editor workflow support iteration on this content.
-
-The remainder of the report reviews related games and design concepts, describes the prototype's architecture and implementation, and presents deployment, evaluation, limitations, and conclusions.
-
-\subsubsubsection{Rule-First Development}
-
-The gameplay rules are implemented before presentation is treated as complete. A move, for example, is first resolved against grid and object rules; an animation is then used to present the result. If the logical action fails, the presentation should not move the actor to an invalid cell. This approach keeps visual changes and gameplay state aligned.
-
-\subsubsubsection{Iterative Room Construction}
-
-The level editor supports an iteration cycle in which a room can be placed, previewed, validated, and revised. During playtesting, mechanics should be introduced one at a time. A first room may test movement and reset, a later room may test box pushing or doors, and a more advanced room may combine those mechanisms with ghosts and hazards.
-
-\subsubsubsection{Incremental Verification}
-
-Each major mechanic is verified before it is combined with others. Movement and waiting establish the turn index. Interaction establishes mechanism changes. Ghost replay establishes that the history is read and resolved correctly. Reset establishes that runtime state and histories do not interfere. This sequence reduces the number of variables that can cause a defect in complex puzzles.
-
-\subsubsubsection{Design and Implementation Traceability}
-
-The report follows the same structure as the implementation: problem and motivation, gameplay and system design, implementation and evaluation, then conclusions. This provides a trace from a design requirement to an implementation responsibility and, ultimately, to verification. Unsupported or planned features are identified separately from completed functionality.
-
-\subsection{Report Organization}
-
-Chapter 2 reviews the technical and conceptual background. It examines time-loop and replay precedents, Unity architecture, state management, action replay, and level representation.
-
-Chapter 3 defines the problem, gameplay rules, system design, turn resolution, reset semantics, and level-data architecture. It explains how requirements become runtime responsibilities.
-
-Chapter 4 describes implementation and evaluation. It identifies the concrete Unity components, deployment setup, tests, measured or observed results, technical findings, limitations, and improvements.
-
-Chapter 5 summarizes the project and identifies achieved objectives, incomplete objectives, lessons learned, and future work. The report therefore distinguishes current implementation from proposal and from planned Phase 2 expansion.
+The report is organized to move from context to implementation and evaluation. Section 2 reviews related time-loop and puzzle games, action recording and replay, state management, and level representation. Section 3 describes the architecture, gameplay rules, runtime systems, level data, editor workflow, and planned room design. Section 4 is reserved for deployment, testing, gameplay and technical evaluation, limitations, and a comparison of results with the project objectives. Section 5 summarizes the completed work, identifies objectives that remain incomplete, and discusses lessons and future development. Throughout the report, the current prototype is distinguished from planned features so that the scope and evidence remain clear.
