@@ -12,8 +12,8 @@ RenderTexture:
     Hash: 00000000000000000000000000000000
   m_IsAlphaChannelOptional: 0
   serializedVersion: 6
-  m_Width: 373
-  m_Height: 336
+  m_Width: 730
+  m_Height: 370
   m_AntiAliasing: 1
   m_MipCount: -1
   m_DepthStencilFormat: 94
