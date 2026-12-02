@@ -1,0 +1,1116 @@
+\chapter{Kiểm thử và đánh giá}
+\section{Kiểm thử mức đơn vị (Unit Test)}
+
+
+%-----------------------------------------------------------
+\subsection{Mục tiêu và Môi trường kiểm thử}
+%-----------------------------------------------------------
+
+Kiểm thử mức đơn vị được thực hiện nhằm xác minh tính đúng đắn của từng thành phần logic độc lập trong hệ thống, tách biệt khỏi pipeline kết xuất đồ họa và phần hạ tầng mạng thời gian thực. Framework được sử dụng là \textbf{Unity Test Framework} tích hợp trong Unity, dựa trên nền tảng \textbf{NUnit}. Ở phiên bản hiện hành, thư mục \texttt{Assets/Tests/} chứa tổng cộng \textbf{38 tệp C\#}, bao gồm \textbf{36 tệp bộ kiểm thử} và \textbf{2 tệp tiện ích dùng chung}; trong đó có \textbf{5 tệp Edit Mode}, \textbf{31 tệp Play Mode} và \textbf{2 tệp Utilities}.
+
+\begin{itemize}
+    \item \textbf{Edit Mode} (\texttt{Assets/Tests/EditMode/}): Được sử dụng cho các hàm thuần túy hoặc logic suy diễn không phụ thuộc vòng đời \texttt{MonoBehaviour}. Nhóm này hiện bao phủ các ca kiểm thử của \texttt{Balance}, \texttt{ROLEPLAYER}, \texttt{PlantModel.GetBestAction()} và\\ \texttt{PlantModel.GetCardNameFromId()}.
+
+    \item \textbf{Play Mode} (\texttt{Assets/Tests/PlayMode/}): Được sử dụng cho các thành phần cần \lstinline{Awake()}, \texttt{Start()}, coroutine hoặc các singleton do Unity khởi tạo. Nhóm này bao phủ các hệ con như quản lý tài nguyên, sát thương, hợp nhất đơn vị, Gacha, điều kiện thắng thua, suy diễn AI và các kịch bản cô lập hành vi PvP.
+
+    \item \textbf{Test Utilities} (\texttt{Assets/Tests/Utilities/}): Cung cấp hai thành phần hỗ trợ dùng chung. \texttt{GameManagerStub} khởi tạo toàn bộ phân cấp \texttt{GameManager} bằng mã, bao gồm\\ \texttt{PointManager}, \texttt{Map}, \texttt{MergeManager}, \texttt{PlantCardManager}, \lstinline{ZombieCardManager},\\ \texttt{UpdateBrainManager} và các phụ thuộc giao diện tối thiểu. \texttt{TestSOFactory} tạo các \texttt{ScriptableObject} rút gọn phục vụ kiểm thử chi phí, khởi tạo chỉ số và ánh xạ hành động.
+\end{itemize}
+
+Trong toàn bộ suite, mẫu \textbf{Arrange--Act--Assert} được áp dụng nhất quán, đồng thời trạng thái tĩnh luôn được làm sạch bằng \texttt{[SetUp]/[TearDown]} thông qua các lời gọi như\\ \texttt{Balance.ResetAllToDefault()} và \texttt{ROLEPLAYER.Reset()}. Nhờ đó, từng ca kiểm thử được thực thi trong môi trường cô lập, hạn chế hoàn toàn hiện tượng ô nhiễm trạng thái giữa các lần chạy.
+
+%-----------------------------------------------------------
+\subsection{Các kịch bản kiểm thử cốt lõi}
+%-----------------------------------------------------------
+
+Bảng~\ref{tab:unit_tests_economy} đến Bảng~\ref{tab:unit_tests_ai} tổng hợp các ca kiểm thử cốt lõi được phân nhóm theo sáu miền chức năng chính của hệ thống sau khi bộ kiểm thử được cập nhật.
+
+% ── NHÓM 1: Kinh tế tài nguyên ──────────────────────────────────────────────
+
+\begingroup
+\renewcommand{\arraystretch}{1.3}
+\setlength{\tabcolsep}{4pt} % Giảm khoảng cách giữa các cột để có thêm không gian
+\begin{tabularx}{\linewidth}{
+    >{\RaggedRight\hspace{0pt}\arraybackslash}p{0.25\linewidth} 
+    >{\RaggedRight\hspace{0pt}\arraybackslash}X 
+    >{\RaggedRight\hspace{0pt}\arraybackslash}X 
+    c
+}
+\caption{Kiểm thử hệ thống tài nguyên, chi phí và cô lập tài nguyên giữa hai phe.}
+\label{tab:unit_tests_economy} \\
+\hline
+\textbf{Chức năng kiểm thử} & \textbf{Kịch bản / Đầu vào} & \textbf{Kết quả kỳ vọng} & \textbf{Trạng thái} \\
+\hline
+\endfirsthead
+
+\multicolumn{4}{c}{\tablename~\thetable: (Tiếp tục)} \\
+\hline
+\textbf{Chức năng kiểm thử} & \textbf{Kịch bản / Đầu vào} & \textbf{Kết quả kỳ vọng} & \textbf{Trạng thái} \\
+\hline
+\endhead
+
+\hline
+\endfoot
+\endlastfoot
+
+% --- BLOCK 1 ---
+\textbf{Quản lý tài nguyên Sun} \newline (\brcode{PointManager_SunEconomy})
+  & Sau \brcode{Start()} & \brcode{PlantSun}=50 & \textcolor{green!60!black}{Pass} \\
+  & \brcode{ChangePlantSun(+25)} từ 50 & \brcode{PlantSun}=75 & \textcolor{green!60!black}{Pass} \\
+  & \brcode{ChangePlantSun(-75)} từ 100 & \brcode{PlantSun}=25 & \textcolor{green!60!black}{Pass} \\
+  & \brcode{ChangePlantSun(-50)} từ 10 & \brcode{PlantSun}=0, không âm & \textcolor{green!60!black}{Pass} \\
+  & \brcode{ChangePlantSun(+100)} từ 9990 & \brcode{PlantSun}=\brcode{SUN.MAXIMUM} (10\,000) & \textcolor{green!60!black}{Pass} \\
+\hline
+
+% --- BLOCK 2 ---
+\textbf{Quản lý tài nguyên Brain} \newline (\brcode{PointManager_BrainEconomy})
+  & Sau \brcode{Start()} & \brcode{ZombieBrain}=$-100$ & \textcolor{green!60!black}{Pass} \\
+  & \brcode{ChangeZombieBrain(+150)} từ $-100$ & \brcode{ZombieBrain}=50 & \textcolor{green!60!black}{Pass} \\
+  & \brcode{ChangeZombieBrain(-200)} từ $-50$ & \brcode{ZombieBrain}=\brcode{BRAIN.MINIMUM} ($-100$) & \textcolor{green!60!black}{Pass} \\
+  & \brcode{ChangeZombieBrain(+100)} từ 9990 & \brcode{ZombieBrain}=\brcode{BRAIN.MAXIMUM} (10\,000) & \textcolor{green!60!black}{Pass} \\
+\hline
+
+% --- BLOCK 3 ---
+\textbf{Đặt lại tài nguyên chung} \newline (\brcode{PointManager.ResetPoint})
+  & Đặt Sun=500, Brain=300 rồi gọi \brcode{ResetPoint()} & Cả \brcode{PlantSun} và \brcode{ZombieBrain} cùng về 0 & \textcolor{green!60!black}{Pass} \\
+\hline
+
+% --- BLOCK 4 ---
+\textbf{Chi phí hiệu dụng Plant} \newline (\brcode{PlantCardManager_SpendLogic})
+  & Sun=200, \brcode{Cost}=100, \brcode{PlantCostMul}=0 & \brcode{TrySpendFor}=\brcode{true}, Sun còn 100 & \textcolor{green!60!black}{Pass} \\
+  & Sun=50, \brcode{Cost}=100, \brcode{PlantCostMul}=0 & \brcode{TrySpendFor}=\brcode{false}, Sun giữ 50 & \textcolor{green!60!black}{Pass} \\
+  & Sun=80, \brcode{Cost}=100, \brcode{PlantCostMul}=50 & Giá hiệu dụng = 50; Sun còn 30 & \textcolor{green!60!black}{Pass} \\
+  & Sun=0, \brcode{Cost}=100, \brcode{PlantCostMul}=150 & Giá chặn tại 0; mua được, Sun giữ 0 & \textcolor{green!60!black}{Pass} \\
+\hline
+
+% --- BLOCK 5 ---
+\textbf{Chi phí hiệu dụng Zombie} \newline (\brcode{ZombieCardManager_SpendLogic})
+  & \brcode{Cost}=100, \brcode{Mult}=1.25, \brcode{ZombieCostMul}=0 & Giá = $\mathrm{Round}(100 \times \frac{1.25}{5}) \times 5 = 125$ & \textcolor{green!60!black}{Pass} \\
+  & \brcode{Cost}=100, \brcode{Mult}=1.0, \brcode{ZombieCostMul}=50 & Giá hiệu dụng = 50 & \textcolor{green!60!black}{Pass} \\
+  & Brain=200, giá=125 & \brcode{TrySpendFor}=\brcode{true}, Brain còn 75 & \textcolor{green!60!black}{Pass} \\
+  & Brain=50, giá=125 & \brcode{TrySpendFor}=\brcode{false}, Brain giữ 50 & \textcolor{green!60!black}{Pass} \\
+\hline
+
+% --- BLOCK 6 ---
+\textbf{Cô lập tài nguyên PvP} \newline (\brcode{PvP_ResourceIsolation}, \newline \brcode{PvP_EffectiveCostIsolation})
+  & Sun=100, Brain=200; gọi \brcode{ChangePlantSun(-50)} & Sun còn 50, Brain vẫn là 200 & \textcolor{green!60!black}{Pass} \\
+  & Sun=100, Brain=200; gọi \brcode{ChangeZombieBrain(-100)} & Brain còn 100, Sun vẫn là 100 & \textcolor{green!60!black}{Pass} \\
+  & \brcode{ZombieCostMul}=50, \brcode{PlantCostMul}=0, thẻ Plant giá 100 & \brcode{GetEffectiveCost} Plant vẫn bằng 100 & \textcolor{green!60!black}{Pass} \\
+  & \brcode{PlantCostMul}=50, \brcode{ZombieCostMul}=0, thẻ Zombie giá 100 & \brcode{GetEffectiveCost} Zombie vẫn bằng 125 & \textcolor{green!60!black}{Pass} \\
+\hline
+\end{tabularx}
+\endgroup
+\vspace{1em}
+
+
+% ── NHÓM 2: Hệ thống chiến đấu ──────────────────────────────────────────────
+
+\begingroup
+\renewcommand{\arraystretch}{1.25}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{
+    >{\RaggedRight\hspace{0pt}\arraybackslash}p{0.25\linewidth} 
+    >{\RaggedRight\hspace{0pt}\arraybackslash}X 
+    >{\RaggedRight\hspace{0pt}\arraybackslash}X 
+    c
+}
+\caption{Kiểm thử hệ thống chiến đấu, sát thương và trạng thái chiến đấu.}
+\label{tab:unit_tests_combat} \\
+\hline
+\textbf{Chức năng kiểm thử} & \textbf{Kịch bản / Đầu vào} & \textbf{Kết quả kỳ vọng} & \textbf{Trạng thái} \\
+\hline
+\endfirsthead
+
+\multicolumn{4}{c}{\tablename~\thetable: (Tiếp tục)} \\
+\hline
+\textbf{Chức năng kiểm thử} & \textbf{Kịch bản / Đầu vào} & \textbf{Kết quả kỳ vọng} & \textbf{Trạng thái} \\
+\hline
+\endhead
+
+\hline
+\endfoot
+\endlastfoot
+
+% --- BLOCK 1 ---
+\textbf{Hệ máu cơ sở} \newline (\brcode{PlacableObject_DamageSystem})
+  & Gán \brcode{Health}=150 khi \brcode{maxHealth}=100 & \brcode{Health} bị chặn tại 100 & \textcolor{green!60!black}{Pass} \\
+  & Gán \brcode{Health}=$-5$ khi \brcode{maxHealth}=100 & \brcode{Health} bị chặn tại 0 & \textcolor{green!60!black}{Pass} \\
+  & Gọi \brcode{Die()} trên đối tượng đang di chuyển/tấn công & \brcode{isDead}=\brcode{true}, \brcode{isMoving}=\brcode{false}, \brcode{isAttacking}=\brcode{false} & \textcolor{green!60!black}{Pass} \\
+  & Gọi \brcode{Die()} hai lần liên tiếp & \brcode{OnDeath} chỉ kích hoạt một lần & \textcolor{green!60!black}{Pass} \\
+  & \brcode{isInitialized}=\brcode{true}, \brcode{health}=0 rồi để \brcode{Update()} chạy & Tự chuyển sang trạng thái chết & \textcolor{green!60!black}{Pass} \\
+\hline
+
+% --- BLOCK 2 ---
+\textbf{Sát thương đối với Plant} \newline (\brcode{Plant_TakeDamage})
+  & HP=100, gọi \brcode{TakeDamage(30)} & HP còn 70, cây vẫn sống & \textcolor{green!60!black}{Pass} \\
+  & HP=50, gọi \brcode{TakeDamage(50)} & HP về 0, \brcode{Destroyed()} được gọi & \textcolor{green!60!black}{Pass} \\
+  & HP=30, gọi \brcode{TakeDamage(100)} & HP bị chặn tại 0, \brcode{Destroyed()} gọi một lần & \textcolor{green!60!black}{Pass} \\
+  & \brcode{isDead}=\brcode{true}, gọi \brcode{TakeDamage(50)} & HP không đổi, không phát sinh ngoại lệ & \textcolor{green!60!black}{Pass} \\
+  & Gọi \brcode{SetHealthFromNetwork(0f)} & HP về 0 nhưng không gọi \brcode{Destroyed()} & \textcolor{green!60!black}{Pass} \\
+\hline
+
+% --- BLOCK 3 ---
+\textbf{Sát thương và hiệu ứng Zombie} \newline (\brcode{Zombie_TakeDamage})
+  & HP=200, gọi \brcode{TakeDamage(50)} & HP còn 150 & \textcolor{green!60!black}{Pass} \\
+  & \brcode{isImmune}=\brcode{true}, gọi \brcode{TakeDamage(100)} & HP không thay đổi & \textcolor{green!60!black}{Pass} \\
+  & \brcode{isDead}=\brcode{true}, gọi \brcode{TakeDamage(50)} & HP không đổi, không phát sinh lỗi & \textcolor{green!60!black}{Pass} \\
+  & HP=50, gọi \brcode{TakeExplosionDamage(100)} & HP về 0 và \brcode{isCharred}=\brcode{true} & \textcolor{green!60!black}{Pass} \\
+  & Gọi \brcode{Freeze(0.1f)} khi tốc độ gốc là 5 & Tốc độ về 0 ngay, phục hồi về 5 sau thời hạn & \textcolor{green!60!black}{Pass} \\
+  & Đang bị đóng băng, gọi \brcode{ForceUnfreeze()} & Tốc độ phục hồi ngay, \brcode{IsFrozen}=\brcode{false} & \textcolor{green!60!black}{Pass} \\
+\hline
+
+% --- BLOCK 4 ---
+\textbf{Cơ chế đạn} \newline (\brcode{BulletController_Combat})
+  & Đạn hàng 1, zombie hàng 1, zombie nằm phía trước & Zombie nhận đúng lượng sát thương & \textcolor{green!60!black}{Pass} \\
+  & Đạn hàng 1, zombie chỉ tồn tại ở hàng 2 & Zombie không nhận sát thương & \textcolor{green!60!black}{Pass} \\
+  & Zombie đứng phía sau đạn trên trục $x$ & Không xảy ra va chạm & \textcolor{green!60!black}{Pass} \\
+  & \brcode{lifeTime}=0.1s, chờ quá thời lượng này & \brcode{GameObject} của đạn tự hủy & \textcolor{green!60!black}{Pass} \\
+  & Đạn \brcode{isVisualOnly}=\brcode{true} chạm zombie & Đạn tự hủy nhưng zombie không mất máu & \textcolor{green!60!black}{Pass} \\
+\hline
+\end{tabularx}
+\endgroup
+\vspace{1em}
+
+
+% ── NHÓM 3: Hợp nhất đơn vị ──────────────────────────────────────────────────
+
+\begingroup
+\renewcommand{\arraystretch}{1.25}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{
+    >{\RaggedRight\hspace{0pt}\arraybackslash}p{0.25\linewidth} 
+    >{\RaggedRight\hspace{0pt}\arraybackslash}X 
+    >{\RaggedRight\hspace{0pt}\arraybackslash}X 
+    c
+}
+\caption{Kiểm thử logic hợp nhất đơn vị Plant và Zombie.}
+\label{tab:unit_tests_merge} \\
+\hline
+\textbf{Chức năng kiểm thử} & \textbf{Kịch bản / Đầu vào} & \textbf{Kết quả kỳ vọng} & \textbf{Trạng thái} \\
+\hline
+\endfirsthead
+
+\multicolumn{4}{c}{\tablename~\thetable: (Tiếp tục)} \\
+\hline
+\textbf{Chức năng kiểm thử} & \textbf{Kịch bản / Đầu vào} & \textbf{Kết quả kỳ vọng} & \textbf{Trạng thái} \\
+\hline
+\endhead
+
+\hline
+\endfoot
+\endlastfoot
+
+% --- BLOCK 1 ---
+\textbf{Hợp nhất Plant} \newline (\brcode{MergeManager_PlantMerge})
+  & \brcode{materials}=[\brcode{Sunflower}, \brcode{Sunflower}] & Trả về \brcode{TwinSunflower} & \textcolor{green!60!black}{Pass} \\
+  & \brcode{materials}=[\brcode{Peashooter}, \brcode{Sunflower}] & Trả về \brcode{null} & \textcolor{green!60!black}{Pass} \\
+  & Vật liệu [\brcode{Apple}, \brcode{Banana}] và đảo ngược thứ tự đầu vào & Kết quả bất biến theo thứ tự vật liệu & \textcolor{green!60!black}{Pass} \\
+  & Sau khi nhận \brcode{TwinSunflower} & \brcode{mergeState}=1f & \textcolor{green!60!black}{Pass} \\
+  & Sau khi nhận \brcode{Repeater} & \brcode{mergeState}=2f & \textcolor{green!60!black}{Pass} \\
+  & Gọi riêng \brcode{UpdateMergeState(``WallNut'')} & \brcode{mergeState}=0f với tên không hợp lệ & \textcolor{green!60!black}{Pass} \\
+\hline
+
+% --- BLOCK 2 ---
+\textbf{Hợp nhất Zombie} \newline (\brcode{Zombie_MergeWith})
+  & \brcode{A.maxHP}=100, \brcode{B.maxHP}=80, \brcode{distanceFactor}=1.0 & \brcode{A.maxHP}\,$\approx112.6>100$ & \textcolor{green!60!black}{Pass} \\
+  & \brcode{A.speed}=3, \brcode{B.speed}=5 & \brcode{A.speed}= $(3+5)/2=4$ & \textcolor{green!60!black}{Pass} \\
+  & \brcode{A.damage}=10, \brcode{B.damage}=6 & \brcode{A.damage}= $10+6/2=13$ & \textcolor{green!60!black}{Pass} \\
+  & \brcode{\_hasMerged}=\brcode{true} trước khi gọi & \brcode{MergeWith()} là no-op, chỉ số không đổi & \textcolor{green!60!black}{Pass} \\
+  & Hợp nhất hợp lệ lần đầu & Cờ \brcode{IsMerged}=\brcode{true} sau hợp nhất & \textcolor{green!60!black}{Pass} \\
+\hline
+\end{tabularx}
+\endgroup
+
+Các ca kiểm thử hợp nhất zombie tiếp tục xác minh trực tiếp các công thức thiết kế. Với \texttt{distanceFactor} được cưỡng bức về 1.0 trong môi trường kiểm thử, các phép cập nhật chỉ số có dạng:
+$$
+\text{damage}_{\text{new}} = \text{damage}_A + \frac{\text{damage}_B}{2}, \qquad
+\text{speed}_{\text{new}} = \frac{\text{speed}_A + \text{speed}_B}{2}
+$$
+và đối với máu tối đa:
+$$
+\text{maxHP}_{\text{new}} = \text{maxHP}_A + \frac{\text{maxHP}_A \times \text{maxHP}_B \times \texttt{distanceFactor}}{100 \times \ln(\max(\text{maxHP}_A,\,\text{maxHP}_B,\,200))^{1.15}}
+$$
+Với $A=100$, $B=80$ và \texttt{distanceFactor}=1.0, giá trị thu được xấp xỉ $112.6$, phù hợp với kết quả quan sát trong bộ kiểm thử hiện hành.
+
+% ── NHÓM 4: Hệ thống cân bằng và Gacha ──────────────────────────────────────
+
+\begingroup
+\renewcommand{\arraystretch}{1.25}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{
+    >{\RaggedRight\hspace{0pt}\arraybackslash}p{0.25\linewidth} 
+    >{\RaggedRight\hspace{0pt}\arraybackslash}X 
+    >{\RaggedRight\hspace{0pt}\arraybackslash}X 
+    c
+}
+\caption{Kiểm thử hệ thống cân bằng, buff Gacha và cô lập hiệu ứng giữa hai phe.}
+\label{tab:unit_tests_balance} \\
+\hline
+\textbf{Chức năng kiểm thử} & \textbf{Kịch bản / Đầu vào} & \textbf{Kết quả kỳ vọng} & \textbf{Trạng thái} \\
+\hline
+\endfirsthead
+
+\multicolumn{4}{c}{\tablename~\thetable: (Tiếp tục)} \\
+\hline
+\textbf{Chức năng kiểm thử} & \textbf{Kịch bản / Đầu vào} & \textbf{Kết quả kỳ vọng} & \textbf{Trạng thái} \\
+\hline
+\endhead
+
+\hline
+\endfoot
+\endlastfoot
+
+% --- BLOCK 1 ---
+\textbf{Nhân số tĩnh và động} \newline (\brcode{Balance_StaticMultipliers})
+  & Làm bẩn toàn bộ nhân số rồi gọi \brcode{ResetAllToDefault()} & Mọi \brcode{*Mul}=1f, mọi \brcode{*CostMul}=0 & \textcolor{green!60!black}{Pass} \\
+  & \brcode{SetPlantHealthMul(1.5f, true)} & Cập nhật đồng thời giá trị động, tĩnh và phát sự kiện \brcode{OnPlantChanged} & \textcolor{green!60!black}{Pass} \\
+  & \brcode{SetPlantHealthMul(1.5f, false)} & Chỉ cập nhật hệ số động; baseline tĩnh không đổi & \textcolor{green!60!black}{Pass} \\
+  & \brcode{SetZombieDamageMul(2f, true)} & Không ảnh hưởng bất kỳ hệ số nào phía Plant & \textcolor{green!60!black}{Pass} \\
+  & Baseline tĩnh Plant đã là 1.2, sau đó gọi \brcode{ResetMul()} & Hệ số động quay về baseline 1.2, không quay về 1.0 & \textcolor{green!60!black}{Pass} \\
+\hline
+
+% --- BLOCK 2 ---
+\textbf{Tái tính chỉ số Plant} \newline (\brcode{Balance_PlantStatRecalculation})
+  & Base HP=100, \brcode{PlantHealthMul}=1.5 & \brcode{maxHealth}=150 và HP hiện tại tăng tương ứng & \textcolor{green!60!black}{Pass} \\
+  & Base damage=20, \brcode{PlantDamageMul}=2.0 & \brcode{damage}=40 & \textcolor{green!60!black}{Pass} \\
+  & Cây đang ở 50/100 HP, rồi nhân đôi hệ số máu & Trạng thái 50\% HP được bảo toàn thành 100/200 & \textcolor{green!60!black}{Pass} \\
+  & \brcode{isInitialized}=\brcode{false} khi phát sự kiện cân bằng & \brcode{RecalcStatsFromBalance()} là no-op & \textcolor{green!60!black}{Pass} \\
+\hline
+
+% --- BLOCK 3 ---
+\textbf{Hiệu ứng Gacha cục bộ} \newline (\brcode{GachaManager_BuffEffects})
+  & Zombie chọn index 0 \textit{ReduceCost} & \brcode{ZombieCostMul} tăng thêm 15 & \textcolor{green!60!black}{Pass} \\
+  & Zombie chọn index 1 \textit{ReceiveMaterial} khi Brain=100 & \brcode{ZombieBrain}=300 & \textcolor{green!60!black}{Pass} \\
+  & Zombie chọn index 8 \textit{Debuff} & Hệ số Plant bị giảm còn 0.75; hệ số Zombie không đổi & \textcolor{green!60!black}{Pass} \\
+  & Plant chọn index 5 \textit{ReduceCooldown} & \brcode{PlantCoolDownMul}=0.5 & \textcolor{green!60!black}{Pass} \\
+  & Plant chọn index 7 \textit{AllIn} với seed thắng & Sun tăng từ 100 lên 2100 & \textcolor{green!60!black}{Pass} \\
+  & Plant chọn index 7 \textit{AllIn} với seed thua & Sun bị xóa về 0 & \textcolor{green!60!black}{Pass} \\
+  & Plant chọn index 8 \textit{Debuff} & Hệ số Zombie bị giảm còn 0.75; hệ số Plant không đổi & \textcolor{green!60!black}{Pass} \\
+\hline
+
+% --- BLOCK 4 ---
+\textbf{Cô lập buff và tài nguyên PvP} \newline (\brcode{PvP_GachaBuffSync})
+  & Plant chọn \textit{IncreaseAttack} (index 2) & \brcode{PlantDamageMul}=1.5, \brcode{ZombieDamageMul}=1.0 & \textcolor{green!60!black}{Pass} \\
+  & Zombie chọn \textit{IncreaseToughness} (index 3) & \brcode{ZombieHealthMul}=1.2, \brcode{PlantHealthMul}=1.0 & \textcolor{green!60!black}{Pass} \\
+  & Zombie chọn \textit{ReduceCost} (index 0) & Chỉ \brcode{ZombieCostMul} tăng thêm 15 & \textcolor{green!60!black}{Pass} \\
+  & PlantSun=500, ZombieBrain=0, Zombie chọn \textit{StealMaterial} (index 6) & PlantSun về 0, ZombieBrain tăng lên 250 & \textcolor{green!60!black}{Pass} \\
+\hline
+\end{tabularx}
+\endgroup
+\vspace{1em}
+
+
+% ── NHÓM 5: Hồi chiêu, điều kiện thắng và cấu hình vai ─────────────────────
+
+\begingroup
+\renewcommand{\arraystretch}{1.25}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{
+    >{\RaggedRight\hspace{0pt}\arraybackslash}p{0.25\linewidth} 
+    >{\RaggedRight\hspace{0pt}\arraybackslash}X 
+    >{\RaggedRight\hspace{0pt}\arraybackslash}X 
+    c
+}
+\caption{Kiểm thử hồi chiêu thẻ, điều kiện kết thúc trận và cấu hình vai chơi.}
+\label{tab:unit_tests_misc} \\
+\hline
+\textbf{Chức năng kiểm thử} & \textbf{Kịch bản / Đầu vào} & \textbf{Kết quả kỳ vọng} & \textbf{Trạng thái} \\
+\hline
+\endfirsthead
+
+\multicolumn{4}{c}{\tablename~\thetable: (Tiếp tục)} \\
+\hline
+\textbf{Chức năng kiểm thử} & \textbf{Kịch bản / Đầu vào} & \textbf{Kết quả kỳ vọng} & \textbf{Trạng thái} \\
+\hline
+\endhead
+
+\hline
+\endfoot
+\endlastfoot
+
+% --- BLOCK 1 ---
+\textbf{Hồi chiêu thẻ} \newline (\brcode{CardCooldown_Behavior})
+  & Gọi \brcode{StartCooldown(5f)} & \brcode{IsOnCooldown}=\brcode{true} ngay lập tức & \textcolor{green!60!black}{Pass} \\
+  & Gọi hồi chiêu 0.1s và chờ 0.15s & \brcode{IsOnCooldown}=\brcode{false} sau khi hoàn tất & \textcolor{green!60!black}{Pass} \\
+  & Gọi \brcode{StartCooldown()} lần hai trong lúc đang hồi & Lời gọi thứ hai bị bỏ qua; bộ đếm cũ tiếp tục chạy & \textcolor{green!60!black}{Pass} \\
+  & Đặt \brcode{GachaTime}=\brcode{true} trong lúc hồi chiêu & Bộ đếm bị đóng băng; hồi chiêu chưa hoàn tất dù đã chờ vượt thời lượng danh định & \textcolor{green!60!black}{Pass} \\
+\hline
+
+% --- BLOCK 2 ---
+\textbf{Trạng thái sẵn sàng của thẻ Plant} \newline (\brcode{PlantCardController_IsReady})
+  & Cooldown tắt, Sun=200, \brcode{Cost}=100 & \brcode{IsReady()} trả về \brcode{true} & \textcolor{green!60!black}{Pass} \\
+  & Cooldown đang bật, Sun=500 & \brcode{IsReady()} trả về \brcode{false} & \textcolor{green!60!black}{Pass} \\
+  & Cooldown tắt, Sun=30, \brcode{Cost}=100 & \brcode{IsReady()} trả về \brcode{false} do thiếu Sun & \textcolor{green!60!black}{Pass} \\
+  & Cooldown tắt, Sun=60, \brcode{PlantCostMul}=50, \brcode{Cost}=100 & Giá hiệu dụng = 50; \brcode{IsReady()} trả về \brcode{true} & \textcolor{green!60!black}{Pass} \\
+\hline
+
+% --- BLOCK 3 ---
+\textbf{Điều kiện kết thúc PvE} \newline (\brcode{PvE_WinCondition})
+  & \brcode{KingZombieHome} còn 10 HP, nhận 15 sát thương & \brcode{GameManager.GameOver}=\brcode{true} (Plant thắng) & \textcolor{green!60!black}{Pass} \\
+  & Zombie có tọa độ $x\leq\_dieX$ & \brcode{GameManager.GameOver}=\brcode{true} (Zombie thắng) & \textcolor{green!60!black}{Pass} \\
+  & Gán trực tiếp \brcode{GameOver}=\brcode{true} & \brcode{TimeManager.StopGame()} được gọi & \textcolor{green!60!black}{Pass} \\
+\hline
+
+% --- BLOCK 4 ---
+\textbf{Điều kiện thắng thua PvP} \newline (\brcode{PvP_WinLossConditions})
+  & \brcode{KingZombieHome} bị phá hủy khi \brcode{PvPGameController.Instance} $\neq$ \brcode{null} & Luồng được chuyển sang \brcode{RequestEndGame(``Plant'')}; \brcode{GameOver} cục bộ không bị set & \textcolor{green!60!black}{Pass} \\
+  & Zombie vượt qua \brcode{\_dieX} trong chế độ PvP & Luồng được chuyển sang \brcode{RequestEndGame(``Zombie'')}; không rơi về nhánh PvE & \textcolor{green!60!black}{Pass} \\
+  & \brcode{gameOver}=\brcode{true} rồi gọi lại \brcode{RequestEndGame()} & Hàm trả về sớm; không kết thúc trận lần hai & \textcolor{green!60!black}{Pass} \\
+\hline
+
+% --- BLOCK 5 ---
+\textbf{Cấu hình vai và điều phối đầu vào} \newline (\brcode{PvE_RoleplayerConfiguration}, \newline \brcode{PvP_DualInputHandling})
+  & Trạng thái mặc định của \brcode{ROLEPLAYER} & \brcode{PlayerRole}=\brcode{``Plant''} & \textcolor{green!60!black}{Pass} \\
+  & Gọi \brcode{SetRole(``Zombie'')} & \brcode{PlayerRole}=\brcode{``Zombie''} & \textcolor{green!60!black}{Pass} \\
+  & Gọi \brcode{Reset()} sau khi đã đổi vai & \brcode{PlayerRole} quay về \brcode{``Plant''} & \textcolor{green!60!black}{Pass} \\
+  & Ở PvE, vai hiện tại là Zombie rồi gọi \brcode{DropSun()} & Sun được cộng trực tiếp thêm \brcode{SUN.SUN_AMOUNT}; không đi qua \brcode{sunPool} & \textcolor{green!60!black}{Pass} \\
+  & Gọi \brcode{SetHolderHidden(true)} cho người chơi Zombie & \brcode{CanvasGroup.blocksRaycasts}=\brcode{false}, \brcode{alpha}=0; không thể kéo thẻ Plant & \textcolor{green!60!black}{Pass} \\
+\hline
+\end{tabularx}
+\endgroup
+\vspace{1em}
+
+
+% ── NHÓM 6: Mô hình AI ───────────────────────────────────────────────────────
+
+\begingroup
+\renewcommand{\arraystretch}{1.25}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{
+    >{\RaggedRight\hspace{0pt}\arraybackslash}p{0.25\linewidth} 
+    >{\RaggedRight\hspace{0pt}\arraybackslash}X 
+    >{\RaggedRight\hspace{0pt}\arraybackslash}X 
+    c
+}
+\caption{Kiểm thử logic khởi tạo, quan sát và suy diễn của mô hình AI Plant.}
+\label{tab:unit_tests_ai} \\
+\hline
+\textbf{Chức năng kiểm thử} & \textbf{Kịch bản / Đầu vào} & \textbf{Kết quả kỳ vọng} & \textbf{Trạng thái} \\
+\hline
+\endfirsthead
+
+\multicolumn{4}{c}{\tablename~\thetable: (Tiếp tục)} \\
+\hline
+\textbf{Chức năng kiểm thử} & \textbf{Kịch bản / Đầu vào} & \textbf{Kết quả kỳ vọng} & \textbf{Trạng thái} \\
+\hline
+\endhead
+
+\hline
+\endfoot
+\endlastfoot
+
+% --- BLOCK 1 ---
+\textbf{Khởi tạo mô hình AI} \newline (\brcode{PlantModel_Initialization})
+  & Gán hợp lệ tệp \brcode{pvz_agentv22.onnx} trước \brcode{Start()} & \brcode{worker} $\neq$ \brcode{null}, không phát sinh ngoại lệ & \textcolor{green!60!black}{Pass} \\
+  & \brcode{modelAsset}=\brcode{null} khi \brcode{Start()} chạy & Ghi log lỗi đúng thông điệp; \brcode{worker}=\brcode{null} & \textcolor{green!60!black}{Pass} \\
+  & Gọi \brcode{GetActionFromAI()} khi \brcode{worker}=\brcode{null} & Trả về 0 thay vì ném \brcode{NullReferenceException} & \textcolor{green!60!black}{Pass} \\
+  & Hủy đối tượng sau khi worker đã được tạo & \brcode{worker.Dispose()} hoàn tất, không phát sinh lỗi & \textcolor{green!60!black}{Pass} \\
+\hline
+
+% --- BLOCK 2 ---
+\textbf{Thu thập vector quan sát} \newline (\brcode{PlantModel_CollectObservation})
+  & Gọi \brcode{CollectObservation()} ở trạng thái mặc định & Mảng đầu ra có đúng 170 phần tử & \textcolor{green!60!black}{Pass} \\
+  & Đặt \brcode{Sunflower} tại ô [0,0] & \brcode{obs[0]}=1f, phản ánh đúng mã thực thể Plant & \textcolor{green!60!black}{Pass} \\
+  & Đặt zombie HP=150 tại hàng 2, cột 5 và mộ ở hàng 1, cột 7 & \brcode{obs[75]}=150f và \brcode{obs[117]}=1f & \textcolor{green!60!black}{Pass} \\
+  & Tiêm 5 \brcode{ZombieHome} với HP thô [3000, 8000, 2500, 0, 6000] & \brcode{obs[150..154]} chứa đúng các giá trị HP đã chuẩn hóa theo từng lane & \textcolor{green!60!black}{Pass} \\
+  & Sun=375 và \brcode{pendingMergeKind=Repeater} & \brcode{obs[155]}=375f, \brcode{obs[156]}=2f & \textcolor{green!60!black}{Pass} \\
+  & Không có \brcode{weatherUI} và chỉ một số thẻ sẵn sàng & \brcode{obs[157..163]} phản ánh đúng trạng thái thẻ; khối thời tiết mặc định là \brcode{SUNNY} tại \brcode{obs[164..169]} & \textcolor{green!60!black}{Pass} \\
+\hline
+
+% --- BLOCK 3 ---
+\textbf{Tính hợp lệ của tensor đầu vào} \newline (\brcode{PlantModel_TensorShape})
+  & Từ mảng quan sát dài 170, tạo \brcode{TensorShape(1, 170)} & Hình dạng đầu vào có đúng kích thước $(1,170)$ & \textcolor{green!60!black}{Pass} \\
+  & Thu thập quan sát trên trạng thái không tầm thường & Không phần tử nào trong 170 đặc trưng là \brcode{NaN} hoặc \brcode{Infinity} & \textcolor{green!60!black}{Pass} \\
+\hline
+
+% --- BLOCK 4 ---
+\textbf{Giải mã và thực thi hành động AI} \newline (\brcode{PlantModel_ExecuteAIAction})
+  & Gọi \brcode{ExecuteAIAction(0)} khi \brcode{plantAIPlacer}=\brcode{null} & Hàm trả về sớm, không truy cập \brcode{plantAIPlacer} & \textcolor{green!60!black}{Pass} \\
+  & \brcode{actionIndex}=1 & Giải mã thành \brcode{Sunflower} tại [0,0] và đặt cây thành công & \textcolor{green!60!black}{Pass} \\
+  & \brcode{actionIndex}=7 trên ô đang có \brcode{PeashooterPlant} & Không spawn cây mới; \brcode{pendingMergeKind} được chốt thành \brcode{Repeater} & \textcolor{green!60!black}{Pass} \\
+  & Gọi trực tiếp \brcode{TryPlacePlantByGrid("",0,0)} & Trả về \brcode{false}, không crash, ô đích vẫn rỗng & \textcolor{green!60!black}{Pass} \\
+\hline
+
+% --- BLOCK 5 ---
+\textbf{Chọn hành động tốt nhất có mặt nạ} \newline (\brcode{PlantModel_GetBestAction})
+  & Q-values = [0.1, 0.5, 0.3, \textbf{0.9}, 0.2], tất cả hợp lệ & Chọn hành động 3 & \textcolor{green!60!black}{Pass} \\
+  & Q-values = [$-1$, $-2$, \textbf{$-0.5$}, $-3$], tất cả hợp lệ & Chọn hành động 2 dù toàn bộ giá trị đều âm & \textcolor{green!60!black}{Pass} \\
+  & Q-values = [\textbf{0.5}, 0.5, 0.1], tất cả hợp lệ & Chọn chỉ số đầu tiên trên trường hợp hòa & \textcolor{green!60!black}{Pass} \\
+  & Q-values có cực đại toàn cục bị mask, hoặc chỉ index 0 còn hợp lệ & Cực đại bất hợp lệ bị bỏ qua; trường hợp chỉ còn no-op thì trả về 0 & \textcolor{green!60!black}{Pass} \\
+\hline
+
+% --- BLOCK 6 ---
+\textbf{Ánh xạ ID thẻ sang tên} \newline (\brcode{PlantModel_CardNameMapping})
+  & ID hợp lệ 0 và 6 & Trả về đúng \brcode{Sunflower} và \brcode{Repeater} & \textcolor{green!60!black}{Pass} \\
+  & ID ngoài miền hợp lệ ($-1$, 99) & Trả về chuỗi rỗng thay vì ném ngoại lệ & \textcolor{green!60!black}{Pass} \\
+\hline
+\end{tabularx}
+\endgroup
+
+%-----------------------------------------------------------
+\subsection{Đánh giá Độ bao phủ và Kết luận}
+%-----------------------------------------------------------
+
+Bộ kiểm thử đơn vị hiện hành bao gồm tổng cộng \textbf{38 tệp C\#} trong thư mục \texttt{Assets/Tests/}, tương ứng với \textbf{36 bộ kiểm thử} và \textbf{2 tệp tiện ích}. Trong số này có \textbf{5 tệp Edit Mode}, \textbf{31 tệp Play Mode} và tổng cộng \textbf{176 phương thức kiểm thử} được đánh dấu bằng \texttt{[Test]} hoặc \texttt{[UnityTest]}. Độ bao phủ không còn dừng ở các ca kiểm thử logic lõi truyền thống, mà đã được mở rộng rõ rệt sang các hành vi cô lập PvP, điều phối đầu vào theo vai, đồng bộ hiệu ứng Gacha, khởi tạo mô hình Sentis, giải mã hành động AI và cấu trúc vector quan sát đầu vào.
+
+Các điều kiện biên và hành vi thiết kế quan trọng đã được kiểm chứng tường minh như sau:
+\begin{itemize}
+    \item \textbf{Biên tài nguyên và giá hiệu dụng:} \texttt{PlantSun} được chặn chính xác trong miền $[0, 10\,000]$, còn \texttt{ZombieBrain} được chặn trong miền $[-100, 10\,000]$. Ở phía Plant, giá hiệu dụng được xác minh theo công thức $\max(0, \text{Cost} - \texttt{PlantCostMul})$, bao gồm cả trường hợp giảm giá vượt quá giá gốc làm cho thẻ trở thành miễn phí. Ở phía Zombie, giá hiệu dụng được xác minh theo công thức $\max(0, \mathrm{Round}(\text{Cost}\times \texttt{Mult}/5)\times 5 - \texttt{ZombieCostMul})$, đồng thời được chứng minh là không bị ảnh hưởng bởi \texttt{PlantCostMul}.
+
+    \item \textbf{Ngữ nghĩa sát thương và tiêu diệt:} Không chỉ các ca trúng sát thương thông thường, sát thương chí tử và overkill được kiểm thử, mà đường đi mạng cũng được kiểm thử riêng. Trường hợp \texttt{SetHealthFromNetwork(0f)} đưa HP về 0 nhưng không gọi \texttt{Destroyed()} cho thấy logic đồng bộ mạng đã được tách rõ khỏi logic tiêu diệt cục bộ. Ở phía Zombie, các trạng thái \texttt{isImmune}, \texttt{isCharred}, đóng băng và cưỡng bức hủy đóng băng cũng đã được bao phủ.
+
+    \item \textbf{Tái tính chỉ số và baseline tĩnh:} Các kiểm thử mới cho thấy \texttt{ResetMul()} không đơn thuần phục hồi về 1.0, mà phục hồi về \textit{baseline tĩnh hiện hành}. Đồng thời, khi hệ số máu thay đổi, tỷ lệ HP hiện tại của Plant được bảo toàn, nghĩa là một đối tượng đang ở 50\% HP trước khi tái tính vẫn giữ nguyên 50\% HP sau khi \texttt{maxHealth} thay đổi.
+
+    \item \textbf{Hiệu ứng Gacha và cô lập hai phe:} Hành vi \textit{Debuff} đã được chứng minh là bất đối xứng theo phía gọi. Cụ thể, Zombie chọn buff index 8 sẽ làm suy yếu phe Plant, còn Plant chọn buff index 8 sẽ làm suy yếu phe Zombie. Hiệu ứng \textit{AllIn} cũng đã được tách thành hai nhánh thắng và thua bằng seed ngẫu nhiên có kiểm soát, từ đó xác minh dứt điểm hai đầu ra \texttt{+2000 Sun} và \texttt{0 Sun}. Trong kịch bản PvP, các kiểm thử bổ sung xác minh rằng buff và nhân số chỉ tác động lên đúng phe đích, còn hiệu ứng \textit{StealMaterial} chuyển toàn bộ Sun của Plant sang một nửa lượng Brain cho Zombie theo đúng thiết kế.
+
+    \item \textbf{Hợp đồng đầu vào của AI:} Bộ kiểm thử mới làm rõ rằng vector đầu vào của mô hình Plant có đúng \textbf{170 đặc trưng}, với cấu trúc $50$ ô Plant, $50$ ô Zombie, $50$ ô Grave, $5$ giá trị HP nhà theo lane, $1$ giá trị Sun, $1$ giá trị pending merge, $7$ giá trị trạng thái thẻ và $6$ giá trị thời tiết. Trường hợp \texttt{weatherUI}=\texttt{null} được xác minh sẽ mặc định về trạng thái \texttt{SUNNY}. Đồng thời, mọi phần tử của vector đều hữu hạn, không phát sinh \texttt{NaN} hoặc \texttt{Infinity}, qua đó đảm bảo tính hợp lệ của tensor đầu vào $(1,170)$.
+\end{itemize}
+
+Toàn bộ suite tiếp tục được thực thi chủ yếu trong môi trường cục bộ với\\ \texttt{FusionNetworkManager.Instance = null} và \texttt{ResourceSync.Instance = null}, nhờ đó logic lõi được xác minh độc lập với đồng bộ mạng. Tuy nhiên, các ca PvP mới không chỉ dừng ở việc bỏ qua lớp mạng, mà còn chủ động gắn \texttt{PvPGameController.Instance} để buộc mã nguồn đi vào nhánh \texttt{RequestEndGame}. Việc lời gọi này dừng lại tại biên Fusion do không có \texttt{NetworkRunner} sống được sử dụng như một bằng chứng kiểm thử rằng nhánh PvP đã thực sự được chọn, trong khi\\ \texttt{GameManager.GameOver} cục bộ không bị tác động. Cách tổ chức này cho phép kiểm chứng chính xác định tuyến điều khiển mà vẫn giữ nguyên phạm vi của kiểm thử mức đơn vị.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.49\textwidth]{Images/Chapter 6/EditMode.png}
+\includegraphics[width=0.49\textwidth]{Images/Chapter 6/PlayMode.png}
+\caption{Màn hình tổng kết Unity Test Runner: tổng hợp kết quả tất cả ca kiểm thử Edit Mode (trái) và Play Mode (phải), thể hiện tỷ lệ Pass/Fail theo từng bộ kiểm thử.}
+\label{fig:unit_test_runner}
+\end{figure}
+
+\section{Đánh giá mạng}
+% \subsection{Môi trường thử nghiệm}
+% \subsubsection*{Tổng quan}
+% Phần kiểm thử được thực hiện trên máy tính Windows và hai instance Unity chạy đồng thời bằng ParrelSync nhằm mô phỏng nhiều client. Công cụ mạng được đo bằng Speedtest; phiên bản phần mềm và gói được quản lý trong Unity Package Manager.
+
+% \subsubsection*{Cấu hình phần cứng}
+% \begin{itemize}
+% 	\item \textbf{Thiết bị}: HP ProBook 450 15.6-inch G9 Notebook PC
+% 	\item \textbf{CPU}: Intel Core i7 1260P (12th Gen, 16 CPUs, \textasciitilde{}2.1GHz)
+% 	\item \textbf{RAM}: 16~GB
+% 	\item \textbf{GPU}: sử dụng GPU tích hợp/Discrete tùy theo máy; theo \lstinline{dxdiag} tổng quan
+% 	\item \textbf{Hệ điều hành}: Windows 11 Pro 64-bit (10.0, Build 26100)
+% 	\item \textbf{DirectX}: DirectX 12
+% \end{itemize}
+
+% \subsubsection*{Cấu hình phần mềm}
+% \begin{itemize}
+% 	\item \textbf{Unity Editor}: Unity 6 (6000.0.41f1); revision \lstinline{46e447368a18}.
+% 	\item \textbf{Gói/Plugin chính}:
+% 	\begin{itemize}
+% 		\item PUN 2 -- FREE 2.51 (Photon Unity Networking 2): nền tảng mạng.
+% 		\item DOTween (HOTween v2) 1.2.x: tweening UI/animation.
+% 		\item ParrelSync 1.5.2 (Local): nhân bản project/Editor để chạy nhiều instance phục vụ kiểm thử multi-client.
+% 	\end{itemize}
+% \end{itemize}
+
+% \subsubsection*{Điều kiện mạng}
+% \begin{itemize}
+% 	\item Mạng Internet gia đình VNPT (Hồ Chí Minh), máy chủ Google.
+% 	\item Kết quả Speedtest: Ping 6~ms, Download \textasciitilde{}56.73~Mbps, Upload \textasciitilde{}58.37~Mbps.
+% \end{itemize}
+
+% \subsubsection*{Thiết lập kiểm thử nhiều client bằng ParrelSync}
+% \begin{itemize}
+% 	\item \textbf{Quy trình}: Dùng ParrelSync nhân bản project, mở 2 cửa sổ Unity và chạy Game View đồng thời để quan sát đồng bộ mạng, UI và hành vi gameplay.
+% \end{itemize}
+
+\subsection{Kịch bản kiểm thử}
+Để đánh giá tính ổn định và hiệu năng của hệ thống mạng, nhóm thiết kế các kịch bản kiểm thử, mỗi kịch bản được thực hiện trên 2 instance Unity (sử dụng ParrelSync), ghi nhận kết quả qua log, screenshot.
+
+\subsubsection{Mục tiêu kiểm thử}
+Kiểm thử tập trung vào 4 khía cạnh:
+\begin{enumerate}
+	\item Tính ổn định kết nối Photon Fusion.
+	\item Độ chính xác đồng bộ trạng thái game giữa các client.
+	\item Hiệu năng (FPS, latency) khi tăng số lượng object.
+	\item Khả năng xử lý lỗi khi mất kết nối hoặc mạng kém.
+\end{enumerate}
+
+% \subsection{Luồng chạy cơ bản}
+% Luồng cơ bản gồm: kết nối server, tạo/join phòng, đồng bộ lựa chọn (role, deck), vào gameplay, ghi nhận log/FPS/Ping theo chu kỳ 1~giây.
+
+\subsubsection{Các kịch bản chi tiết}
+\subsubsubsection*{Kịch bản 1: Kết nối và đồng bộ cơ bản}
+Hai người chơi kết nối vào cùng phòng, chọn role Plant/Zombie, chọn deck 7 lá bài, vào gameplay. Kết quả mong đợi: deck hiển thị đúng, UI Sun/Brain đồng bộ, spawn Plant/Zombie có vị trí, HP, animation khớp nhau.
+% \begin{figure}[H]
+% 	\centering
+% 	\includegraphics[width=0.8\linewidth]{Images/Chapter 4/spawn_basic.png}
+% 	\caption{Spawn plant và zombie cơ bản}
+% 	\label{fig:spawn_basic}
+% \end{figure}
+% \begin{figure}[H]
+% 	\centering
+% 	\includegraphics[width=0.8\linewidth]{Images/Chapter 4/mergePlant.png}
+% 	\caption{Cơ chế merge plant cơ bản}
+% 	\label{fig:mergePlant}
+% \end{figure}
+% \begin{figure}[H]
+% 	\centering
+% 	\includegraphics[width=0.8\linewidth]{Images/Chapter 4/mergeZom.png}
+% 	\caption{Cơ chế merge zombie cơ bản}
+% 	\label{fig:mergeZom}
+% \end{figure}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.8\linewidth]{Images/Chapter 4/spawn_Many.png}
+	\caption{Spawn nhiều object plant và zombie}
+	\label{fig:spawn_Many}
+\end{figure}
+
+\subsubsubsection*{Kịch bản 2: Kiểm thử nhiều hành động đồng thời}
+Cả 2 người chơi spawn 5--7 Plant/Zombie liên tiếp, kiểm tra FPS và tính chính xác vị trí. Kết quả: FPS giữ ổn định \textasciitilde{}60-80 ($>=60$~FPS), không có desync.
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.8\linewidth]{Images/Chapter 4/Baseline_Comparison/fpscompare.png}
+	\caption{Biểu đồ so sánh chỉ số FPS của 2 phía Host và Clone (Host bên trái) suốt trận đấu}
+	\label{fig:spawn_Many}
+\end{figure}
+
+\subsubsubsection*{Kịch bản 3: Mất kết nối}
+Mô phỏng ngắt kết nối để kiểm tra cơ chế quyết định thắng thua.
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.8\linewidth]{Images/Chapter 4/disconnect.png}
+	\caption{Mô phỏng disconnect}
+	\label{fig:disconnect}
+\end{figure}
+%hello
+
+% \subsection{Các chỉ số đánh giấ khi chơi một trận hoàn chỉnh}
+
+% \subsection{Kịch bản 1: Baseline (Không có artificial lag)}
+% \begin{figure}[h]
+% 	\centering
+% 	\includegraphics[width=0.85\linewidth]{Images/Chapter 4/Baseline_Comparison/ping_comparison.png}
+% 	\caption{So sánh Ping giữa Main và Clone -- Baseline}
+% 	\label{fig:ping-baseline}
+% \end{figure}
+% \begin{figure}[h]
+% 	\centering
+% 	\includegraphics[width=0.85\linewidth]{Images/Chapter 4/Baseline_Comparison/fps_comparison.png}
+% 	\caption{So sánh FPS giữa Main và Clone -- Baseline}
+% 	\label{fig:fps-baseline}
+% \end{figure}
+
+% \textbf{Nhận xét}
+% \begin{itemize}
+% 	\item \textbf{Độ trễ mạng (Ping)}: Ping trung bình đạt 56.71~ms (Main) và 57.73~ms (Clone), chênh lệch chỉ 1.02~ms, Jitter (độ lệch chuẩn) cả hai đạt \textasciitilde{}9~ms nằm trong ngưỡng chấp nhận được cho game real-time ($<15$~ms). Xuất hiện spike lên 200~ms (1--2 lần trong toàn bộ test, chiếm $<0.2\%$), có thể do network congestion tạm thời, nhưng ping nhanh chóng hồi phục về mức bình thường nên không ảnh hưởng đáng kể đến gameplay.
+% 	\item \textbf{Hiệu năng đồ họa (FPS)}: FPS trung bình đạt 91.1 (Main) và 92.4 (Clone), vượt mục tiêu 60~FPS khoảng 50\%. Clone có FPS cao hơn Main 1.3. Độ lệch chuẩn 21.66 (Main) -- 22.02 (Clone).
+% 	\item \textbf{Kết luận}: Baseline đạt yêu cầu với ping thấp (\textasciitilde{}57~ms), FPS cao (\textasciitilde{}92), không có lỗi nghiêm trọng. Đây là chuẩn tốt để so sánh với các kịch bản có artificial lag.
+% \end{itemize}
+
+% \subsubsection{Kịch bản 2: SymmetricLag (Cả 2 instances +100~ms artificial lag)}
+% \begin{figure}[h]
+% 	\centering
+% 	\includegraphics[width=0.85\linewidth]{Images/Chapter 4/SymmetricLag_Comparison/ping_comparison.png}
+% 	\caption{So sánh Ping giữa Main và Clone -- SymmetricLag}
+% 	\label{fig:ping-symmetric}
+% \end{figure}
+% \begin{figure}[h]
+% 	\centering
+% 	\includegraphics[width=0.85\linewidth]{Images/Chapter 4/SymmetricLag_Comparison/fps_comparison.png}
+% 	\caption{So sánh FPS giữa Main và Clone -- SymmetricLag}
+% 	\label{fig:fps-symmetric}
+% \end{figure}
+
+% \textbf{Nhận xét}
+% \begin{itemize}
+% 	\item \textbf{Độ trễ mạng (Ping)}: Ping tăng từ 57~ms (Baseline) lên 157.97~ms (Main) và 152.61~ms (Clone), đúng với artificial lag +100~ms thiết lập. Jitter giảm xuống 5.61~ms (Main) và 7.16~ms (Clone) -- thấp hơn Baseline, cho thấy Photon simulation tạo độ trễ ổn định hơn mạng tự nhiên. Ping spike tối đa 200--201~ms chỉ xuất hiện $<1\%$ thời gian. Chênh lệch giữa Main--Clone là 5.36~ms, cao hơn Baseline (\textasciitilde{}1~ms).
+% 	\item \textbf{Hiệu năng đồ họa (FPS)}: FPS đạt 88.8 (Main) và 94.7 (Clone), giảm \textasciitilde{}2.3~FPS so với Baseline. FPS drop xuống 3--4 khi load scene ($<0.5\%$ thời gian). Độ lệch chuẩn 18.69--19.96 thấp hơn Baseline, chứng tỏ FPS ổn định hơn.
+% 	\item \textbf{Kết luận}: Artificial lag hoạt động chính xác, game vẫn chơi được tốt với ping \textasciitilde{}155~ms và FPS \textasciitilde{}90. Hệ thống networking ổn định trong điều kiện mạng kém.
+% \end{itemize}
+
+% \subsubsection{Kịch bản 2: AsymCloneHigh (Main: 0~ms, Clone: +100~ms)}
+% \begin{figure}[h]
+% 	\centering
+% 	\includegraphics[width=0.85\linewidth]{Images/Chapter 4/AsymCloneHigh_Comparison/ping_comparison.png}
+% 	\caption{So sánh Ping giữa Main và Clone -- AsymCloneHigh}
+% 	\label{fig:ping-asym}
+% \end{figure}
+% \begin{figure}[h]
+% 	\centering
+% 	\includegraphics[width=0.85\linewidth]{Images/Chapter 4/AsymCloneHigh_Comparison/fps_comparison.png}
+% 	\caption{So sánh FPS giữa Main và Clone -- AsymCloneHigh}
+% 	\label{fig:fps-asym}
+% \end{figure}
+
+% \textbf{Nhận xét}
+% \begin{itemize}
+% 	\item \textbf{Độ trễ mạng (Ping)}: Biểu đồ cho thấy sự tách biệt rõ rệt: Main duy trì ping 56.95~ms, trong khi Clone tăng lên 155.43~ms. Chênh lệch 98.48~ms giữa 2~instances duy trì ổn định suốt test. Main có jitter 8.52~ms, Clone có jitter 5.39~ms (thấp nhất trong cả 3~kịch bản). Cả 2 đều có spike tối đa 200~ms nhưng hiếm ($<0.5\%$ thời gian).
+% 	\item \textbf{Hiệu năng đồ họa (FPS)}: FPS đạt 93.3 (Main) và 97.5 (Clone). Clone có ping cao gấp 2.7 lần nhưng FPS cao hơn Main 4.2~FPS, khẳng định rendering độc lập với network latency. Độ lệch chuẩn 17.12--19.75, thấp hơn Baseline.
+% 	\item \textbf{Kết luận}: Artificial lag áp dụng độc lập thành công, Main không bị ảnh hưởng (ping \textasciitilde{}57~ms, FPS \textasciitilde{}93), Clone vẫn chơi được tốt dù lag (ping \textasciitilde{}155~ms, FPS \textasciitilde{}98). Photon xử lý tốt môi trường mạng bất đối xứng.
+% \end{itemize}
+
+% \subsubsection{Đánh giá so với tiêu chí}
+% % Ký hiệu văn bản an toàn trong text mode
+% \newcommand{\cmark}{\ensuremath{\checkmark}}
+% \newcommand{\xmark}{\ensuremath{\times}}
+% \newcommand{\warn}{\tikz[baseline=-.75ex, scale=0.45, transform shape]
+%     \node[shape=regular polygon, regular polygon sides=3, inner sep=1pt, draw, thick]
+%     {\scriptsize\textbf{!}};
+% }
+
+
+% {\scriptsize
+% \renewcommand{\arraystretch}{1.5}
+% \begin{longtable}{|p{4cm}|p{2.5cm}|p{3cm}|p{3cm}|p{3cm}|}
+% \hline
+%     \textbf{Tiêu chí} & \textbf{Ngưỡng yêu cầu} & \textbf{Baseline} & \textbf{SymmetricLag} & \textbf{AsymCloneHigh} \\
+% \hline
+% \multicolumn{5}{|l|}{\textbf{Network Performance (Hiệu năng mạng)}} \\
+% \hline
+% Ping trung bình (ms) & $< 100$ \cite{ITU_G114} & \cmark\ 56.71 / 57.73 & \warn\ 157.97 / 152.61\textsuperscript{*} & \cmark\ 56.95 / \xmark\ 155.43 \\
+% Ping min (ms) & -- & \cmark\ 44 / 41 & \cmark\ 142 / 132 & \cmark\ 45 / 132 \\
+% Ping max (ms) & $< 200$ \cite{Claypool2006} & \cmark\ 200 / 200 & \cmark\ 201 / 200 & \cmark\ 200 / 200 \\
+% Chênh lệch Main--Clone (ms) & $< 10$ & \cmark\ 1.02 & \cmark\ 5.36 & \xmark\ 98.48\textsuperscript{**} \\
+% \hline
+% \multicolumn{5}{|l|}{\textbf{Rendering Performance (Hiệu năng đồ họa)}} \\
+% \hline
+% FPS trung bình & $\geq 60$ \cite{ShirleyGraphics} & \cmark\ 91.1 / 92.4 & \cmark\ 88.8 / 94.7 & \cmark\ 93.3 / 97.5 \\
+% FPS min & $\geq 30$ \cite{ShirleyGraphics} & \warn\ 3.6 / 3.0 & \warn\ 3.0 / 4.2 & \warn\ 11.5 / 4.3 \\
+% FPS max & -- & \cmark\ 180.5 / 165.4 & \cmark\ 152.2 / 155.3 & \cmark\ 169.3 / 187.1 \\
+% Tỷ lệ FPS $\geq 60$ (\%) & $\geq 95$ & \cmark\ $\sim$98 / $\sim$98 & \cmark\ $\sim$97 / $\sim$98 & \cmark\ $\sim$98 / $\sim$99 \\
+% \hline
+% \multicolumn{5}{|l|}{\textbf{Simulation Accuracy (Độ chính xác mô phỏng)}} \\
+% \hline
+% Artificial lag hoạt động & $\pm 10$ ms & N/A & \cmark\ +101 / +96 & \cmark\ $-0.76$ / +98 \\
+% Độ ổn định lag & StdDev $< 10$ & N/A & \cmark\ 5.61 / 7.16 & \cmark\ 8.52 / 5.39 \\
+% \hline
+% \multicolumn{5}{|l|}{\textbf{Reliability (Độ tin cậy)}} \\
+% \hline
+% Số lần test & $\geq 3$ & \cmark\ 3 / 3 & \cmark\ 3 / 3 & \cmark\ 3 / 3 \\
+% Tổng samples & $\geq 500$ & \cmark\ 563 / 562 & \cmark\ 618 / 619 & \cmark\ 630 / 631 \\
+% Tổng thời gian (s) & $\geq 300$ & \cmark\ 566 / 565 & \cmark\ 622 / 623 & \cmark\ 633 / 635 \\
+% Desync & 0 & \cmark\ 0 & \cmark\ 0 & \cmark\ 0 \\
+% \hline
+% \multicolumn{5}{|l|}{\textbf{Reliability (Độ tin cậy)}} \\
+% \hline
+% Tổng điểm Pass & -- & 13/14 & 12/14 & 11/14 \\
+% \hline
+% \end{longtable}}
+
+
+
+
+
+% \noindent\textbf{Ghi chú}:\\
+% \begin{itemize}
+%     \item (\textsuperscript{*}) \textit{SymmetricLag} có ping cao là thiết kế của kịch bản test (giả lập độ trễ +100ms), không phải lỗi hệ thống.
+%     \item (\textsuperscript{**}) \textit{AsymCloneHigh} chênh lệch lớn là do chỉ áp dụng lag lên máy Clone để kiểm tra tính không đối xứng.
+%     \item (\textsuperscript{***}) FPS min thấp chỉ xảy ra trong thời gian ngắn khi tải tài nguyên (Loading scene).
+% \end{itemize}
+
+% \subsubsection{Tài liệu tham khảo (References)}
+
+% \begin{enumerate}
+%     \item \textbf{ITU-T G.114}: Quy chuẩn về độ trễ truyền dẫn một chiều. Liên minh Viễn thông Quốc tế. \href{https://www.itu.int/rec/T-REC-G.114-200305-I/en}{Link tài liệu}.
+%     \item \textbf{Claypool, M., \& Claypool, K. (2006)}: Latency and Player Actions in Pervasive Games. Nghiên cứu về ngưỡng trễ gây ảnh hưởng trải nghiệm. \href{https://web.cs.wpi.edu/~claypool/papers/precision-deadline/final.pdf}{Link PDF}.
+%     \item \textbf{Shirley, P., et al.}: Fundamentals of Computer Graphics. Quy chuẩn về tốc độ khung hình (FPS) cho tính mượt mà của chuyển động.\href{https://theswissbay.ch/pdf/Gentoomen%20Library/Computer%20Graphics/Fundamentals%20of%20Computer%20Graphics%20--%20Peter%20Shirley.pdf}{Link PDF}
+% \end{enumerate}
+
+% \subsubsection{Đánh giá tổng quan}
+% \subsubsection*{Điểm mạnh}
+% \begin{itemize}
+% 	\item \textbf{Hiệu năng mạng tốt}: Ping tự nhiên 56--57~ms (mạng VNPT, server Asia) nằm trong ngưỡng ``Excellent'' cho game real-time ($<100$~ms); Jitter thấp 5.39--9.16~ms ($<15$~ms) \textrightarrow{} kết nối ổn định; Spike 200~ms hiếm ($<1\%$); Không có disconnect trong suốt 1{,}890~giây test (\textasciitilde{}31.5~phút, 3~kịch bản).
+% 	\item \textbf{FPS ổn định}: FPS trung bình 88.8--97.5 trong tất cả kịch bản, vượt mục tiêu 60~FPS (48--63\%); Tỷ lệ FPS $\geq60$ đạt 97--99\% thời gian; Độ lệch chuẩn FPS 17.12--22.02 ($<30$) \textrightarrow{} hiệu năng ổn định; FPS min 3--11.5 chỉ khi load scene ($<0.5\%$), hồi phục ngay.
+% 	\item \textbf{Tách biệt Network--Render hiệu quả}: AsymCloneHigh: Clone ping 155~ms (cao gấp 2.7 lần Main) nhưng FPS đạt 97.5 (cao hơn Main 4.2) \textrightarrow{} chứng minh network thread và render thread độc lập; SymmetricLag: Ping tăng +100~ms (177\%) nhưng FPS chỉ giảm \textasciitilde{}2.3 (\textasciitilde{}2.5\%).
+% 	\item \textbf{Photon NetworkSimulationSettings hoạt động chính xác}: Artificial lag 100~ms \textrightarrow{} Ping tăng từ 57~ms lên \textasciitilde{}155~ms; Jitter trong artificial lag 5.39--7.16~ms thấp hơn mạng tự nhiên (\textasciitilde{}9~ms).
+% 	\item \textbf{Đồng bộ tốt}: Chênh lệch ping giữa Main--Clone $<6$~ms trong điều kiện đối xứng (Baseline 1.02~ms, SymmetricLag 5.36~ms); Bất đối xứng (AsymCloneHigh: 98.48~ms) vẫn không desync.
+% 	\item \textbf{Độ tin cậy cao}: Tổng 3{,}523 samples từ 9 sessions test (3 kịch bản x 3 lần); Không có desync, data corruption, hay connection timeout; Kết quả ổn định giữa các lần test (StdDev $<2$~ms).
+% \end{itemize}
+
+% \subsubsection*{Điểm yếu và hạn chế}
+% \begin{itemize}
+% 	\item \textbf{Packet loss chưa được test}: Cả 3 kịch bản đều packet loss~=~0\%; Chưa test với 2\%, 5\%, 10\% \textrightarrow{} chưa rõ hành vi khi mất gói; Thực tế WiFi/4G thường có 1--3\% packet loss \textrightarrow{} cần đánh giá khả năng chịu lỗi.
+% 	\item \textbf{Chưa có cơ chế chọn server region}: Tất cả test dùng server Asia (mặc định); Người chơi từ châu Âu/Mỹ \textrightarrow{} ping sẽ cao hơn ($>150$~ms).
+% 	\item \textbf{Jitter cao hơn dự kiến trong Baseline}: Jitter 9.1--9.16~ms cao hơn mức lý tưởng của game AAA (3--5~ms); Có thể do: mạng VNPT gia đình, WiFi thay vì dây LAN, Windows background processes.
+% 	\item \textbf{Spike 200~ms chưa rõ nguyên nhân}: Cả 3 kịch bản đều có spike 200~ms (1--2 lần/test); Cần theo dõi thêm với test dài hơn ($>30$~phút) để xác định pattern.
+% \end{itemize}
+
+\subsection{Phân tích và Đánh giá Hiệu năng Mạng}
+
+% \subsubsection{Mục tiêu và Phương pháp đánh giá}
+% Mục tiêu của phần này là đánh giá độ tin cậy và tính ổn định của hệ thống đồng bộ mạng sử dụng kiến trúc Photon Fusion trong điều kiện mô phỏng thực tế. Việc đánh giá được thực hiện thông qua việc trích xuất và phân tích chéo dữ liệu log trực tiếp từ hai phiên bản chạy song song: máy chủ (Host) và máy khách (Clone).
+
+% Các chỉ số (metric) đo lường cốt lõi bao gồm: Thời gian trễ vòng (RTT - ms), Tốc độ khung hình (FPS), Thời gian xử lý khung hình (FrameTime - ms), Trạng thái phiên (InSession), Số lượng người chơi (PlayerCount), Số lượng thực thể trong game (PlantCount, ZombieCount), Tốc độ thay đổi thực thể (Plant/Zombie ChangeRate), và Tần suất gọi hàm từ xa (RPCCallCount). Thời gian lấy mẫu cho mỗi phiên bản là một cửa sổ thời gian kéo dài khoảng 3 - 5 phút, bao quát cả hai giai đoạn: khởi động tải cảnh (Scene Loading) và giai đoạn chơi ổn định (Gameplay Session).
+
+
+
+% \subsubsection{Phân tích các giai đoạn hoạt động}
+
+% \begin{figure}[H]
+%     \centering
+%     \includegraphics[width=1.0\linewidth]{Images/Chapter 4/Baseline_Comparison/metricsHost.png}
+%     \caption{Biểu đồ cho thấy sự biến động các chỉ số mạng của Host theo thời gian}
+%     \label{fig:ping_comparison}
+% \end{figure}
+
+% \begin{figure}[H]
+%     \centering
+%     \includegraphics[width=1.0\linewidth]{Images/Chapter 4/Baseline_Comparison/metricsClone.png}
+%     \caption{Biểu đồ cho thấy sự biến động các chỉ số của Clone để kiểm chứng đồng bộ trạng thái}
+%     \label{fig:ping_comparison}
+% \end{figure}
+
+% \textbf{Giai đoạn khởi động và tải cảnh (Scene Loading, 0-7s):}
+
+% Dữ liệu log từ Host (chính thức) cho thấy trong khoảng thời gian 
+% khởi động ~7 giây với trạng thái InSession = False, các chỉ số logic game 
+% (PlayerCount, PlantCount, RPCCallCount) duy trì ở mức 0.
+
+% Chỉ số RTT ghi nhận giá trị 15.5 ± 9.6 ms, không quá chênh lệch với giai đoạn gameplay chính cho thấy quá trình thiết lập kết nối mạng khá ổn đinh.
+
+% Đáng chú ý, hiệu năng kết xuất (FPS) trong giai đoạn này ghi nhận biến động 
+% mạnh với độ lệch chuẩn $\sigma$ = 29.7, bao gồm các spike về 3.0 FPS (tối thấp) 
+% và các đỉnh đến 120 FPS. Đây hoàn toàn là bottleneck cục bộ của Unity engine 
+% khi tải assets và khởi tạo Fusion network stack, không phản ánh chất lượng 
+% đường truyền mạng thực tế. Do đó, các biến động FPS này được xem là hiện tượng 
+% bình thường và loại trừ khỏi kết luận về độ ổn định mạng.
+
+% \vspace{0.5cm}
+% \textbf{Giai đoạn ổn định (In-Session, 7-188s):}
+
+% Ngay sau khi chuyển sang InSession = True tại ~7 giây, hệ thống cho thấy 
+% việc đồng bộ hóa nhanh chóng.
+
+% Chỉ số RTT tăng lên mức 22.1 ± 17.2 ms do có hoạt động mạng từ gameplay logic, 
+% nhưng vẫn duy trì ổn định. Mặc dù có một vài spike RTT tách biệt (đạt tới ~200ms), 
+% những sự kiện này là hiếm gặp (có thể là kết toán moi thứ khi game kết thúc) và không ảnh hưởng đáng kể đến trải nghiệm.
+
+% Hiệu năng kết xuất (FPS) ổn định ở mức 78.1 ± 15.3, với độ lệch chuẩn $\sigma$ giảm 
+% đáng kể so với giai đoạn loading (từ 29.7 xuống còn 15.3). FPS tập trung 
+% xung quanh 75-85 khung/giây, đủ để cung cấp trải nghiệm chơi mượt mà.
+
+% Chỉ số PlantCount khởi điểm từ 0 và tăng theo bậc thang cho đến ~9 thực thể. 
+% Quá trình spawn các đối tượng game diễn ra có trình tự, không xuất hiện bước nhảy 
+% hay bất đồng bộ về số lượng giữa Host và Clone.
+
+% Tần suất RPC call đạt 2.2 ± 1.9 cuộc gọi/giây, phản ánh mức tải mạng từ việc 
+% đồng bộ State Authority của Fusion, và điều này không gây ảnh hưởng tiêu cực 
+% đến hiệu năng.
+
+% \subsubsection{Đánh giá chỉ số mạng và hiệu năng}
+
+% \textbf{Các chỉ số liên quan đến độ trễ mạng (RTT)}
+% \begin{figure}[H]
+%     \centering
+%     \includegraphics[width=1\linewidth]{Images/Chapter 4/Baseline_Comparison/rtt_comparison_24-5.png}
+%     \caption{Biểu đồ so sánh và biến động RTT (Độ trễ mạng) theo thời gian thực}
+%     \label{fig:ping_comparison}
+% \end{figure}
+
+% Chỉ số RTT (Round-Trip Time) được đo lường trên máy chủ (Host) 
+% thông qua hàm \texttt{GetPlayerRtt()} của Photon Fusion, cho biết 
+% thời gian trễ vòng của gói tin từ Host đến Client và quay trở lại.
+
+% \vspace{0.5cm}
+% \textbf{Nhận xét về giá trị RTT = 0 ở Clone:}
+% Trong môi trường kiểm thử sử dụng ParrelSync (Host + Clone chạy 
+% song song trên cùng máy tính), Clone không phải là một peer mạng 
+% thực tế qua đường truyền IP. Thay vào đó, Clone là một instance 
+% chạy trong quá trình Unity chủ yếu nhằm mục đích kiểm thử logic 
+% game (desync detection, state synchronization verification). Cụ thể, 
+% mặc dù Clone kết nối vào Photon Fusion room, nó vẫn được coi là 
+% một peer nội bộ với độ trễ gần như bằng không (0ms) do tính chất 
+% cục bộ của kết nối ParrelSync. Do đó, giá trị RTT = 0 ở Clone không 
+% phản ánh được chất lượng đường truyền thực tế mà chỉ xác nhận rằng 
+% Clone đã kết nối thành công và đồng bộ hóa với Host.
+
+% Để đánh giá hiệu năng mạng thực tế, chỉ số RTT từ Host (thường dao 
+% động từ 15-22ms) là nguồn dữ liệu đáng tin cậy nhất trong bối cảnh 
+% kiểm thử này.
+
+% \vspace{0.5cm}
+% \textbf{Hiệu suất Kết xuất (FPS) và FrameTime:}
+
+% \begin{figure}[H]
+%     \centering
+%     \includegraphics[width=1.0\linewidth]{Images/Chapter 4/Baseline_Comparison/fps_comparison_24-5.png}
+%     \caption{Biểu đồ so sánh tốc độ khung hình (FPS) giữa Host và Clone}
+%     \label{fig:fps_comparison}
+% \end{figure}
+
+% Sau khi vượt qua quá trình tải cảnh, FPS của cả hai phiên bản đều hội tụ về vùng tương đối ổn định:
+% \begin{itemize}
+%     \item Host: Trung bình đạt \textasciitilde{}76.8 FPS.
+%     \item Clone: Trung bình đạt \textasciitilde{}75.0 FPS (tối đa 128.4 FPS).
+% \end{itemize}
+
+% Độ chênh lệch hiệu suất giữa Host và Clone chưa tới 2 FPS cho thấy chi phí vận hành mạng (network overhead) trong điều kiện thử nghiệm được hệ thống tối ưu tốt, không tạo ra áp lực tính toán (CPU bound) đáng kể làm sai lệch trải nghiệm giữa máy chủ quản lý trạng thái (State Authority) và máy khách.
+
+% \vspace{0.5cm}
+% \textbf{Đối với lưu lượng RPC:}
+% \begin{itemize}
+%     \item Giao động trung bình duy trì quanh mức 1.6 RPC/s.
+%     \item Cực đại (Max) đạt 8 RPC/s.
+%     \item Phần lớn thời gian phiên chơi tiêu thụ chỉ từ 0--4 RPC/s.
+% \end{itemize}
+
+% Tần suất RPC này hoàn toàn tương thích với các sự kiện cục bộ trong game (spawn, merge, remove thực thể). Do lưu lượng vẫn ở ngưỡng an toàn và tồn tại trong thời gian rất ngắn, hệ thống quản lý thẩm quyền (State Authority) chứng minh khả năng đáp ứng tốt với kịch bản được giao mà không gây sụt giảm băng thông.
+
+% \subsubsection{Kết luận tổng hợp}
+% Dựa trên dữ liệu từ quá trình mô phỏng thực tế giữa Host và Clone, có thể rút ra các kết luận biện luận sau:
+% \begin{enumerate}
+%     \item \textbf{Quản lý vòng đời (Lifecycle):} Hệ thống có khả năng khởi tạo mạng lưới và đưa người chơi vào trận đấu nhanh chóng. Hiện tượng rớt FPS lúc khởi động là đặc tính kỹ thuật thuần túy của Engine đồ họa, không liên quan đến mạng lưới phân phối.
+%     \item \textbf{Chất lượng đường truyền:} Kết quả kiểm thử cho thấy chất lượng đường truyền hoạt động rất ổn định, với độ trễ vòng (RTT) được duy trì dưới 40 ms trong 95\% thời gian trận đấu. Theo báo cáo của ITU-T, "if delays were kept below 150 ms, then most applications would not be significantly affected" ~\cite{ITU_G114}. Hơn nữa, nghiên cứu về tác động của mạng lên thao tác người chơi cũng chỉ ra rằng "games with an omnipresent model" (điển hình như thể loại chiến thuật) thường "more resilient to the effects of latency" ~\cite{Claypool2006}. Do cơ chế điều khiển của game Tower Defense hoàn toàn tương đồng với mô hình này, mức RTT dưới 40 ms của dự án là một chỉ số rất an toàn, đảm bảo mọi thao tác triển khai và hợp nhất thực thể đều được phản hồi mượt mà.
+%     \item \textbf{Tối ưu hiệu năng:} Không có sự phân mảnh về FPS giữa người nắm quyền Host và người chơi Clone, khẳng định logic của Fusion được tích hợp nhẹ nhàng, không gây xung đột tài nguyên.
+%     \item \textbf{Kiểm soát băng thông:} Với lượng RPC dao động ở biên độ hẹp, kiến trúc mạng đang vận hành hiệu quả với lượng rác mạng sinh ra là cực thấp.
+% \end{enumerate}
+
+% Tóm lại, cấu hình hiện tại của hệ thống sử dụng Photon Fusion đang hoạt động cực kỳ ổn định. Đây là nền tảng đáng tin cậy để làm mốc tham chiếu (benchmark) khi tiến hành tích hợp thêm các tính năng phức tạp hơn hoặc khi so sánh với các kịch bản chịu tải cao (stress test) nếu có dịp phát triển sản phẩm trong tương lai.
+
+
+Nội dung phần này trình bày các đánh giá chi tiết về hiệu năng mạng và hiệu suất xử lý của dự án dựa trên mô hình Host/Client.
+
+Để kiểm chứng, nhóm đã thiết lập kịch bản đối chứng (Baseline). Đây là môi trường kiểm thử lý tưởng trên một laptop phổ thông kết nối Wi-Fi, chạy song song Host và Clone cục bộ qua công cụ ParrelSync. Mục tiêu của kịch bản Baseline là đo lường hiệu năng thuần túy của mã nguồn, giúp tách biệt rõ ràng các vấn đề phát sinh do logic code với những lỗi do đường truyền vật lý gây ra.
+
+Kết quả phân tích được tổng hợp từ 5 phiên đo đạc xuyên suốt quá trình diễn ra các trận đấu đối kháng 1v1. Dữ liệu được ghi nhận tự động mỗi giây trong suốt trận đấu và lặp lại nhiều lần nhằm đảm bảo tính khách quan cao nhất. Trọng tâm đánh giá tập trung vào hai chỉ số cốt lõi: Thời gian trễ khứ hồi (RTT) và Số khung hình trên giây (FPS).
+
+\subsubsection{Đánh giá Độ trễ Mạng (RTT)}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{Images/Chapter 4/Baseline_Comparison/rtt_comparison_24-5.png}
+\caption{Biểu đồ so sánh RTT giữa Host và Client qua 5 phiên đo}
+\label{fig:rtt_comparison}
+\end{figure}
+
+Độ trễ khứ hồi là yếu tố then chốt quyết định tính mượt mà trong các tương tác thời gian thực:
+
+\begin{itemize}
+\item \textbf{Độ trễ trung bình:} Mức RTT trung bình của Host đạt 27.0 ms và Client đạt 28.9 ms. Đây là các thông số cực kỳ lý tưởng, đảm bảo các thao tác và lệnh điều khiển từ người chơi được hệ thống tiếp nhận và phản hồi gần như ngay lập tức, không gây ra cảm giác trễ (lag).
+\item \textbf{Đỉnh trễ (Spike):} Trong khi RTT dao động ổn định trong khoảng 20-40 ms xuyên suốt ván đấu, biểu đồ xuất hiện một số đỉnh nhọn bất thường. Đáng chú ý nhất là vào giai đoạn cuối trận, độ trễ tăng vọt lên hơn 200 ms.
+\end{itemize}
+
+\subsubsection{Đánh giá Hiệu suất Khung hình (FPS)}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{Images/Chapter 4/Baseline_Comparison/fps_comparison_24-5.png}
+\caption{Biểu đồ so sánh FPS giữa Host và Client qua 5 phiên đo}
+\label{fig:fps_comparison}
+\end{figure}
+
+Biểu đồ hiệu năng render cho thấy hệ thống cơ bản đáp ứng tốt trải nghiệm thị giác của người chơi trong phần lớn thời gian thực thi:
+
+\begin{itemize}
+\item \textbf{Mức khung hình trung bình:} Cả Host và Client đều duy trì FPS trung bình vượt qua mốc mục tiêu lý tưởng là 60 FPS. Mức trung bình ghi nhận ở Client là 75.7 FPS, cao hơn so với mức 69.8 FPS của Host.
+\item \textbf{Tải trọng xử lý:} Sự chênh lệch về FPS phản ánh chính xác đặc thù của kiến trúc Host/Client. Thiết bị đóng vai trò Host phải gánh vác thêm các tác vụ xử lý logic mạng, quản lý quyền quyết định (authority) và đồng bộ trạng thái của các thực thể trong màn chơi, dẫn đến việc tiêu tốn tài nguyên hệ thống nhiều hơn so với một Client thuần túy.
+\item \textbf{Sụt giảm khung hình (Frame Drops):} Mặc dù hiệu năng trung bình ở mức tốt, hệ thống ghi nhận các đợt sụt giảm khung hình nghiêm trọng xuống dưới ngưỡng tối thiểu 30 FPS. Đặc biệt, tại thời điểm bắt đầu (Normalized Time 0.0) và kết thúc (Normalized Time 1.0) của phiên chơi, FPS chạm đáy ở mức 1.0 đến 3.0.
+\end{itemize}
+
+\subsubsection{Phân tích Tương quan và Nguyên nhân Nút thắt (Bottleneck)}
+
+Việc đối chiếu hai biểu đồ trên cùng một trục thời gian chuẩn hóa cho thấy sự trùng khớp rõ rệt giữa thời điểm sụt giảm FPS chạm đáy và RTT tăng vọt đột biến (tại mốc thời gian 0.0 và 1.0). Sự tương quan này chỉ ra rằng luồng xử lý chính (Main Thread) của ứng dụng đang gặp phải nút thắt cổ chai cục bộ.
+
+\begin{itemize}
+\item \textbf{Nguyên nhân cốt lõi:} Tại thời điểm khởi tạo và kết thúc ván đấu, hệ thống phải thực thi đồng loạt các lệnh khởi tạo (Instantiate) và tiêu hủy (Destroy) một số lượng lớn các thực thể vật lý, kèm theo quá trình tính toán kết quả và thu gom rác (Garbage Collection) của engine. Quá trình xử lý nặng nề này chặn đứng Main Thread, làm gián đoạn cả tiến trình kết xuất đồ họa (gây rớt FPS) lẫn việc xử lý hàng đợi các gói tin mạng (gây kẹt packet, làm tăng RTT).
+\item \textbf{Hướng khắc phục:} Dựa trên kết quả này, hệ thống cần được tối ưu hóa thông qua các kỹ thuật quản lý bộ nhớ linh hoạt hơn, tiêu biểu là việc áp dụng Object Pooling để tái sử dụng các thực thể, hạn chế tối đa việc cấp phát và giải phóng bộ nhớ động trong suốt vòng đời của trận đấu.
+\end{itemize}
+
+\section{Đánh giá mô hình AI}
+\subsection{Plant Agent}
+Quá trình đánh giá mô hình được thực hiện dựa trên các chỉ số phản ánh cả hiệu quả học và chất lượng hành vi của agent, bao gồm reward, win rate, độ dài episode và training loss. Các chỉ số này phù hợp với mục tiêu chung của học tăng cường là cải thiện chính sách hành động thông qua tối đa hóa phần thưởng tích lũy~\cite{sutton2018reinforcement}.
+\subsubsection{Đánh giá reward và độ dài episode trong quá trình huấn luyện}
+Trong quá trình huấn luyện, reward trung bình và độ dài episode được sử dụng để theo dõi khả năng cải thiện chính sách của agent. Reward phản ánh mức độ hiệu quả của các hành động trong môi trường, trong khi episode length cho biết agent có thể duy trì trận đấu trong bao lâu trước khi kết thúc episode.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\linewidth]{Images/Chapter 4b/reward_episode.jpg}
+    \caption{Reward trung bình và độ dài episode trong quá trình huấn luyện curriculum}
+    \label{fig:reward_episode_length}
+\end{figure}
+Dựa trên Hình~\ref{fig:reward_episode_length}, cả reward trung bình và episode length trung bình đều có xu hướng tăng dần trong quá trình huấn luyện, nhưng mức tăng không hoàn toàn tuyến tính mà diễn ra theo từng giai đoạn. Ở giai đoạn đầu, reward dao động nhẹ quanh mức thấp hơn, cho thấy agent vẫn đang trong quá trình khám phá và chưa hình thành chính sách ổn định. Khi số episode tăng lên, đường reward trung bình dần đi lên, phản ánh việc agent ngày càng chọn được các hành động có lợi hơn trong môi trường.
+
+Sự dao động giữa các pha huấn luyện là hợp lý vì mô hình được huấn luyện theo curriculum learning. Mỗi khi chuyển sang một pha mới, độ khó hoặc đặc trưng chiến thuật của môi trường thay đổi, khiến agent phải thích nghi lại với phân phối trạng thái mới. Do đó, reward có thể không tăng đột ngột mà thường tăng chậm, thậm chí dao động trong một khoảng ngắn trước khi tiếp tục cải thiện.
+
+Đáng chú ý, episode length trung bình cũng tăng khá đều từ đầu đến cuối quá trình huấn luyện. Điều này cho thấy agent không chỉ đạt reward cao hơn, mà còn có khả năng duy trì ván đấu lâu hơn, hạn chế các thất bại sớm và kiểm soát thế trận ổn định hơn. Ở các giai đoạn sau, reward và episode length cùng tăng, cho thấy chính sách học được có xu hướng bền vững hơn thay vì chỉ tối ưu các phần thưởng ngắn hạn.
+\subsubsection{Đánh giá win rate và reward khi kiểm thử}
+Sau khi theo dõi reward trong quá trình huấn luyện, mô hình được đánh giá định kỳ để kiểm tra khả năng thực sự của chính sách đã học. Hai chỉ số chính được sử dụng là win rate và evaluation reward. Trong đó, win rate phản ánh trực tiếp khả năng thắng của agent, còn evaluation reward giúp đánh giá mức độ hiệu quả trong quá trình chơi.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\linewidth]{Images/Chapter 4b/win_rate.jpg}
+    \caption{Win rate và reward khi đánh giá mô hình trong quá trình huấn luyện}
+    \label{fig:evaluation_winrate_reward}
+\end{figure}
+Hình~\ref{fig:evaluation_winrate_reward} cho thấy win rate của mô hình duy trì ở mức rất cao trong hầu hết quá trình đánh giá. Ở giai đoạn đầu, win rate dao động quanh mức trên 90\%, sau đó tăng nhanh và đạt gần 100\% khi bước sang các pha tiếp theo của curriculum. Từ khoảng giữa quá trình huấn luyện trở đi, win rate gần như luôn nằm sát mức tối đa, cho thấy agent đã học được một chính sách có khả năng chiến thắng ổn định.
+
+Tuy nhiên, evaluation reward không tăng đều ngay từ đầu mà có sự biến động rõ rệt giữa các pha. Đặc biệt, ở pha thứ hai, reward trung bình giảm xuống so với giai đoạn đầu dù win rate vẫn ở mức rất cao. Điều này cho thấy việc thắng trận không đồng nghĩa với việc reward đánh giá luôn tăng tương ứng. Khi môi trường thay đổi theo curriculum, agent có thể vẫn thắng nhưng cần điều chỉnh lại chiến lược, dẫn đến reward tạm thời giảm hoặc dao động.
+
+Ở các giai đoạn sau, evaluation reward có xu hướng tăng trở lại và đạt mức cao hơn, đặc biệt từ khoảng sau episode 8000. Điều này cho thấy chính sách của agent không chỉ duy trì khả năng chiến thắng mà còn dần cải thiện chất lượng chiến thắng, thể hiện qua reward đánh giá cao hơn. Mặc dù vẫn còn một số điểm đánh giá rời rạc có reward thấp, đường trung bình trượt cho thấy xu hướng tổng thể là tích cực.
+\subsubsection{Đánh giá training loss và quá trình khám phá}
+Bên cạnh các chỉ số hiệu năng, nhóm cũng theo dõi training loss và epsilon để đánh giá quá trình học của DDQN. Training loss phản ánh sai số giữa Q-value dự đoán và target Q-value, đây là thành phần cốt lõi trong quá trình huấn luyện các mô hình thuộc họ DQN~\cite{mnih2015dqn}. Còn epsilon thể hiện mức độ khám phá của agent trong chính sách $\epsilon$-greedy.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\linewidth]{Images/Chapter 4b/loss_exploration.jpg}
+    \caption{Training loss và sự suy giảm epsilon trong quá trình huấn luyện}
+    \label{fig:training_loss_epsilon}
+\end{figure}
+Quan sát Hình~\ref{fig:training_loss_epsilon}, training loss có xu hướng giảm rõ rệt trong suốt quá trình huấn luyện. Ở giai đoạn đầu, loss còn tương đối cao do Q-network mới bắt đầu học cách ước lượng giá trị hành động, trong khi dữ liệu trong replay buffer còn chịu ảnh hưởng lớn từ các hành động khám phá. Khi số episode tăng lên, đường loss giảm dần và khá ổn định, cho thấy sai số TD được thu hẹp và mô hình ngày càng ước lượng Q-value nhất quán hơn.
+
+Đường epsilon thể hiện quá trình giảm mức độ khám phá của agent theo thời gian. Ban đầu, epsilon ở mức cao, gần 1.0, nên agent ưu tiên thử nhiều hành động khác nhau để thu thập trải nghiệm đa dạng. Sau đó, epsilon giảm mạnh ở một số mốc chuyển pha và tiếp tục giảm dần về mức thấp ở các giai đoạn sau. Điều này cho thấy quá trình huấn luyện chuyển dần từ khám phá sang khai thác chính sách đã học.
+
+Một điểm đáng chú ý là epsilon không giảm hoàn toàn trơn tru mà có một số đoạn dao động hoặc tăng nhẹ, đặc biệt ở khoảng giữa quá trình huấn luyện. Hiện tượng này phù hợp với thiết kế huấn luyện theo curriculum, vì khi môi trường thay đổi sang pha mới, agent có thể cần duy trì hoặc tăng nhẹ mức khám phá để thích nghi với các trạng thái và tình huống chiến thuật mới.
+
+Nhìn chung, việc training loss giảm đều trong khi epsilon giảm dần cho thấy quá trình học diễn ra theo hướng hợp lý: agent ban đầu khám phá rộng để tích lũy kinh nghiệm, sau đó dần ổn định chính sách và cải thiện khả năng ước lượng giá trị hành động. Kết hợp với các biểu đồ đánh giá trước đó, xu hướng này cho thấy mô hình không chỉ đạt kết quả tốt nhờ ngẫu nhiên, mà đã học được một chính sách ngày càng ổn định hơn qua các pha huấn luyện.
+\subsubsection{Đánh giá sự thay đổi chính sách thông qua phân bố hành động}
+Ngoài reward và win rate, phân bố hành động là một chỉ số quan trọng để đánh giá chính sách của agent. Chỉ số này cho biết agent có xu hướng sử dụng nhóm hành động nào trong quá trình chơi, từ đó giúp kiểm tra xem mô hình có đang học một chiến lược hợp lý hay chỉ lặp lại một nhóm hành động đơn giản.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\linewidth]{Images/Chapter 4b/action_distribution.jpg}
+    \caption{Sự thay đổi phân bố hành động của agent qua các pha curriculum}
+    \label{fig:policy_action_distribution}
+\end{figure}
+Hình~\ref{fig:policy_action_distribution} cho thấy phân bố hành động của agent tương đối ổn định trong suốt quá trình huấn luyện. Nhóm \textit{Other Actions} luôn chiếm tỉ lệ lớn nhất, dao động khoảng 68--78\%, cho thấy phần lớn quyết định của agent vẫn là các hành động chủ động như đặt plant, nâng cấp hoặc xử lý bố trí phòng thủ. Tuy nhiên, tỉ lệ này có xu hướng giảm nhẹ về cuối quá trình huấn luyện, trong khi tỉ lệ no-op tăng dần.
+
+Tỉ lệ no-op ban đầu nằm khoảng trên 20\%, sau đó tăng lên gần 30\% ở các giai đoạn sau. Điều này cho thấy agent không đơn thuần hành động liên tục ở mọi thời điểm, mà dần học được việc chờ trong những trạng thái chưa cần thiết phải can thiệp. Trong môi trường Plants vs. Zombies, no-op là một hành động hợp lý khi agent cần chờ hồi cooldown, tích lũy tài nguyên hoặc quan sát thêm áp lực từ zombie trước khi đưa ra quyết định tiếp theo. Vì vậy, việc tỉ lệ no-op tăng nhẹ là dấu hiệu cho thấy chính sách trở nên thận trọng và có chọn lọc hơn.
+
+Ngược lại, tỉ lệ sử dụng bomb luôn rất thấp và gần như ổn định trong toàn bộ quá trình huấn luyện. Điều này cho thấy agent không phụ thuộc quá nhiều vào bomb để giải quyết tình huống. Đây là tín hiệu tích cực, vì bomb thường nên được xem như hành động hỗ trợ hoặc cứu nguy trong các trạng thái nguy hiểm, thay vì trở thành chiến lược chính. Việc bomb rate duy trì ở mức thấp cho thấy agent ưu tiên xây dựng và duy trì thế trận phòng thủ bằng các hành động thông thường hơn là lạm dụng công cụ đặc biệt.
+
+Sự ổn định của phân bố hành động qua các pha cho thấy curriculum training không làm chính sách thay đổi đột ngột. Thay vào đó, agent giữ lại các hành vi đã học được từ những pha trước và điều chỉnh dần để phù hợp với các môi trường khó hơn.
+\subsection{Zombie agent}
+Sau khi huấn luyện Plant agent, nhóm tiếp tục huấn luyện Zombie agent. Trong thiết lập này, Zombie agent học cách tấn công trước một Plant agent đã được huấn luyện sẵn. Khác với Plant agent, mục tiêu của Zombie agent không phải là duy trì phòng thủ, mà là tìm cách phá vỡ tuyến phòng thủ của Plant thông qua việc lựa chọn thời điểm, lane và loại zombie phù hợp.
+
+Để đánh giá quá trình huấn luyện, nhóm sử dụng hai dạng đánh giá chính. \textbf{Phase evaluation} đánh giá mô hình trên chính pha huấn luyện hiện tại, qua đó phản ánh mức độ thích nghi của agent với môi trường đang học. Trong khi đó, \textbf{global evaluation} đánh giá checkpoint tốt nhất toàn cục trên nhiều mode, giúp kiểm tra khả năng tổng quát của mô hình. Sau cùng, mô hình được kiểm thử lại trên từng mode bằng final cross-mode test để đánh giá hiệu năng cuối cùng.
+\subsubsection{Đánh giá trên các mode split và mix}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Images/Chapter 4b/split_mix.jpg}
+    \caption{Kết quả phase evaluation và global evaluation trên các mode split và mix}
+    \label{fig:zombie_eval_split_mix}
+\end{figure}
+Hình~\ref{fig:zombie_eval_split_mix} thể hiện kết quả đánh giá của Zombie agent trên hai mode split và mix. Ở mode split, phase evaluation đạt kết quả rất tốt khi win rate gần như duy trì ở mức 100\% trong phần lớn các lần đánh giá. Chỉ có một đoạn giảm mạnh ngắn ở khoảng giữa quá trình đánh giá, sau đó win rate nhanh chóng quay lại mức 100\%. Điều này cho thấy Zombie agent đã học được chính sách tấn công tối ưu trên mode split, dù vẫn có một số checkpoint trung gian chưa thật sự ổn định.
+
+Global evaluation của split dao động ít hơn so với phase evaluation, phần lớn nằm quanh mức 50\%. Ở một vài thời điểm, macro win rate giảm xuống khoảng 25\%-40\%, sau đó quay lại mức 50\%. Kết quả này cho thấy checkpoint đang học trên split có thể thích nghi tốt với chính mode hiện tại, nhưng khả năng tổng quát trên toàn bộ các mode chưa được cải thiện. Nói cách khác, hiệu năng cao trên phase evaluation không đồng nghĩa với việc checkpoint đó tốt trên mọi biến thể môi trường.
+
+Ngược lại với split, phase evaluation của mix dao động mạnh và phần lớn nằm ở mức thấp. Mô hình chỉ đạt win rate cao (100\%) tại một số thời điểm riêng lẻ, nhưng kết quả này không được duy trì ổn định. Điều này cho thấy mix là mode khó hơn đáng kể đối với Zombie agent, vì Plant agent đã được huấn luyện để thích nghi với nhiều kịch bản khác nhau. Điều này khiến cho Zombie agent phải học chính sách tấn công có tính tổng quát hơn thay vì chỉ khai thác một mẫu phòng thủ cố định.
+
+Tuy nhiên, global evaluation của mix lại tương đối khả quan hơn phase evaluation. Macro win rate thường dao động quanh mức 50\%, có một số điểm giảm thấp nhưng cũng có thời điểm tăng lên khoảng 75\%. Điều này cho thấy mặc dù mô hình chưa ổn định khi đánh giá trực tiếp trên phase mix, nhưng vẫn có một số checkpoint đạt kết quả tương đối tốt khi được đánh giá trên toàn bộ các mode. Vì vậy, việc theo dõi global evaluation là cần thiết để chọn ra checkpoint tốt nhất toàn cục thay vì chỉ dựa vào kết quả của mode đang được huấn luyện.
+\subsubsection{Đánh giá trên các mode empty và final}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Images/Chapter 4b/empty_final.jpg}
+    \caption{Kết quả phase evaluation và global evaluation của Zombie agent trên các mode empty và final}
+    \label{fig:zombie_eval_empty_final}
+\end{figure}
+Hình~\ref{fig:zombie_eval_empty_final} tiếp tục cho thấy sự khác biệt giữa phase evaluation và global evaluation. Ở mode empty, phase evaluation dao động khá mạnh. Win rate phần lớn nằm ở mức thấp, nhưng có nhiều thời điểm tăng vọt lên mức cao, thậm chí đạt 100\%. Điều này cho thấy agent có thể tìm được chính sách thắng trong một số checkpoint nhất định, nhưng chính sách này chưa được duy trì ổn định trong toàn bộ quá trình huấn luyện.
+
+Global evaluation của empty cũng dao động đáng kể, nhưng nhìn chung có nhiều thời điểm đạt mức trung bình khá, thường quanh 50\% và có một số điểm tăng cao gần 80\%-100\%. Điều này cho thấy các checkpoint sinh ra trong pha empty đã đạt được thành tựu nhất định, dù phase evaluation tại chính mode này chưa ổn định. Với Zombie agent, hiện tượng dao động này là dễ hiểu vì bài toán tấn công phụ thuộc nhiều vào việc chọn đúng lane, đúng thời điểm spawn và duy trì áp lực đủ lâu để phá vỡ tuyến phòng thủ.
+
+Ở mode final, phase evaluation đạt kết quả nổi bật nhất. Win rate duy trì ở mức 100\% trong toàn bộ các lần đánh giá. Đây là dấu hiệu cho thấy ở pha cuối, sau khi đã trải qua các mode trước đó, Zombie agent đã hình thành được chính sách tấn công ổn định trên môi trường huấn luyện hiện tại. Kết quả này cũng cho thấy curriculum training có tác dụng trong việc giúp agent tích lũy kinh nghiệm qua nhiều dạng môi trường trước khi tinh chỉnh ở pha cuối.
+
+Tuy nhiên, global evaluation của \texttt{final} thấp hơn đáng kể so với phase evaluation và có xu hướng giảm ở các lần đánh giá sau. Macro win rate ban đầu nằm quanh mức 50\%, sau đó có một số đoạn giảm xuống khoảng 25\%. Điều này cần được diễn giải cẩn thận. Kết quả này không có nghĩa là mô hình cuối cùng kém, mà cho thấy checkpoint ở pha final có thể rất mạnh trên môi trường hiện tại nhưng không phải lúc nào cũng là checkpoint tổng quát tốt nhất trên tất cả các mode. Vì vậy, phase evaluation và global evaluation cần được sử dụng bổ sung cho nhau: phase evaluation phản ánh khả năng thích nghi với mode đang học, còn global evaluation phản ánh khả năng tổng quát trên toàn bộ tập đánh giá.
+\subsubsection{Kiểm thử trên tập test}
+Sau quá trình huấn luyện, nhóm tiến hành kiểm thử checkpoint tốt nhất toàn cục trên tất cả các mode. Kết quả kiểm thử được trình bày trong Bảng~\ref{tab:zombie_final_cross_eval}.
+\begin{table}[H]
+\centering
+\caption{Kết quả kiểm thử cuối cùng của Zombie agent trên từng mode}
+\label{tab:zombie_final_cross_eval}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Mode} & \textbf{Win rate} & \textbf{Score} & \textbf{Lose core} & \textbf{Lose time} & \textbf{Fastest win} \\
+\midrule
+split & 100.00\% & 26.329 & 0.00\% & 0.00\% & 185 \\
+mix   & 100.00\% & 59.974 & 0.00\% & 0.00\% & 184 \\
+empty & 100.00\% & 60.008 & 0.00\% & 0.00\% & 184 \\
+final & 100.00\% & 14.004 & 0.00\% & 0.00\% & 85 \\
+\midrule
+\textbf{Tổng hợp} & \multicolumn{5}{c}{macro\_win = 100.00\%, min\_win = 100.00\%, macro\_score = 40.079} \\
+\bottomrule
+\end{tabular}
+\end{table}
+Dựa trên Bảng~\ref{tab:zombie_final_cross_eval}, checkpoint tốt nhất toàn cục đạt 100\% win rate trên cả bốn mode. Đồng thời, macro\_win và min\_win đều đạt 100\%. Trong đó, macro\_win là tỉ lệ thắng trung bình khi test trên tất cả các mode, còn min\_win là tỉ lệ thắng thấp nhất trong số các mode đánh giá. Việc cả hai chỉ số đều đạt 100\% cho thấy mô hình không chỉ có kết quả trung bình tốt, mà còn không có mode nào bị suy giảm hiệu năng trong tập kiểm thử cuối.
+
+Khác với Plant agent, score của Zombie agent không nên được xem là tiêu chí duy nhất để kết luận mô hình chơi tốt hay kém. Nguyên nhân là mục tiêu chính của Zombie agent là phá vỡ tuyến phòng thủ của Plant càng hiệu quả càng tốt. Khi agent tấn công tốt và kết thúc trận đấu sớm, episode sẽ ngắn hơn, dẫn đến tổng score tích lũy có thể thấp hơn dù kết quả thực tế vẫn là thắng.
+
+Kết quả kiểm thử cho thấy hai mode mix và empty đạt score cao nhất, lần lượt là 59.974 và 60.008. Trong khi đó, mode split có score thấp hơn, khoảng 26.329, và mode final có score thấp nhất, đạt 14.004. Tuy nhiên, mode final lại có fastest\_win tốt nhất với 85 frame. Điều này cho thấy score thấp ở mode final không đến từ việc mô hình chơi kém hơn, mà có thể đến từ việc Zombie agent kết thúc trận đấu nhanh hơn, khiến thời gian tích lũy score ngắn hơn.
+
+Vì vậy, khi lựa chọn best model, nhóm ưu tiên tiêu chí win rate trước tiên, sau đó mới xét đến thời gian kết thúc trận đấu, và cuối cùng mới sử dụng score như một tiêu chí phụ. Cách lựa chọn này phù hợp hơn với mục tiêu của Zombie agent, vì một mô hình tấn công tốt cần thắng ổn định trước, thắng nhanh hơn sau, rồi mới xét đến lượng score tích lũy.
+
+Ngoài ra, cả bốn mode đều có lose\_core = 0.00\% và lose\_time = 0.00\%. Điều này cho thấy trong tập kiểm thử cuối cùng, agent không gặp trường hợp thất bại do hết thời gian hoặc do nhà chính bị phá. Kết quả này là bằng chứng cho thấy checkpoint tốt nhất toàn cục đã học được chính sách tấn công hiệu quả và ổn định.
+
+Tuy nhiên, cần lưu ý rằng kết quả kiểm thử cuối cùng không đồng nghĩa với việc toàn bộ quá trình huấn luyện luôn ổn định. Như thể hiện trong các biểu đồ phase evaluation và global evaluation, win rate vẫn có nhiều dao động ở các mode mix và empty, trong khi global evaluation ở final cũng chưa cao. Vì vậy, kết quả trong Bảng~\ref{tab:zombie_final_cross_eval} nên được hiểu là hiệu năng của checkpoint tốt nhất toàn cục, được chọn thông qua quá trình đánh giá định kỳ, thay vì hiệu năng của mọi checkpoint trung gian.
+
+Tổng thể, kết quả kiểm thử cuối cùng cho thấy DDQN kết hợp curriculum training là hướng tiếp cận phù hợp cho bài toán huấn luyện Zombie agent. Mặc dù quá trình học có nhiều dao động do tính đối kháng và tín hiệu reward trễ, mô hình tốt nhất toàn cục vẫn đạt 100\% win rate trên toàn bộ bốn mode đánh giá, với macro\_score đạt 40.079. Điều này cho thấy Zombie agent đã học được chính sách tấn công có khả năng thắng ổn định trên tập kiểm thử.
+\section{Compatibility Testing}
+% kiểm tra CPU, hệ điều hành, 
+% Kiểm thử ở các hệ điều hành nào, cấu hình bao nhiêu, RAM, 
+\subsection{Phân tích hiệu năng bằng Unity Profiler}
+Để đánh giá hiệu năng của trò chơi trong quá trình vận hành, nhóm sử dụng Unity Profiler để theo dõi các chỉ số CPU Usage, Rendering, Memory và các spike xuất hiện trong từng giai đoạn của game. Quá trình kiểm thử được thực hiện theo luồng sử dụng thực tế của người chơi, bao gồm: mở game, vào Main Menu, bắt đầu màn chơi, spawn unit, combat và kết thúc trận đấu.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{Images/Chapter 6/open_game.jpg}
+    \caption{Unity Profiler khi start game}
+    \label{fig:start_game_profiler}
+\end{figure}
+Ở giai đoạn mở game, Profiler ghi nhận một số spike CPU khá cao, có thời điểm vượt ngưỡng 33 ms/frame và gần mốc 66 ms/frame. Đây là hiện tượng tương đối dễ hiểu vì khi game bắt đầu chạy, Unity cần thực hiện nhiều tác vụ khởi tạo như load scene, load model, khởi tạo object, thiết lập UI, animation và audio.
+
+Tuy nhiên, các spike này chỉ xuất hiện tập trung ở giai đoạn đầu, sau đó biểu đồ CPU nhanh chóng ổn định lại ở mức thấp hơn. Điều này cho thấy chi phí khởi tạo ban đầu là có tồn tại, nhưng không kéo dài trong suốt quá trình chơi.
+
+Về mặt Rendering, số lượng draw calls, batches và texture được sử dụng ở giai đoạn này chưa cao. Trong Hình~\ref{fig:start_game_profiler}, số draw calls khoảng 18, batches khoảng 18, SetPass Calls khoảng 7, cho thấy giai đoạn mở game chưa tạo áp lực lớn lên hệ thống render.
+
+Có thể nhận xét rằng giai đoạn mở game có spike CPU cao do quá trình khởi tạo tài nguyên, nhưng đây là hiện tượng chấp nhận được nếu chỉ xảy ra trong thời gian ngắn và không ảnh hưởng trực tiếp đến trải nghiệm chơi chính.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\linewidth]{Images/Chapter 6/mainmenu.png}
+    \caption{Unity Profiler khi ở màn hình chính}
+    \label{fig:main_menu_profiler}
+\end{figure}
+Ở Main Menu, CPU Usage tương đối ổn định. Phần lớn thời gian xử lý mỗi frame dao động quanh mức 4–5 ms/frame, thấp hơn đáng kể so với ngưỡng 16.67 ms/frame cần thiết để đạt 60 FPS. Điều này cho thấy Main Menu hoạt động nhẹ và không gây áp lực lớn lên CPU.
+
+Biểu đồ CPU trong Hình~\ref{fig:main_menu_profiler} cho thấy phần chiếm tỷ trọng lớn nhất là Rendering, trong khi Scripts chỉ chiếm một phần nhỏ. Đây là kết quả hợp lý vì Main Menu chủ yếu bao gồm background, logo, sprite trang trí và một số object animation đơn giản. Logic xử lý trong menu không phức tạp nên chi phí script thấp. Mặc dù vẫn xuất hiện một số spike nhỏ trong quá trình chạy, nhưng các spike này không kéo dài và phần lớn không vượt ngưỡng 16.67 ms/frame. Do đó, chúng chưa được xem là vấn đề nghiêm trọng.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{Images/Chapter 6/in_game.jpg}
+    \caption{Unity Profiler khi bắt đầu trận đấu}
+    \label{fig:in_game_profiler}
+\end{figure}
+Khi chuyển sang màn chơi chính, tải xử lý tăng lên so với Main Menu. Đây là điều hợp lý vì scene gameplay có nhiều thành phần hơn, nhiều logic gameplay hơn và cần load model AI trong chế độ PvE.
+
+Trong Hình~\ref{fig:in_game_profiler}, thời gian xử lý frame phần lớn vẫn nằm quanh khoảng 5–8 ms/frame, thấp hơn ngưỡng 16.67 ms/frame. Điều này cho thấy game vẫn có khả năng duy trì mục tiêu 60 FPS trong điều kiện gameplay thông thường.
+
+Ở giai đoạn này, Rendering vẫn chiếm tỷ trọng lớn trong CPU Usage, nhưng phần Scripts bắt đầu xuất hiện rõ hơn so với Main Menu. Nguyên nhân là trong gameplay, hệ thống phải liên tục cập nhật trạng thái của các thực thể như zombie di chuyển, plant tấn công, projectile bay, kiểm tra va chạm, cập nhật tài nguyên và xử lý UI.
+
+Việc draw calls tăng từ khoảng 16 ở Main Menu lên hơn 100 trong gameplay là hợp lý, vì số lượng object hiển thị trong màn chơi nhiều hơn đáng kể. Tuy nhiên, mức này vẫn chưa quá cao đối với một game 2D, đặc biệt khi thời gian xử lý frame vẫn duy trì dưới ngưỡng 60 FPS.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{Images/Chapter 6/spawn_unit.jpg}
+    \caption{Unity Profiler khi spawn unit}
+    \label{fig:spawn_unit_profiler}
+\end{figure}
+Ở giai đoạn spawn unit, Profiler cho thấy xuất hiện một số spike CPU rõ rệt hơn so với trạng thái gameplay ổn định. Nguyên nhân có thể đến từ việc hệ thống phải khởi tạo thêm object mới, chẳng hạn zombie, plant, projectile, hiệu ứng spawn, animation hoặc cập nhật UI tài nguyên.
+
+Trong Hình~\ref{fig:spawn_unit_profiler}, CPU Usage phần lớn vẫn duy trì ở mức thấp, khoảng 4–6 ms/frame, nhưng có một vài spike vượt lên gần mốc 10–16 ms/frame. Các spike này chưa kéo dài liên tục, do đó chưa gây ra hiện tượng tụt FPS nghiêm trọng. Tuy nhiên, đây là khu vực cần theo dõi nếu số lượng unit được spawn đồng thời tăng lên trong các màn chơi phức tạp hơn.
+
+Một điểm đáng chú ý là Rendering vẫn là thành phần chiếm nhiều tài nguyên nhất. Điều này cho thấy việc spawn thêm unit làm tăng số lượng sprite và animation cần render, nhưng chưa tạo ra bottleneck nghiêm trọng. Scripts cũng tăng nhẹ do phải xử lý logic spawn, kiểm tra điều kiện đặt unit, trừ tài nguyên, cập nhật sân đấu và chạy animation của object.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\linewidth]{Images/Chapter 6/combat.jpg}
+    \caption{Unity Profiler khi hai phe giao chiến}
+    \label{fig:combat}
+\end{figure}
+Combat là giai đoạn có tải xử lý cao nhất trong các ảnh Profiler được cung cấp. Ở giai đoạn này, nhiều hệ thống hoạt động đồng thời: zombie di chuyển, plant tấn công, projectile bay, va chạm xảy ra, máu bị trừ, hiệu ứng damage được kích hoạt, animation thay đổi và UI tiếp tục cập nhật.
+
+Trong Hình~\ref{fig:combat}, biểu đồ CPU xuất hiện nhiều spike hơn so với các giai đoạn trước. Một số spike vượt qua mốc 16 ms/frame, tức là có thời điểm frame time vượt ngưỡng lý tưởng để duy trì 60 FPS. Tuy nhiên, phần lớn thời gian xử lý vẫn nằm dưới hoặc quanh vùng 5–10 ms/frame, cho thấy game nhìn chung vẫn ổn định, nhưng combat là giai đoạn có nguy cơ gây tụt FPS cao nhất.
+
+Ở giai đoạn combat, các chỉ số không thay đổi quá bất thường so với gameplay thông thường, nên nguyên nhân spike nhiều khả năng không chỉ nằm ở Rendering mà còn đến từ Scripts, Animation, xử lý hiệu ứng, va chạm hoặc Debug Log.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\linewidth]{Images/Chapter 6/end_game.jpg}
+    \caption{Unity Profiler khi trận đấu kết thúc}
+    \label{fig:end_game}
+\end{figure}
+Ở giai đoạn kết thúc trận đấu, Profiler ghi nhận một số spike CPU khá rõ (Hình~\ref{fig:end_game}), có thời điểm vượt mốc 16 ms/frame và gần vùng 33 ms/frame. Đây là giai đoạn hệ thống đang thực hiện nhiều thao tác cùng lúc như dừng tất cả các logic gameplay trong giai đoạn combat và hiển thị màn hình kết quả.
+
+Do đó, tương tự như giai đoạn mở game, các spike ở end game có tính chất ngắn hạn. Sau khi quá trình chuyển trạng thái hoàn tất, CPU Usage trở lại mức thấp. Vì vậy, đây không phải là vấn đề nghiêm trọng nếu spike không gây giật lag rõ ràng đối với người chơi.
+\subsection{Kiểm thử tương thích hệ điều hành}
+Nhằm đánh giá khả năng hoạt động của trò chơi trên nhiều môi trường khác nhau, nhóm tiến hành kiểm thử bản build/gameplay trên hai hệ điều hành phổ biến là Windows và macOS. Kết quả kiểm thử được thể hiện trong Hình~\ref{fig:compatibility}.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.49\textwidth]{Images/Chapter 4b/mac_test.jpg}
+\includegraphics[width=0.49\textwidth]{Images/Chapter 4b/win_test.jpg}
+\caption{Kiểm thử trên hai nền tảng macOS (bên trái), Windows (bên phải)}
+\label{fig:compatibility}
+\end{figure}
+Trên hệ điều hành Windows, trò chơi có thể chạy bình thường, hiển thị đúng màn hình Main Menu với các thành phần chính như logo, background, nhân vật trang trí và các nút chức năng. Các thành phần giao diện không bị mất, không bị chồng lấn nghiêm trọng và vẫn giữ được bố cục như thiết kế ban đầu.
+
+Tương tự, khi chạy trên macOS, trò chơi cũng có thể khởi động và hiển thị được màn hình Main Menu. Các nút chức năng như Play Online, Play Offline và Exit Game vẫn xuất hiện đúng vị trí tương đối trong giao diện. Điều này cho thấy project có khả năng tương thích cơ bản với nhiều hệ điều hành desktop khác nhau khi được build hoặc chạy thông qua môi trường Unity phù hợp.
+
+Tuy nhiên, kết quả kiểm thử cũng cho thấy giao diện có sự khác biệt nhỏ về vùng hiển thị giữa hai hệ điều hành, chủ yếu do khác biệt về độ phân giải màn hình, tỉ lệ khung hình, thanh tiêu đề cửa sổ, và cách hệ điều hành quản lý cửa sổ ứng dụng.

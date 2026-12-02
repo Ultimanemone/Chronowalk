@@ -1,3 +1,5 @@
+using System.Collections;
+using ChronowalkGame.Core.Managers;
 using ChronowalkGame.Game.Data;
 using ChronowalkGame.Game.PlayerEntities;
 using ChronowalkGame.Game.Stage;
@@ -14,6 +16,7 @@ namespace ChronowalkGame.Game.Stage.Objects.Runtime
         IPushable,
         ILaserBLocker,
         IDirectional,
+        IStateful,
         IRuntimeInitializable<StageObjectRuntime.InitializationData>
     {
         public readonly struct InitializationData
@@ -46,6 +49,10 @@ namespace ChronowalkGame.Game.Stage.Objects.Runtime
 
         public bool HasDirection { get; private set; }
         public Direction Direction { get; private set; }
+        public bool IsMoving { get; private set; }
+        public bool IsRestingOnTrap { get; private set; }
+        public bool CanActorsPassThrough => IsRestingOnTrap;
+        public bool CanBePushed => definition != null && canBePushed && !IsRestingOnTrap;
         public bool BlocksLaser => definition != null && definition.BlocksLaser;
         public GameObject ObjectGameObject => objectRoot != null ? objectRoot.gameObject : gameObject;
 
@@ -66,7 +73,7 @@ namespace ChronowalkGame.Game.Stage.Objects.Runtime
 
         public bool CanPush(Vector2Int direction, Transform actor, GridManager stageGrid)
         {
-            if (definition == null || !canBePushed ||
+            if (definition == null || !CanBePushed ||
                 stageGrid == null || !DirectionUtils.TryGetDirection(direction, out _))
                 return false;
 
@@ -80,12 +87,9 @@ namespace ChronowalkGame.Game.Stage.Objects.Runtime
                 return false;
 
             Vector2Int targetCell = stageGrid.WorldToCell(objectRoot.position) + direction;
-            if (stageGrid.TryGetTrap(targetCell, out TrapRuntime trap) && !trap.IsFilled)
+            if (stageGrid.TryGetTrap(targetCell, out TrapRuntime trap))
             {
-                if (trap.IsFillableHole && box != null)
-                    trap.FillWithBox(box);
-                else
-                    RemoveFromRoom();
+                HandleTrapInteraction(trap);
                 return true;
             }
 
@@ -95,9 +99,70 @@ namespace ChronowalkGame.Game.Stage.Objects.Runtime
             return true;
         }
 
+        public IEnumerator AnimatePushTo(Vector2Int targetCell, GridManager stageGrid)
+        {
+            if (objectRoot == null || stageGrid == null)
+                yield break;
+
+            Vector3 start = objectRoot.position;
+            Vector3 destination = stageGrid.CellToWorld(targetCell);
+            destination.z = start.z;
+            float duration = GameSettings.Instance.MovementDelay;
+            float elapsed = 0f;
+            IsMoving = true;
+
+            try
+            {
+                while (elapsed < duration)
+                {
+                    elapsed += Time.deltaTime;
+                    objectRoot.position = Vector3.Lerp(
+                        start,
+                        destination,
+                        Mathf.Clamp01(elapsed / duration));
+                    yield return null;
+                }
+
+                objectRoot.position = destination;
+                if (stageGrid.TryGetTrap(targetCell, out TrapRuntime trap))
+                {
+                    HandleTrapInteraction(trap);
+                }
+            }
+            finally
+            {
+                IsMoving = false;
+            }
+        }
+
         private void RemoveFromRoom()
         {
             objectRoot.gameObject.SetActive(false);
+        }
+
+        public object CaptureRoomState()
+        {
+            return IsRestingOnTrap;
+        }
+
+        public void RestoreRoomState(object state)
+        {
+            if (state is bool isRestingOnTrap)
+                IsRestingOnTrap = isRestingOnTrap;
+        }
+
+        private void HandleTrapInteraction(TrapRuntime trap)
+        {
+            if (box == null)
+            {
+                RemoveFromRoom();
+                return;
+            }
+
+            IsRestingOnTrap = true;
+            if (trap.IsFillableHole)
+                trap.FillWithBox(box);
+            box.PlayTrapInteractionAnimation();
         }
     }
 }

@@ -10,6 +10,7 @@ using ChronowalkGame.Game.Stage.Objects.Definitions;
 using ChronowalkGame.Game.Stage.Objects.Runtime;
 using ChronowalkGame.Game.Stage.Tiles.Definitions;
 using ChronowalkGame.Game.Stage.Tiles.Runtime;
+using ChronowalkGame.Game.Stage.Tutorials;
 using ChronowalkGame.Utils;
 using ChronowalkGame.Utils.Logger;
 using UnityEngine;
@@ -43,29 +44,63 @@ namespace ChronowalkGame.Game.Stage
         private Transform roomRoot;
         private Transform ghostRoot;
         private int turnsUsed;
+        private int staminaRemaining;
         private bool loopEndRequested;
         private string pendingLoopEndReason;
         private Coroutine turnResolution;
 
         public StageState State { get; private set; } = StageState.NotInitialized;
+        public LevelData CurrentLevel => levelData;
         public int TurnsUsed => turnsUsed;
-        public int TurnLimit => levelData == null ? 0 : levelData.TurnLimit;
-        public int TurnsRemaining => Mathf.Max(0, TurnLimit - TurnsUsed);
+        public int MaxStamina => levelData == null ? 0 : levelData.Stamina;
+        public int StaminaRemaining => staminaRemaining;
         public int CompletedLoopCount => completedLoops.Count;
         public int CurrentLoopNumber => completedLoops.Count + 1;
         public IReadOnlyList<LoopActionLog> CompletedLoops => completedLoops;
         public string LastLoopEndReason { get; private set; }
 
         public event Action<StageManager> StateChanged;
-        public event Action<int, int> MoveCountChanged;
+        public event Action<int, int> StaminaChanged;
         public event Action<int> LoopChanged;
+
+        public bool IsActorAtCell(Vector2Int cell)
+        {
+            if (gridManager == null)
+                return false;
+
+            if (player != null &&
+                player.IsAlive &&
+                gridManager.WorldToCell(player.transform.position) == cell)
+                return true;
+
+            for (int i = 0; i < ghosts.Count; i++)
+            {
+                Ghost ghost = ghosts[i];
+                if (ghost != null &&
+                    ghost.IsAlive &&
+                    gridManager.WorldToCell(ghost.transform.position) == cell)
+                    return true;
+            }
+
+            return false;
+        }
 
         private void Start()
         {
-            if (levelData != null)
-                Initialize(levelData);
-            else
+            LevelData selectedLevel = GameManager.Instance != null
+                ? GameManager.Instance.ConsumePendingLevel()
+                : null;
+            if (selectedLevel != null)
+                levelData = selectedLevel;
+
+            if (levelData == null)
+            {
                 Debug.LogWarning("StageManager needs a LevelData asset assigned or Initialize called before gameplay.", this);
+                return;
+            }
+
+            if (!Initialize(levelData))
+                return;
         }
 
         protected override void OnDestroy()
@@ -100,6 +135,7 @@ namespace ChronowalkGame.Game.Stage
             completedLoops.Clear();
             currentLoopActions.Clear();
             turnsUsed = 0;
+            staminaRemaining = level.Stamina;
             loopEndRequested = false;
             pendingLoopEndReason = null;
             LastLoopEndReason = null;
@@ -143,6 +179,65 @@ namespace ChronowalkGame.Game.Stage
                 }
             }
 
+            for (int i = 0; i < level.Levers.Count; i++)
+            {
+                LeverData placement = level.Levers[i];
+                LeverDefinition leverDefinition = placement.Definition;
+
+                GameObject instance = CreateRoomObject(leverDefinition);
+                instance.name = $"{leverDefinition.name} ({placement.Position.x}, {placement.Position.y})";
+                instance.transform.SetParent(roomRoot, true);
+                instance.transform.position = gridManager.CellToWorld(placement.Position) + Vector3.back * 0.2f;
+                if (instance.GetComponent<SpriteRenderer>() == null && leverDefinition.Sprite != null)
+                    instance.AddComponent<SpriteRenderer>().sprite = leverDefinition.Sprite;
+
+                if (!gridManager.TryGetTileRuntimeObject(placement.LinkedDoorPosition, out GameObject doorObject))
+                {
+                    Debug.LogError(
+                        $"Lever '{leverDefinition.name}' has no door runtime at {placement.LinkedDoorPosition}.",
+                        instance);
+                    continue;
+                }
+
+                DoorRuntime door = doorObject.GetComponentInChildren<DoorRuntime>(true);
+                if (door == null)
+                {
+                    Debug.LogError(
+                        $"Lever '{leverDefinition.name}' is linked to a tile without a DoorRuntime at {placement.LinkedDoorPosition}.",
+                        instance);
+                    continue;
+                }
+
+                LeverRuntime lever = instance.GetComponent<LeverRuntime>();
+                if (lever == null)
+                    lever = instance.AddComponent<LeverRuntime>();
+                lever.Initialize(door);
+                if (!gridManager.AddLever(placement.Position, lever))
+                    Debug.LogError($"Could not register lever at {placement.Position}.", instance);
+            }
+
+            for (int i = 0; i < level.Tutorials.Count; i++)
+            {
+                TutorialData placement = level.Tutorials[i];
+                TutorialDefinition tutorialDefinition = placement.Definition;
+                GameObject instance = CreateRoomObject(tutorialDefinition);
+                instance.name = $"{tutorialDefinition.name} ({placement.Position.x}, {placement.Position.y})";
+                instance.transform.SetParent(roomRoot, true);
+                Camera tutorialCamera = Camera.main;
+                Vector3 towardCamera = tutorialCamera != null
+                    ? -tutorialCamera.transform.forward
+                    : Vector3.back;
+                instance.transform.position = gridManager.CellToWorld(placement.Position) +
+                                              towardCamera * tutorialDefinition.WorldDepthOffset;
+                if (instance.GetComponent<SpriteRenderer>() == null && tutorialDefinition.Sprite != null)
+                    instance.AddComponent<SpriteRenderer>().sprite = tutorialDefinition.Sprite;
+
+                tutorialDefinition.ConfigureWorldSpace(instance, tutorialCamera);
+            }
+
+            if (level.Tutorials.Count == 0)
+                Debug.Log($"No world-space tutorials configured for stage '{level.name}'.", this);
+
             player.SetStart(level.PlayerStart, level.PlayerDirection);
             CaptureRoomSnapshot();
             SpawnGhosts();
@@ -168,8 +263,15 @@ namespace ChronowalkGame.Game.Stage
             if (State != StageState.AwaitingAction || !action.IsReplayable || player == null || !player.IsAlive)
                 return false;
 
-            if ((action.Type == ActionType.Move || action.Type == ActionType.Interact) &&
+            if (ConsumesStamina(action.Type) && staminaRemaining <= 0)
+                return false;
+
+            if (action.Type == ActionType.Move &&
                 !DirectionUtils.TryGetDirection(action.Direction, out _))
+                return false;
+
+            if (action.Type == ActionType.Interact &&
+                !RoomActionResolver.CanInteractAt(player.transform, gridManager))
                 return false;
 
             if (action.Type == ActionType.Move &&
@@ -209,7 +311,11 @@ namespace ChronowalkGame.Game.Stage
 
             ResolveActorHazards();
             turnsUsed++;
-            MoveCountChanged?.Invoke(turnsUsed, TurnLimit);
+            if (ConsumesStamina(action.Type))
+            {
+                staminaRemaining = Mathf.Max(0, staminaRemaining - 1);
+                StaminaChanged?.Invoke(staminaRemaining, MaxStamina);
+            }
 
             if (State == StageState.Completed)
             {
@@ -227,10 +333,10 @@ namespace ChronowalkGame.Game.Stage
                 yield break;
             }
 
-            if (!loopEndRequested && turnsUsed >= TurnLimit)
+            if (!loopEndRequested && staminaRemaining <= 0)
             {
                 loopEndRequested = true;
-                pendingLoopEndReason = "Turn limit reached";
+                pendingLoopEndReason = "Stamina depleted";
             }
 
             if (loopEndRequested)
@@ -328,9 +434,9 @@ namespace ChronowalkGame.Game.Stage
                 return false;
             }
 
-            if (level.Width < 1 || level.Height < 1 || level.TurnLimit < 1)
+            if (level.Width < 1 || level.Height < 1 || level.Stamina < 1)
             {
-                error = "Level dimensions and turn limit must be greater than zero.";
+                error = "Level dimensions and stamina must be greater than zero.";
                 return false;
             }
 
@@ -339,9 +445,30 @@ namespace ChronowalkGame.Game.Stage
                 error = "Level placements list is missing.";
                 return false;
             }
+            if (level.Levers == null)
+            {
+                error = "Level levers list is missing.";
+                return false;
+            }
+            if (level.Tutorials == null)
+            {
+                error = "Level tutorials list is missing.";
+                return false;
+            }
 
             HashSet<Vector2Int> occupiedTileCells = new HashSet<Vector2Int>();
             HashSet<Vector2Int> occupiedObjectCells = new HashSet<Vector2Int>();
+            HashSet<Vector2Int> occupiedLeverCells = new HashSet<Vector2Int>();
+            HashSet<Vector2Int> occupiedTutorialCells = new HashSet<Vector2Int>();
+            HashSet<Vector2Int> doorCells = new HashSet<Vector2Int>();
+            foreach (ObjectData placement in level.Placements)
+            {
+                if (placement != null &&
+                    placement.Definition is StageTileDefinition tile &&
+                    tile.TileType == TileType.Door)
+                    doorCells.Add(placement.Position);
+            }
+
             foreach (ObjectData placement in level.Placements)
             {
                 if (placement == null || placement.Definition == null)
@@ -365,6 +492,48 @@ namespace ChronowalkGame.Game.Stage
                 {
                     string elementType = placement.Definition is StageTileDefinition ? "tile" : "object";
                     error = $"More than one {elementType} is placed at {placement.Position}.";
+                    return false;
+                }
+            }
+
+            foreach (LeverData lever in level.Levers)
+            {
+                if (lever == null || lever.Definition == null)
+                {
+                    error = "Every lever placement must have a lever definition.";
+                    return false;
+                }
+
+                if (!occupiedLeverCells.Add(lever.Position))
+                {
+                    error = $"More than one lever is placed at {lever.Position}.";
+                    return false;
+                }
+
+                if (!doorCells.Contains(lever.LinkedDoorPosition))
+                {
+                    error = $"Lever at {lever.Position} must link to a door tile; no door exists at {lever.LinkedDoorPosition}.";
+                    return false;
+                }
+            }
+
+            foreach (TutorialData tutorial in level.Tutorials)
+            {
+                if (tutorial == null || tutorial.Definition == null)
+                {
+                    error = "Every tutorial placement must have a tutorial definition.";
+                    return false;
+                }
+
+                if (tutorial.Definition.Prefab == null && tutorial.Definition.Sprite == null)
+                {
+                    error = $"Tutorial definition '{tutorial.Definition.name}' needs a prefab or sprite to display.";
+                    return false;
+                }
+
+                if (!occupiedTutorialCells.Add(tutorial.Position))
+                {
+                    error = $"More than one tutorial is placed at {tutorial.Position}.";
                     return false;
                 }
             }
@@ -481,6 +650,7 @@ namespace ChronowalkGame.Game.Stage
 
             currentLoopActions.Clear();
             turnsUsed = 0;
+            staminaRemaining = MaxStamina;
             loopEndRequested = false;
             pendingLoopEndReason = null;
 
@@ -622,8 +792,13 @@ namespace ChronowalkGame.Game.Stage
 
         private void NotifyCountersChanged()
         {
-            MoveCountChanged?.Invoke(turnsUsed, TurnLimit);
+            StaminaChanged?.Invoke(staminaRemaining, MaxStamina);
             LoopChanged?.Invoke(CurrentLoopNumber);
+        }
+
+        private static bool ConsumesStamina(ActionType actionType)
+        {
+            return actionType == ActionType.Move || actionType == ActionType.Interact;
         }
 
         private void SetState(StageState nextState)

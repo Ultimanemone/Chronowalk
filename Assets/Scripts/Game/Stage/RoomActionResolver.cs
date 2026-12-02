@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using ChronowalkGame.Game.Data;
 using ChronowalkGame.Game.PlayerEntities;
 using ChronowalkGame.Game.Stage.Contracts;
+using ChronowalkGame.Game.Stage.Objects.Runtime;
 using UnityEngine;
 
 namespace ChronowalkGame.Game.Stage
@@ -14,13 +16,20 @@ namespace ChronowalkGame.Game.Stage
                 return false;
 
             Vector2Int targetCell = grid.WorldToCell(actor.position) + direction;
-            if (grid.TryGetPushable(targetCell, out IPushable pushable))
-            {
-                return pushable.CanPush(direction, actor, grid) &&
+            if (grid.TryGetPushable(targetCell, out _))
+                return CanPushChain(targetCell, direction, actor, grid, out _) &&
                        grid.IsWalkableIgnoringRoomObject(targetCell, actor);
-            }
 
             return grid.IsWalkable(targetCell, actor);
+        }
+
+        public static bool CanInteractAt(Transform actor, GridManager grid)
+        {
+            if (actor == null || grid == null)
+                return false;
+
+            Vector2Int cell = grid.WorldToCell(actor.position);
+            return grid.TryGetLever(cell, out LeverRuntime lever) && lever.IsLinked;
         }
 
         public static bool ApplyAction(
@@ -28,9 +37,11 @@ namespace ChronowalkGame.Game.Stage
             Transform actor,
             GridManager grid,
             Action<Direction> setFacing,
-            out Vector3 moveDestination)
+            out Vector3 moveDestination,
+            out List<StageObjectRuntime> pushedObjects)
         {
             moveDestination = actor != null ? actor.position : Vector3.zero;
+            pushedObjects = new List<StageObjectRuntime>();
             if (actor == null || grid == null || setFacing == null)
                 return false;
 
@@ -42,8 +53,8 @@ namespace ChronowalkGame.Game.Stage
 
                 setFacing(direction);
                 Vector2Int targetCell = grid.WorldToCell(actor.position) + action.Direction;
-                if (grid.TryGetPushable(targetCell, out IPushable pushable) &&
-                    !pushable.TryPush(action.Direction, actor, grid))
+                if (grid.TryGetPushable(targetCell, out _) &&
+                    !CanPushChain(targetCell, action.Direction, actor, grid, out pushedObjects))
                     return false;
 
                 moveDestination = grid.CellToWorld(targetCell);
@@ -53,33 +64,47 @@ namespace ChronowalkGame.Game.Stage
 
             if (action.Type == ActionType.Interact)
             {
-                if (!DirectionUtils.TryGetDirection(action.Direction, out Direction direction))
+                if (!CanInteractAt(actor, grid))
                     return false;
 
-                setFacing(direction);
-                Vector2Int targetCell = grid.WorldToCell(actor.position) + action.Direction;
-                GameObject interactedObject = null;
-                if (grid.TryGetRuntimeObject(targetCell, out GameObject target))
-                {
-                    interactedObject = target;
-                    InteractWith(target, actor);
-                }
-
-                if (grid.TryGetTileRuntimeObject(targetCell, out GameObject tileTarget) &&
-                    tileTarget != interactedObject)
-                    InteractWith(tileTarget, actor);
+                Vector2Int targetCell = grid.WorldToCell(actor.position);
+                if (grid.TryGetLever(targetCell, out LeverRuntime lever))
+                    lever.Interact(actor);
             }
 
             return action.Type == ActionType.Interact || action.Type == ActionType.Wait;
         }
 
-        private static void InteractWith(GameObject target, Transform actor)
+        private static bool CanPushChain(
+            Vector2Int firstCell,
+            Vector2Int direction,
+            Transform actor,
+            GridManager grid,
+            out List<StageObjectRuntime> pushChain)
         {
-            foreach (MonoBehaviour behaviour in target.GetComponentsInChildren<MonoBehaviour>(true))
+            pushChain = new List<StageObjectRuntime>();
+            Vector2Int cell = firstCell;
+
+            while (grid.TryGetPushable(cell, out IPushable candidate))
             {
-                if (behaviour is IInteractable interactable)
-                    interactable.Interact(actor);
+                if (!(candidate is StageObjectRuntime pushable) || !pushable.CanBePushed)
+                    return false;
+
+                pushChain.Add(pushable);
+                cell += direction;
             }
+
+            if (pushChain.Count == 0)
+                return false;
+
+            for (int i = 0; i < pushChain.Count; i++)
+            {
+                Vector2Int destination = grid.WorldToCell(pushChain[i].ObjectGameObject.transform.position) + direction;
+                if (!grid.CanObjectEnter(destination, pushChain[i], pushChain))
+                    return false;
+            }
+
+            return pushChain[pushChain.Count - 1].CanPush(direction, actor, grid);
         }
     }
 }

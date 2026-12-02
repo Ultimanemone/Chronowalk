@@ -4,6 +4,7 @@ using ChronowalkGame.Game.Stage;
 using ChronowalkGame.Game.Stage.Data;
 using ChronowalkGame.Game.Stage.Objects.Definitions;
 using ChronowalkGame.Game.Stage.Tiles.Definitions;
+using ChronowalkGame.Game.Stage.Tutorials;
 using Microsoft.SqlServer.Server;
 using System;
 using System.Collections.Generic;
@@ -24,7 +25,15 @@ namespace ChronowalkGame.Editor
         private enum PlacementLayer
         {
             Tile,
-            Object
+            Object,
+            LeverAndTutorial
+        }
+
+        private enum SpecialPlacementType
+        {
+            None,
+            Lever,
+            Tutorial
         }
 
         private const string PreviewRootName = "[Chronowalk Level Editor Preview]";
@@ -36,6 +45,7 @@ namespace ChronowalkGame.Editor
         private Direction placementDirection;
         private bool newObjectHasDirection;
         private int selectedPlacementIndex = -1;
+        private SpecialPlacementType selectedSpecialPlacementType;
         private bool editMode = true;
         private Vector2 paletteScroll;
         private Vector2 windowScroll;
@@ -64,6 +74,7 @@ namespace ChronowalkGame.Editor
             LevelEditorWindow window = GetWindow<LevelEditorWindow>("Level Editor");
             window.level = level;
             window.selectedPlacementIndex = -1;
+            window.selectedSpecialPlacementType = SpecialPlacementType.None;
             window.RefreshPreview();
             window.Show();
         }
@@ -100,6 +111,7 @@ namespace ChronowalkGame.Editor
             if (EditorGUI.EndChangeCheck())
             {
                 selectedPlacementIndex = -1;
+                selectedSpecialPlacementType = SpecialPlacementType.None;
                 RefreshPreview();
                 SceneView.RepaintAll();
             }
@@ -135,7 +147,7 @@ namespace ChronowalkGame.Editor
             EditorGUI.BeginChangeCheck();
             level.Width = Mathf.Max(1, EditorGUILayout.IntField("Minimum Width", level.Width));
             level.Height = Mathf.Max(1, EditorGUILayout.IntField("Minimum Height", level.Height));
-            level.TurnLimit = Mathf.Max(1, EditorGUILayout.IntField("Turn Limit", level.TurnLimit));
+            level.Stamina = Mathf.Max(1, EditorGUILayout.IntField("Stamina", level.Stamina));
             level.Origin = EditorGUILayout.Vector3Field("Origin", level.Origin);
             level.PlayerStart = EditorGUILayout.Vector2IntField("Player Start", level.PlayerStart);
             level.PlayerDirection = (Direction)EditorGUILayout.EnumPopup("Player Facing", level.PlayerDirection);
@@ -156,17 +168,21 @@ namespace ChronowalkGame.Editor
             EditorGUI.BeginChangeCheck();
             placementLayer = (PlacementLayer)GUILayout.Toolbar(
                 (int)placementLayer,
-                new[] { "Tile Placement", "Object Placement" });
+                new[] { "Tile Placement", "Object Placement", "Lever/Tutorial" });
             if (EditorGUI.EndChangeCheck())
             {
                 EndBrushStroke();
                 selectedDefinition = null;
                 selectedPlacementIndex = -1;
+                selectedSpecialPlacementType = SpecialPlacementType.None;
             }
 
             toolMode = (ToolMode)GUILayout.Toolbar((int)toolMode, new[] { "Place", "Select" });
-            using (new EditorGUI.DisabledScope(toolMode != ToolMode.Place))
-                placementDirection = (Direction)EditorGUILayout.EnumPopup("New Placement Direction", placementDirection);
+            if (placementLayer == PlacementLayer.Tile || placementLayer == PlacementLayer.Object)
+            {
+                using (new EditorGUI.DisabledScope(toolMode != ToolMode.Place))
+                    placementDirection = (Direction)EditorGUILayout.EnumPopup("New Placement Direction", placementDirection);
+            }
             if (placementLayer == PlacementLayer.Object &&
                 selectedDefinition is StageObjectDefinition)
             {
@@ -175,10 +191,12 @@ namespace ChronowalkGame.Editor
             }
 
             EditorGUILayout.HelpBox(
-                "Choose Tile Placement or Object Placement before using the palette. " +
+                "Choose a placement layer before using the palette. " +
                 "Left click and drag places the selected type in Place mode; right click and drag erases only that layer. " +
                 "Select mode selects placements in the chosen layer. " +
-                "A cell can contain one tile and one object. Object placements can be individually marked pushable. " +
+                "A cell can contain one tile, one object, one lever, and one tutorial. The third placement layer contains both levers and tutorials. " +
+                "Levers link to a door tile by grid position; tutorials are placed in world space at their selected grid cell. " +
+                "Object placements can be individually marked pushable. " +
                 "The grid expands to include placements (including negative coordinates). " +
                 "The preview is temporary; save the Level Data asset to keep changes.",
                 MessageType.Info);
@@ -203,14 +221,17 @@ namespace ChronowalkGame.Editor
         private void DrawPalette()
         {
             EditorGUILayout.Space();
+            string paletteLayerName = placementLayer == PlacementLayer.LeverAndTutorial
+                ? "Lever / Tutorial"
+                : placementLayer.ToString();
             EditorGUILayout.LabelField(
-                placementLayer == PlacementLayer.Tile ? "Tile Palette" : "Object Palette",
+                $"{paletteLayerName} Palette",
                 EditorStyles.boldLabel);
 
             if (definitions.Count == 0)
             {
                 EditorGUILayout.HelpBox(
-                    "No tile or object definitions found. Create them from Assets > Create > Chronowalk.",
+                    "No element definitions found. Create them from Assets > Create > Chronowalk.",
                     MessageType.Warning);
                 return;
             }
@@ -221,9 +242,7 @@ namespace ChronowalkGame.Editor
             bool foundMatch = false;
             foreach (StageElement definition in definitions)
             {
-                bool matchesLayer = placementLayer == PlacementLayer.Tile
-                    ? definition is StageTileDefinition
-                    : definition is StageObjectDefinition;
+                bool matchesLayer = DefinitionMatchesLayer(definition, placementLayer);
                 if (definition == null ||
                     !matchesLayer ||
                     (!string.IsNullOrEmpty(paletteSearch) &&
@@ -243,13 +262,33 @@ namespace ChronowalkGame.Editor
             }
             if (!foundMatch)
                 EditorGUILayout.HelpBox(
-                    $"No {placementLayer.ToString().ToLowerInvariant()} definitions match the search.",
+                    placementLayer == PlacementLayer.LeverAndTutorial
+                        ? "No lever or tutorial definitions match the search."
+                        : $"No {placementLayer.ToString().ToLowerInvariant()} definitions match the search.",
                     MessageType.Info);
             EditorGUILayout.EndScrollView();
         }
 
         private void DrawSelectedPlacement()
         {
+            if (placementLayer == PlacementLayer.LeverAndTutorial)
+                DrawSelectedSpecialPlacementSelector();
+
+            if (placementLayer == PlacementLayer.LeverAndTutorial &&
+                selectedSpecialPlacementType == SpecialPlacementType.Lever)
+            {
+                DrawSelectedLeverPlacement();
+                return;
+            }
+            if (placementLayer == PlacementLayer.LeverAndTutorial &&
+                selectedSpecialPlacementType == SpecialPlacementType.Tutorial)
+            {
+                DrawSelectedTutorialPlacement();
+                return;
+            }
+            if (placementLayer == PlacementLayer.LeverAndTutorial)
+                return;
+
             if (level == null || selectedPlacementIndex < 0 || selectedPlacementIndex >= level.Placements.Count)
                 return;
 
@@ -282,6 +321,119 @@ namespace ChronowalkGame.Editor
             }
 
             if (GUILayout.Button("Delete Selected Placement"))
+                RemovePlacement(selectedPlacementIndex);
+        }
+
+        private void DrawSelectedSpecialPlacementSelector()
+        {
+            if (level.Levers == null || level.Tutorials == null)
+                return;
+
+            Vector2Int selectedCell;
+            if (selectedSpecialPlacementType == SpecialPlacementType.Lever &&
+                selectedPlacementIndex >= 0 && selectedPlacementIndex < level.Levers.Count)
+            {
+                selectedCell = level.Levers[selectedPlacementIndex].Position;
+            }
+            else if (selectedSpecialPlacementType == SpecialPlacementType.Tutorial &&
+                     selectedPlacementIndex >= 0 && selectedPlacementIndex < level.Tutorials.Count)
+            {
+                selectedCell = level.Tutorials[selectedPlacementIndex].Position;
+            }
+            else
+            {
+                return;
+            }
+
+            int leverIndex = FindLeverAt(selectedCell);
+            int tutorialIndex = FindTutorialAt(selectedCell);
+            if (leverIndex < 0 || tutorialIndex < 0)
+                return;
+
+            int selectedType = selectedSpecialPlacementType == SpecialPlacementType.Lever ? 0 : 1;
+            int chosenType = EditorGUILayout.Popup("Placement at Cell", selectedType, new[] { "Lever", "Tutorial" });
+            if (chosenType == selectedType)
+                return;
+
+            if (chosenType == 0)
+            {
+                selectedSpecialPlacementType = SpecialPlacementType.Lever;
+                selectedPlacementIndex = leverIndex;
+            }
+            else
+            {
+                selectedSpecialPlacementType = SpecialPlacementType.Tutorial;
+                selectedPlacementIndex = tutorialIndex;
+            }
+        }
+
+        private void DrawSelectedLeverPlacement()
+        {
+            if (level == null || level.Levers == null ||
+                selectedPlacementIndex < 0 || selectedPlacementIndex >= level.Levers.Count)
+                return;
+
+            LeverData lever = level.Levers[selectedPlacementIndex];
+            if (lever == null)
+                return;
+
+            Undo.RecordObject(level, "Edit Level Lever");
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField("Selected Lever", EditorStyles.boldLabel);
+            EditorGUI.BeginChangeCheck();
+            EditorGUILayout.ObjectField("Definition", lever.Definition, typeof(LeverDefinition), false);
+            lever.Position = EditorGUILayout.Vector2IntField("Position", lever.Position);
+            lever.LinkedDoorPosition = EditorGUILayout.Vector2IntField(
+                "Linked Door Cell",
+                lever.LinkedDoorPosition);
+            bool hasDoor = level.Placements.Exists(candidate =>
+                candidate != null &&
+                candidate.Position == lever.LinkedDoorPosition &&
+                candidate.Definition is StageTileDefinition doorTile &&
+                doorTile.TileType == TileType.Door);
+            if (!hasDoor)
+                EditorGUILayout.HelpBox("The linked cell must contain a Door tile.", MessageType.Warning);
+            if (EditorGUI.EndChangeCheck())
+            {
+                MarkLevelDirty();
+                RefreshPreview();
+                SceneView.RepaintAll();
+            }
+
+            if (GUILayout.Button("Delete Selected Lever"))
+                RemovePlacement(selectedPlacementIndex);
+        }
+
+        private void DrawSelectedTutorialPlacement()
+        {
+            if (level == null || level.Tutorials == null ||
+                selectedPlacementIndex < 0 || selectedPlacementIndex >= level.Tutorials.Count)
+                return;
+
+            TutorialData tutorial = level.Tutorials[selectedPlacementIndex];
+            if (tutorial == null)
+                return;
+
+            Undo.RecordObject(level, "Edit Level Tutorial");
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField("Selected Tutorial", EditorStyles.boldLabel);
+            EditorGUI.BeginChangeCheck();
+            EditorGUILayout.ObjectField("Definition", tutorial.Definition, typeof(TutorialDefinition), false);
+            tutorial.Position = EditorGUILayout.Vector2IntField("Position", tutorial.Position);
+            if (tutorial.Definition != null &&
+                tutorial.Definition.Prefab == null &&
+                tutorial.Definition.Sprite == null)
+                EditorGUILayout.HelpBox("The tutorial definition needs a prefab or sprite to display.", MessageType.Warning);
+            else
+                EditorGUILayout.HelpBox("This tutorial will be instantiated as a world-space object at this cell.", MessageType.Info);
+            if (EditorGUI.EndChangeCheck())
+            {
+                MarkLevelDirty();
+                RefreshPreview();
+                SceneView.RepaintAll();
+            }
+
+            if (GUILayout.Button("Delete Selected Tutorial"))
                 RemovePlacement(selectedPlacementIndex);
         }
 
@@ -481,7 +633,10 @@ namespace ChronowalkGame.Editor
                 Vector3 direction = DirectionVector(placement.Direction);
                 bool isObject = placement.Definition is StageObjectDefinition;
                 Color previousColor = Handles.color;
-                Handles.color = i == selectedPlacementIndex ? Color.yellow : Color.white;
+                Handles.color = placementLayer != PlacementLayer.LeverAndTutorial &&
+                                i == selectedPlacementIndex
+                    ? Color.yellow
+                    : Color.white;
                 if (!isObject || placement.HasDirection)
                 {
                     Handles.ArrowHandleCap(
@@ -497,6 +652,50 @@ namespace ChronowalkGame.Editor
                     GetLabelStyle(placement.Definition));
                 Handles.color = previousColor;
             }
+
+            if (level.Levers != null)
+            {
+                for (int i = 0; i < level.Levers.Count; i++)
+                {
+                    LeverData lever = level.Levers[i];
+                    if (lever == null || lever.Definition == null)
+                        continue;
+
+                    Vector3 center = CellCenter(lever.Position);
+                    Vector3 doorCenter = CellCenter(lever.LinkedDoorPosition);
+                    Handles.color = placementLayer == PlacementLayer.LeverAndTutorial &&
+                                    selectedSpecialPlacementType == SpecialPlacementType.Lever &&
+                                    i == selectedPlacementIndex
+                        ? Color.yellow
+                        : Color.cyan;
+                    Handles.DrawLine(center, doorCenter);
+                    Handles.Label(
+                        center + Vector3.up * 0.32f,
+                        $"Lever -> {lever.LinkedDoorPosition}",
+                        GetLabelStyle(lever.Definition));
+                }
+            }
+
+            if (level.Tutorials != null)
+            {
+                for (int i = 0; i < level.Tutorials.Count; i++)
+                {
+                    TutorialData tutorial = level.Tutorials[i];
+                    if (tutorial == null || tutorial.Definition == null)
+                        continue;
+
+                    Handles.color = placementLayer == PlacementLayer.LeverAndTutorial &&
+                                    selectedSpecialPlacementType == SpecialPlacementType.Tutorial &&
+                                    i == selectedPlacementIndex
+                        ? Color.yellow
+                        : Color.magenta;
+                    Handles.Label(
+                        CellCenter(tutorial.Position) + Vector3.up * 0.32f,
+                        "Tutorial",
+                        GetLabelStyle(tutorial.Definition));
+                }
+            }
+            Handles.color = Color.white;
         }
 
         private static string GetLabel(StageElement definition)
@@ -506,6 +705,9 @@ namespace ChronowalkGame.Editor
 
             if (definition is StageObjectDefinition roomObject)
                 return $"{roomObject.ObjectType}";
+
+            if (definition is TutorialDefinition)
+                return "Tutorial";
 
             return "Missing";
         }
@@ -548,11 +750,18 @@ namespace ChronowalkGame.Editor
                 return;
             }
 
-            bool selectedElementMatchesLayer = placementLayer == PlacementLayer.Tile
-                ? selectedDefinition is StageTileDefinition
-                : selectedDefinition is StageObjectDefinition;
+            bool selectedElementMatchesLayer = DefinitionMatchesLayer(selectedDefinition, placementLayer);
             if (!selectedElementMatchesLayer)
                 return;
+
+            if (placementLayer == PlacementLayer.LeverAndTutorial)
+            {
+                if (selectedDefinition is LeverDefinition)
+                    PlaceLeverAt(cell);
+                else if (selectedDefinition is TutorialDefinition)
+                    PlaceTutorialAt(cell);
+                return;
+            }
 
             if (placementLayer == PlacementLayer.Tile &&
                 cell == level.PlayerStart &&
@@ -564,14 +773,15 @@ namespace ChronowalkGame.Editor
             }
 
             int existingIndex = FindPlacementAt(cell, placementLayer);
-            Undo.RecordObject(level, placementLayer == PlacementLayer.Tile ? "Place Level Tile" : "Place Level Object");
+            Undo.RecordObject(level, $"Place Level {placementLayer}");
 
             ObjectData placement = new ObjectData
             {
                 Definition = selectedDefinition,
                 Position = cell,
                 Direction = placementDirection,
-                HasDirection = !(selectedDefinition is StageObjectDefinition) || newObjectHasDirection,
+                HasDirection = selectedDefinition is StageTileDefinition ||
+                               (selectedDefinition is StageObjectDefinition && newObjectHasDirection),
                 CanBePushed = true
             };
 
@@ -590,15 +800,86 @@ namespace ChronowalkGame.Editor
             RefreshPreview();
         }
 
+        private void PlaceLeverAt(Vector2Int cell)
+        {
+            int existingIndex = FindLeverAt(cell);
+            Undo.RecordObject(level, "Place Level Lever");
+            LeverData lever = new LeverData
+            {
+                Definition = (LeverDefinition)selectedDefinition,
+                Position = cell,
+                LinkedDoorPosition = cell
+            };
+
+            if (existingIndex >= 0)
+            {
+                level.Levers[existingIndex] = lever;
+                selectedPlacementIndex = existingIndex;
+            }
+            else
+            {
+                level.Levers.Add(lever);
+                selectedPlacementIndex = level.Levers.Count - 1;
+            }
+
+            selectedSpecialPlacementType = SpecialPlacementType.Lever;
+            MarkLevelDirty();
+            RefreshPreview();
+        }
+
+        private void PlaceTutorialAt(Vector2Int cell)
+        {
+            int existingIndex = FindTutorialAt(cell);
+            Undo.RecordObject(level, "Place Level Tutorial");
+            TutorialData tutorial = new TutorialData
+            {
+                Definition = (TutorialDefinition)selectedDefinition,
+                Position = cell
+            };
+
+            if (existingIndex >= 0)
+            {
+                level.Tutorials[existingIndex] = tutorial;
+                selectedPlacementIndex = existingIndex;
+            }
+            else
+            {
+                level.Tutorials.Add(tutorial);
+                selectedPlacementIndex = level.Tutorials.Count - 1;
+            }
+
+            selectedSpecialPlacementType = SpecialPlacementType.Tutorial;
+            MarkLevelDirty();
+            RefreshPreview();
+        }
+
         private void SelectAt(Vector2Int cell)
         {
             selectedPlacementIndex = FindPlacementAt(cell, placementLayer);
             if (selectedPlacementIndex >= 0)
             {
-                ObjectData placement = level.Placements[selectedPlacementIndex];
-                selectedDefinition = placement.Definition;
-                placementDirection = placement.Direction;
-                newObjectHasDirection = placement.HasDirection;
+                if (placementLayer == PlacementLayer.LeverAndTutorial &&
+                    selectedSpecialPlacementType == SpecialPlacementType.Lever)
+                {
+                    selectedDefinition = level.Levers[selectedPlacementIndex].Definition;
+                }
+                else if (placementLayer == PlacementLayer.LeverAndTutorial &&
+                         selectedSpecialPlacementType == SpecialPlacementType.Tutorial)
+                {
+                    selectedDefinition = level.Tutorials[selectedPlacementIndex].Definition;
+                }
+                else
+                {
+                    ObjectData placement = level.Placements[selectedPlacementIndex];
+                    selectedDefinition = placement.Definition;
+                    placementDirection = placement.Direction;
+                    newObjectHasDirection = placement.HasDirection;
+                }
+            }
+            else if (placementLayer == PlacementLayer.LeverAndTutorial)
+            {
+                selectedSpecialPlacementType = SpecialPlacementType.None;
+                selectedDefinition = null;
             }
         }
 
@@ -611,31 +892,124 @@ namespace ChronowalkGame.Editor
 
         private void RemovePlacement(int index)
         {
-            if (level == null || index < 0 || index >= level.Placements.Count)
+            if (level == null)
                 return;
 
-            Undo.RecordObject(
-                level,
-                placementLayer == PlacementLayer.Tile ? "Erase Level Tile" : "Erase Level Object");
-            level.Placements.RemoveAt(index);
+            if (placementLayer == PlacementLayer.LeverAndTutorial)
+            {
+                if (selectedSpecialPlacementType == SpecialPlacementType.Lever)
+                {
+                    if (level.Levers == null || index < 0 || index >= level.Levers.Count)
+                        return;
+
+                    Undo.RecordObject(level, "Erase Level Lever");
+                    level.Levers.RemoveAt(index);
+                }
+                else if (selectedSpecialPlacementType == SpecialPlacementType.Tutorial)
+                {
+                    if (level.Tutorials == null || index < 0 || index >= level.Tutorials.Count)
+                        return;
+
+                    Undo.RecordObject(level, "Erase Level Tutorial");
+                    level.Tutorials.RemoveAt(index);
+                }
+                else
+                {
+                    return;
+                }
+            }
+            else
+            {
+                if (index < 0 || index >= level.Placements.Count)
+                    return;
+
+                Undo.RecordObject(level, $"Erase Level {placementLayer}");
+                level.Placements.RemoveAt(index);
+            }
+
             selectedPlacementIndex = -1;
+            selectedSpecialPlacementType = SpecialPlacementType.None;
             MarkLevelDirty();
             RefreshPreview();
         }
 
         private int FindPlacementAt(Vector2Int cell, PlacementLayer layer)
         {
+            if (layer == PlacementLayer.LeverAndTutorial)
+            {
+                int tutorialIndex = FindTutorialAt(cell);
+                if (tutorialIndex >= 0)
+                {
+                    selectedSpecialPlacementType = SpecialPlacementType.Tutorial;
+                    return tutorialIndex;
+                }
+
+                int leverIndex = FindLeverAt(cell);
+                if (leverIndex >= 0)
+                {
+                    selectedSpecialPlacementType = SpecialPlacementType.Lever;
+                    return leverIndex;
+                }
+
+                selectedSpecialPlacementType = SpecialPlacementType.None;
+                return -1;
+            }
+
             for (int i = level.Placements.Count - 1; i >= 0; i--)
             {
                 ObjectData placement = level.Placements[i];
-                bool matchesLayer = placement != null && (layer == PlacementLayer.Tile
-                    ? placement.Definition is StageTileDefinition
-                    : placement.Definition is StageObjectDefinition);
+                bool matchesLayer = placement != null &&
+                                    DefinitionMatchesLayer(placement.Definition, layer);
                 if (matchesLayer && placement.Position == cell)
                     return i;
             }
 
             return -1;
+        }
+
+        private int FindLeverAt(Vector2Int cell)
+        {
+            if (level.Levers == null)
+                return -1;
+
+            for (int i = level.Levers.Count - 1; i >= 0; i--)
+            {
+                LeverData lever = level.Levers[i];
+                if (lever != null && lever.Position == cell)
+                    return i;
+            }
+
+            return -1;
+        }
+
+        private int FindTutorialAt(Vector2Int cell)
+        {
+            if (level.Tutorials == null)
+                return -1;
+
+            for (int i = level.Tutorials.Count - 1; i >= 0; i--)
+            {
+                TutorialData tutorial = level.Tutorials[i];
+                if (tutorial != null && tutorial.Position == cell)
+                    return i;
+            }
+
+            return -1;
+        }
+
+        private static bool DefinitionMatchesLayer(StageElement definition, PlacementLayer layer)
+        {
+            switch (layer)
+            {
+                case PlacementLayer.Tile:
+                    return definition is StageTileDefinition;
+                case PlacementLayer.Object:
+                    return definition is StageObjectDefinition;
+                case PlacementLayer.LeverAndTutorial:
+                    return definition is LeverDefinition || definition is TutorialDefinition;
+                default:
+                    return false;
+            }
         }
 
         private void CreateLevelAsset()
@@ -650,6 +1024,7 @@ namespace ChronowalkGame.Editor
             AssetDatabase.SaveAssets();
             level = newLevel;
             selectedPlacementIndex = -1;
+            selectedSpecialPlacementType = SpecialPlacementType.None;
             RefreshPreview();
             EditorGUIUtility.PingObject(newLevel);
         }
@@ -662,7 +1037,10 @@ namespace ChronowalkGame.Editor
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 StageElement definition = AssetDatabase.LoadAssetAtPath<StageElement>(path);
-                if (definition is StageTileDefinition || definition is StageObjectDefinition)
+                if (definition is StageTileDefinition ||
+                    definition is StageObjectDefinition ||
+                    definition is LeverDefinition ||
+                    definition is TutorialDefinition)
                     definitions.Add(definition);
             }
 
@@ -695,9 +1073,57 @@ namespace ChronowalkGame.Editor
                 Vector3 position = CellCenter(placement.Position);
                 if (placement.Definition is StageObjectDefinition)
                     position.z -= 0.1f;
+                else if (placement.Definition is LeverDefinition)
+                    position.z -= 0.2f;
                 instance.transform.position = position;
                 if (!(placement.Definition is StageObjectDefinition) || placement.HasDirection)
                     instance.transform.rotation = DirectionRotation(placement.Direction);
+            }
+
+            if (level.Levers != null)
+            {
+                foreach (LeverData lever in level.Levers)
+                {
+                    if (lever == null || lever.Definition == null)
+                        continue;
+
+                    GameObject instance = CreatePreviewObject(lever.Definition);
+                    if (instance == null)
+                        continue;
+
+                    instance.name = $"{lever.Definition.name} ({lever.Position.x}, {lever.Position.y})";
+                    SetHideFlagsRecursively(instance.transform, HideFlags.DontSave);
+                    instance.transform.SetParent(previewRoot.transform, false);
+                    Vector3 position = CellCenter(lever.Position);
+                    position.z -= 0.2f;
+                    instance.transform.position = position;
+                }
+            }
+
+            if (level.Tutorials == null)
+                return;
+
+            foreach (TutorialData tutorial in level.Tutorials)
+            {
+                if (tutorial == null || tutorial.Definition == null)
+                    continue;
+
+                GameObject instance = CreatePreviewObject(tutorial.Definition);
+                if (instance == null)
+                    continue;
+
+                instance.name = $"{tutorial.Definition.name} ({tutorial.Position.x}, {tutorial.Position.y})";
+                SetHideFlagsRecursively(instance.transform, HideFlags.DontSave);
+                instance.transform.SetParent(previewRoot.transform, false);
+                Camera previewCamera = SceneView.lastActiveSceneView != null
+                    ? SceneView.lastActiveSceneView.camera
+                    : null;
+                Vector3 towardCamera = previewCamera != null
+                    ? -previewCamera.transform.forward
+                    : Vector3.back;
+                instance.transform.position = CellCenter(tutorial.Position) +
+                                              towardCamera * tutorial.Definition.WorldDepthOffset;
+                tutorial.Definition.ConfigureWorldSpace(instance, previewCamera);
             }
         }
 
@@ -780,6 +1206,10 @@ namespace ChronowalkGame.Editor
                 c = Color.white;
             else if (definition is StageObjectDefinition)
                 c = Color.yellow;
+            else if (definition is LeverDefinition)
+                c = Color.cyan;
+            else if (definition is TutorialDefinition)
+                c = Color.magenta;
             else
                 c = Color.red;
 

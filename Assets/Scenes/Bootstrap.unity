@@ -165,6 +165,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dontDestroyOnLoad:
   - {fileID: 631511186}
+  stageSequence: {fileID: 11400000, guid: c9ba0d1696bf4f43926ffcdf4bb602ba, type: 2}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

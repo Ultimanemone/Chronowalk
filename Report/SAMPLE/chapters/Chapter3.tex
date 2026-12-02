@@ -1,0 +1,699 @@
+\chapter{PHƯƠNG PHÁP VÀ THIẾT KẾ}
+
+\section{Mô tả bài toán}
+Kế thừa nền tảng cơ chế chiến thuật thủ thành (Tower Defense) kinh điển của tựa game \textit{Plants vs. Zombies} (2009), bài toán đặt ra là thiết kế và hiện thực hóa một hệ thống game 2D mở rộng. Hệ thống cần tích hợp các cơ chế gameplay mới nhằm nâng cao trải nghiệm chiến thuật, đồng thời đảm bảo các yêu cầu phi chức năng về hiệu năng và trải nghiệm người dùng. Các yêu cầu cốt lõi bao gồm:
+
+\begin{itemize}
+\item Hệ thống cho phép hai chế độ chơi: chơi đơn (Player vs AI) và chơi hai người qua mạng (Player vs Player). 
+\item Người chơi xây dựng chiến thuật thông qua việc lựa chọn một bộ bài (\textit{deck}) gồm tối đa 9 đơn vị quân (plant hoặc zombie). Đặc biệt trong chế độ PvP, hệ thống cần tích hợp thuật toán cấm/chọn (\textit{ban/pick}) nhằm đảm bảo tính công bằng lợi thế giữa người đi trước và đi sau.
+\item Bên cạnh việc duy trì cơ chế cốt lõi của phiên bản gốc, hệ thống cần xử lý độc lập hai luồng tài nguyên riêng biệt (Sun cho phe Plant và Brain cho phe Zombie). Các biến số ngẫu nhiên (\textit{RNG}) như thời tiết, sự kiện xuất hiện bia mộ, hay cơ chế cường hóa (\textit{buff}) cần được tính toán để tác động lên trận đấu một cách cân bằng, tránh gây phá vỡ cấu trúc game.
+\item Các luật chơi và cơ chế mới phải được truyền tải thông qua hệ thống hướng dẫn trực quan, giúp người chơi dễ dàng nắm bắt.
+\item Giao diện người dùng cần được thiết kế tối ưu, hiển thị minh bạch các thông số thời gian thực (thời lượng, tài nguyên, chỉ số unit, trạng thái hồi chiêu) để hỗ trợ người chơi ra quyết định chính xác.
+\end{itemize}
+Cụ thể, bài toán được định nghĩa như sau:
+\begin{itemize}
+\item \textbf{Input:}
+\begin{itemize}
+\item Cấu hình trận: map, deck của mỗi người chơi (tối đa 9 slot), các tham số khởi tạo (thời lượng tối đa 12 phút, initial resources).
+\item Luồng sự kiện thời gian thực: hành động người chơi (deploy, merge, choose buff, reroll), spawn mộ/sun/brain do RNG, và các sự kiện thời tiết.
+\item Trạng thái hiện tại của sân: vị trí và trạng thái unit, HP công trình, cooldown, tài nguyên hiện có.
+\end{itemize}
+\item \textbf{Output:}
+\begin{itemize}
+\item Trạng thái trận được đồng bộ hoá cho tất cả client (authoritative game state), gồm vị trí unit, HP, hiệu ứng thời tiết, tài nguyên, lựa chọn buff, và các sự kiện thắng/thua.
+\item Hành động được sinh bởi AI (nếu chế độ đơn): sequence of actions (deploy\slash merge\slash upgrade\slash target) kèm timestamp quyết định.
+\item Logs/metrics phục vụ đánh giá: latency, quyết định AI (thời gian xử lý, cost), thời lượng ván đấu, resource consumption, và các sự kiện ngẫu nhiên quan trọng (ví dụ lightning hits, grave spawns).
+\end{itemize}
+\end{itemize}
+Tóm lại, bài toán là một bài toán tích hợp đa lĩnh vực: kết hợp thiết kế gameplay (cơ chế merge, gacha, weather), hệ thống thời gian thực phân tán (đồng bộ hoá và bù trễ), và học máy (RL cho AI) sao cho toàn bộ hệ thống hoạt động mượt mà, cân bằng và có thể mở rộng để thử nghiệm cơ chế mới.
+
+\section{Thiết kế gameplay}
+\subsection{Tổng quan hệ thống và mục tiêu thiết kế}
+Trò chơi giữ cấu trúc cơ bản của một game thủ thành lưới nhưng mở rộng theo bốn hướng chính: 
+\begin{itemize}
+    \item Bổ sung cơ chế chọn Unit để tạo sự công bằng và tăng tính chiến thuật.
+    \item Hỗ trợ hai phe đối kháng (Plant — phòng thủ, Zombie — tấn công) với cơ chế tài nguyên khác biệt.
+    \item Bổ sung hệ thống cơ chế ghép nâng cấp Unit (Merge) và Chọn nâng cấp (Gacha buff) để tạo chiều sâu chiến lược.
+    \item Thêm các sự kiện môi trường (weather events) ảnh hưởng trực tiếp đến cơ chế chiến đấu. Thiết kế hướng tới trải nghiệm chiến thuật có nhiều lựa chọn, giá trị chơi lại cao và khung kỹ thuật đủ mạnh để phục vụ chế độ nhiều người.
+\end{itemize} 
+
+\subsection{Cơ chế chọn Unit}
+Trước khi tiến vào màn chơi chính thức, hệ thống kích hoạt giai đoạn Tuyển chọn Đơn vị (Drafting). Đây là bước đệm chiến lược quan trọng, nơi người chơi xác định tài nguyên và công cụ sẽ sử dụng trong trận đấu. Thay vì sử dụng một bộ bài (Deck) cố định được chuẩn bị trước, hệ thống áp dụng cơ chế lựa chọn theo lượt thời gian thực (Real-time Turn-based Drafting) nhằm tối đa hóa tính chiến thuật và khả năng thích ứng của người chơi.
+
+Hệ thống hiển thị toàn bộ danh sách các đơn vị (Unit) khả dụng tương ứng với phe mà người chơi đã chọn (Plants hoặc Zombies). Danh sách này bao gồm các thẻ của Unit (cost, icon) để người chơi tham chiếu.
+
+Quá trình lựa chọn được chia thành 5 lượt (Turns). Tại mỗi lượt, người chơi có quyền lựa chọn 2 đơn vị để đưa vào bộ bài của mình. Tổng số đơn vị tối đa sau giai đoạn này là 9 đơn vị. Mỗi lượt chọn có giới hạn thời gian nghiêm ngặt là 10 giây. Nếu người chơi không đưa ra quyết định trong thời gian này, hệ thống sẽ tự động chọn ngẫu nhiên 2 cây, buộc người chơi phải duy trì tốc độ tư duy cao.
+
+Việc áp dụng cơ chế Drafting theo lượt thay vì chọn tự do (Blind Pick) mang lại các giá trị chiều sâu cho Gameplay:
+\begin{itemize}
+    \item Phân tích và Khắc chế (Counter-play Strategy): Người chơi phải quan sát các lựa chọn của đối phương trong thời gian thực để đưa ra quyết định khắc chế.\\
+    \textbf{Ví dụ}: Nếu phe Zombie chọn các đơn vị mộ (Grave), phe Plant buộc phải cân nhắc chọn Plant Grave Buster nhằm tránh bị phe Zombie giành lợi thế.
+    \item Tối ưu hóa Cộng hưởng (Synergy Optimization): Người chơi cần tính toán để xây dựng các cặp đơn vị có khả năng hỗ trợ lẫn nhau (Combo). Việc chọn 2 unit mỗi lượt cho phép người chơi thiết lập các ``cặp bài trùng'' ngay lập tức.\\
+    \textbf{Ví dụ}: Chọn Sunflower đi kèm với một đơn vị phòng thủ rẻ tiền (như Wall-nut) trong lượt đầu để đảm bảo kinh tế và an toàn giai đoạn đầu trận.
+    \item Quản lý Rủi ro: Với giới hạn 10 giây, người chơi chịu áp lực tâm lý lớn, mô phỏng chân thực sự căng thẳng của một game thời gian thực. Điều này loại bỏ sự chuẩn bị bài bản máy móc và đề cao kỹ năng ứng biến tình huống.
+\end{itemize}
+
+\subsection{Thiết kế Gameplay đối kháng}
+Trong trận, người chơi kéo thẻ hiển thị trên panel và thực hiện thao tác kéo-thả (drag-and-drop) để deploy, tương tự ở game gốc. Quy tắc đặt khác nhau tùy phe: plant phải đặt lên ô trống, còn zombie có thể triệu hồi mà không cần ô trống (để phù hợp với lối chơi tấn công). Nếu tài nguyên hiện tại không đủ thì thao tác bị chặn.
+Tài nguyên khởi điểm và cơ chế spawn được quy định rõ để đảm bảo cân bằng đầu trận: 
+\begin{itemize}
+    \item Plant bắt đầu với 50 sun; sun rơi ngẫu nhiên mỗi 7–10 giây ở những bản đồ ban ngày (mỗi sun = 25 value). Một số plant (ví dụ Sunflower) có nguồn sinh sun nội tại theo cooldown (ví dụ 24s).
+    \item Zombie bắt đầu với -100 brain; Do phe Zombie có tốc độ tạo tài nguyên vượt trội, hệ thống thiết lập mức tài nguyên khởi điểm là -100 Brain nhằm tạo ra một khoảng thời gian trễ, cho phép phe Plant kịp thời thiết lập đội hình. Các công trình (building) của zombie spawn thêm brain theo chu kì (mỗi lần 25 brain). Ngoài ra, Brain còn được sinh ra từ mộ (Grave).
+\end{itemize}
+Ngoài là Unit tạo tài nguyên, Mộ còn là một Unit mang tính chiến thuật quan trọng mới được thêm vào nhằm cân bằng lợi thế cho phe Zombie. Mộ là nguồn tạo áp lực tăng tiến theo thời gian. Ban đầu, người chơi được phép đặt mộ ở 3 cột cuối (cột 1–3); sau mỗi 3 phút trận sẽ thêm một cột mộ mới (tại 3', 6', 9'), tối đa ba lần. Mỗi mộ có chu kỳ xác định để triệu hồi một zombie — điều này làm tăng biến thiên chiến thuật trong trung và cuối trận. Số lượng Brain và loại Zombie được triệu hồi sẽ tùy thuộc vào loại mộ.
+
+\subsection{Thiết lập Mục tiêu}
+Trận đấu được thiết kế theo cơ chế \textbf{Đối kháng Bất đối xứng (Asymmetric PvP)} với thời lượng giới hạn cố định là \textbf{12 phút} ($T_{max} = 12:00$). Nhiệm vụ và điều kiện thắng lợi của mỗi phe được định nghĩa riêng biệt nhằm thúc đẩy lối chơi ``Phòng thủ phản công'' (Counter-attack Defense), cụ thể như sau:
+
+\begin{itemize}
+    \item \textbf{Phe Plants (Phòng thủ \& Phá hủy):} Giữ vai trò bảo vệ ``Ngôi nhà'' (khu vực an toàn bên trái màn hình). Tuy nhiên, khác với phiên bản truyền thống, phe Plant không thể chiến thắng chỉ bằng việc sinh tồn. Người chơi phe Plant buộc phải triển khai chiến thuật tấn công tầm xa hoặc triệu hồi đơn vị để phá hủy các công trình của đối phương.
+    
+    \item \textbf{Phe Zombies (Tấn công \& Bảo kê):} Giữ vai trò xâm lược chủ động. Bên cạnh đó, tại vị trí cột cuối cùng (phía bên phải bản đồ) của mỗi làn đường (lane), hệ thống bố trí các \textbf{Công trình Căn cứ (Zombie Structures)}. Đây là các điểm trọng yếu mà phe Zombie buộc phải bảo vệ để duy trì lợi thế khi hết giờ.
+\end{itemize}
+
+Hệ thống xác định kết quả trận đấu dựa trên 3 kịch bản logic sau:
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.5} % Tăng khoảng cách giữa các dòng
+    \begin{tabular}{|p{0.25\textwidth}|p{0.5\textwidth}|p{0.15\textwidth}|}
+        \hline
+        \textbf{Kịch bản} & \textbf{Điều kiện kích hoạt} & \textbf{Kết quả} \\
+        \hline
+        \textbf{Kịch bản 1: \newline Đột nhập thành công} & Có ít nhất một đơn vị \textbf{Zombie} vượt qua hàng phòng thủ và chạm vào vạch giới hạn bên trái (Cửa nhà Plant). & \textbf{Zombie Thắng} \newline (Plant Thua) \\
+        \hline
+        \textbf{Kịch bản 2: \newline Triệt phá toàn bộ} & Toàn bộ \textbf{Công trình Căn cứ} của phe Zombie (trên tất cả các làn đường) bị phá hủy hoàn toàn ($HP = 0$). & \textbf{Plant Thắng} \newline (Zombie Thua) \\
+        \hline
+        \textbf{Kịch bản 3: \newline Hết thời gian \newline (Time-out)} & Thời gian trận đấu đếm ngược về 0 ($T = 0$) \textbf{VÀ} vẫn còn ít nhất một Công trình Căn cứ của Zombie tồn tại trên bản đồ. & \textbf{Zombie Thắng} \newline (Plant Thua) \\
+        \hline
+    \end{tabular}
+    \caption{Ma trận điều kiện thắng thua giữa hai phe}
+    \label{tab:win_loss_matrix}
+\end{table}
+
+Quy tắc thắng/thua này tạo ra áp lực tâm lý khác biệt cho hai phe:
+
+\begin{itemize}
+    \item \textbf{Đối với Phe Plant:} Áp lực kép. Họ không thể chỉ ``tử thủ'' (turtle strategy) như game gốc vì nếu hết giờ họ sẽ thua. Họ buộc phải cân bằng tài nguyên giữa việc phòng thủ và việc gây sát thương lên công trình đối phương.
+    \item \textbf{Đối với Phe Zombie:} Sự linh hoạt trong chiến thuật. Họ có thể chọn lối chơi ``Tấn công tổng lực'' (All-in) để kết thúc trận đấu sớm (Kịch bản 1), hoặc lối chơi ``Câu giờ'' (Stall strategy) để bảo vệ công trình và thắng nhờ hết thời gian (Kịch bản 3).
+    \item \textbf{Chống dồn lane (Anti-stacking):} Việc bố trí công trình Zombie ở \textbf{mỗi hàng} buộc phe Zombie phải phân tán lực lượng để bảo vệ toàn diện, tránh việc dồn toàn bộ quân vào một hàng duy nhất để tấn công, từ đó mở rộng không gian chiến thuật trên toàn bộ bản đồ.
+\end{itemize}
+
+\subsection{Các cơ chế đặc biệt}
+\subsubsection{Cơ chế chọn Nâng cấp (Gacha buff)}
+Lấy cảm hứng từ cơ chế cốt lõi của dòng game \textit{Auto Battler} (điển hình là \textit{Teamfight Tactics}), dự án tích hợp hệ thống \textbf{Cường hóa theo giai đoạn} nhằm gia tăng chiều sâu chiến thuật và tính biến thiên của trận đấu. 
+
+Hệ thống chia tiến trình trận đấu thành 3 giai đoạn phát triển sức mạnh. Sự kiện chọn nâng cấp sẽ được kích hoạt tự động tại các thời điểm: \textbf{phút thứ 3, phút thứ 6 và phút thứ 9}. Tại mỗi mốc thời gian, hệ thống cung cấp ngẫu nhiên 3 lựa chọn nâng cấp. Để đảm bảo tính phù hợp với lối chơi đặc thù của từng phe, kho dữ liệu nâng cấp (Upgrade Pool) của phe Plant và phe Zombie là hoàn toàn tách biệt và khác nhau. 
+
+Nhằm giảm thiểu tác động tiêu cực của yếu tố ngẫu nhiên (RNG), người chơi được phép sử dụng tài nguyên (Sun/Brain) để làm mới danh sách lựa chọn. Chi phí làm mới ($C$) được tính theo cơ chế lũy tiến (cấp số nhân) nhằm buộc người chơi phải cân nhắc kỹ lưỡng về mặt kinh tế:
+
+\begin{equation}
+    C(n) = 
+    \begin{cases} 
+      0 & \text{nếu } n = 1 \text{ (Lần đầu miễn phí)} \\
+      50 & \text{nếu } n = 2 \\
+      50 \times 2^{(n-2)} & \text{nếu } n > 2 
+    \end{cases}
+\end{equation}
+
+\noindent \textit{Trong đó $n$ là số thứ tự của lượt làm mới.}
+
+Việc tích hợp hệ thống này điều tiết nhịp độ. Các mốc 3-6-9 phút đóng vai trò là các điểm cao trào nhỏ (mini-climaxes), phá vỡ sự đơn điệu của lối chơi thủ thành tuyến tính. Ngoài ra, cơ chế này còn làm gia tăng biến số. Mỗi ván đấu sẽ có các tổ hợp nâng cấp khác nhau, yêu cầu người chơi phải thích ứng chiến thuật liên tục thay vì áp dụng một công thức cố định (meta-gaming), từ đó nâng cao giá trị chơi lại (replayability) của sản phẩm.
+
+\subsubsection{Cơ chế Kết hợp Unit}
+Trong ván đấu, người chơi có thể chọn cách kết hợp các Unit lại với nhau để tạo ra một Unit mới mạnh hơn, có kĩ năng mới. Đối với Plant, những công thức kết hợp được quy định trong Alamac.  Đối với Zombie, người chơi làm tương tự, kéo Zombie từ thẻ vào một Zombie trên sân. Zombie mới được tạo ra vẫn là loại Zombie trên sân nhưng Zombie mới này sẽ thừa hưởng các chỉ số với công thức: Với các chỉ số như Hp hiện tại, damage, attack rate, speed, các chỉ số này sẽ lấy chỉ số tương ứng của Zombie có chỉ số lớn hơn cộng với 1/2 của zombie có chỉ số bé hơn. Đặc biệt, chỉ số máu tối đa (MaxHP) của đơn vị mới sẽ không cộng dồn mà kế thừa giá trị lớn nhất từ hai đơn vị gốc.
+
+Nhằm tối ưu hóa giá trị sử dụng của các đơn vị quân trên sân và gia tăng chiều sâu chiến thuật, hệ thống giới thiệu cơ chế Hợp nhất (Merging). Cơ chế này cho phép người chơi kết hợp hai đơn vị đơn lẻ để tạo ra một thực thể mới với sức mạnh vượt trội. 
+
+Đối với phe Plants, quy trình hợp nhất tuân theo các công thức định sẵn trong hệ thống dữ liệu Almanac. Để kết hợp, người chơi sẽ kéo plant thứ nhất từ deck xuống vị trí của plant thứ 2 có sẵn trên sân. Sau đó, một thẻ của plant mới (kết quả kết hợp của 2 plant cũ) sẽ xuất hiện. Người chơi có thể kéo từ thẻ đó để đặt plant mới ở vị trí bất kì trên sân. Việc thẻ xuất hiện thay vì plant mới xuất hiện trực tiếp có dụng ý giúp tăng tính linh hoạt của phe Plant. Người chơi có thể tận dụng cơ chế này để thay đổi vị trí Plant theo ý muốn.
+
+Đối với phe Zombies, việc hợp nhất tập trung vào việc gia tăng chỉ số thô (Raw Stats) để tạo ra các đơn vị ``Siêu Zombie'' (Super Unit). Tương tự phe Plants, người chơi kéo thẻ Zombie từ Deck vào một Zombie trên sân. Đơn vị mới sẽ không thay đổi về hình dạng nhưng sẽ thay đổi chỉ số. Các chỉ số thuộc tính ($S_{new}$) được tính toán dựa trên chỉ số của hai đơn vị thành phần ($A$ và $B$), trong đó giả sử $Value_A \geq Value_B$. \begin{equation} S_{new} = Value_A + 0.5 \times Value_B \end{equation}
+
+Áp dụng cho: Máu hiện tại (CurrentHP) (không vượt quá MaxHP mới), Sát thương (Damage), Tốc độ đánh (Attack Rate), Tốc độ di chuyển (Speed).
+
+\textbf{Ngoại lệ}: Đối với chỉ số Máu tối đa (MaxHP), hệ thống không áp dụng công thức cộng dồn mà lấy giá trị lớn nhất: \begin{equation} MaxHP_{new} = \max(MaxHP_A, MaxHP_B) \end{equation}
+Ví dụ Tính toán Chỉ số (Zombie Example)
+Người chơi thực hiện kết hợp Normal Zombie và Conehead Zombie.
+
+\textbf{Giả thiết}:
+\begin{itemize}
+    \item Zombie A: Zombie thường (Chỉ số thấp)
+    \item Zombie B: Conehead Zombie (Chỉ số cao - Đóng vai trò là Base Unit)
+    \item Trạng thái: Cả 2 đều đang đầy máu (Current HP = Max HP).
+\end{itemize}
+
+\textbf{Bảng tính toán chỉ số sau hợp nhất:}
+
+\begin{table}[h]
+    \centering
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{|l|c|c|c|}
+        \hline
+        \textbf{Thông số (Attribute)} & \textbf{Zombie (A)} & \textbf{Conehead (B)} & \textbf{Kết quả (Result)} \\
+        \hline
+        \textbf{Damage (Sát thương)} & 50 & 50 & \textbf{75} \\
+        \hline
+        \textbf{Toughness (Max HP)} & 200 & 570 & \textbf{570} \\
+        \hline
+        \textbf{Current HP (Máu hiện tại)} & 200 & 570 & \textbf{70} \\
+        \hline
+        \textbf{Attack Speed} & 0.5 & 0.5 & \textbf{0.75} \\
+        \hline
+        \textbf{Speed (Tốc độ)} & 4 & 4 & \textbf{6} \\
+        \hline
+    \end{tabular}
+    \caption{So sánh chỉ số trước và sau khi Merge}
+\end{table}
+
+\textbf{Kết quả:}
+\begin{itemize}
+    \item Đơn vị mới mang ngoại hình của \textbf{Normal Zombie}.
+    \item Sát thương tăng 50\% so với ban đầu (từ 50 lên 75).
+\end{itemize}
+
+\subsubsection{Cơ chế thời tiết}
+Hệ thống thời tiết hoạt động như một biến số ngẫu nhiên (Stochastic Variable) tác động lên toàn cục trận đấu, bao gồm các thành phần chi tiết sau:
+
+\begin{itemize}[leftmargin=*] % Bắt đầu danh sách cấp 1
+    
+    % --- MỤC 1: CƠ CHẾ CHUNG ---
+    \item \textbf{Cơ chế Vận hành chung}
+    \begin{itemize}
+        \item \textbf{Thời lượng ($T$):} Khoảng thời gian hiệu ứng tồn tại.
+        \item \textbf{Cường độ ($I$):} Mức độ ảnh hưởng, chia thành 3 cấp: Thấp (Low), Trung bình (Medium), Cao (High).
+        \item \textbf{Cảnh báo:} Hệ thống hiển thị thông báo trước khi sự kiện bắt đầu để người chơi chuẩn bị.
+    \end{itemize}
+
+    \vspace{0.3cm} % Khoảng cách giữa các mục lớn
+
+    % --- MỤC 2: GIÓ ---
+    \item \textbf{Sự kiện: Gió (Wind)} -- \textit{Tác động vật lý lên chuyển động}
+    \begin{itemize}
+        \item \textbf{Thời lượng:} $20s - 40s$.
+        \item \textbf{Hệ số tác động ($s$):} Phụ thuộc vào cường độ ($0.15$ / $0.30$ / $0.50$).
+        \item \textbf{Công thức Vật lý:}
+        \begin{itemize}
+            \item \textit{Đối với Đạn đạo (Projectiles):} Vận tốc thay đổi theo hướng gió:
+            \[ V_{p(new)} = V_p \times (1 \pm s) \]
+            \item \textit{Đối với Zombie:} Vận tốc di chuyển chịu ảnh hưởng với hệ số giảm nhẹ:
+            \[ V_{z(new)} = V_z \times \left(1 \pm \frac{s}{2}\right) \]
+        \end{itemize}
+    \end{itemize}
+
+    \vspace{0.3cm}
+
+    % --- MỤC 3: MÂY MÙ ---
+    \item \textbf{Sự kiện: Mây mù (Overcast)} -- \textit{Tác động tiêu cực lên kinh tế}
+    \begin{itemize}
+        \item \textbf{Thời lượng:} $25s - 45s$.
+        \item \textbf{Hiệu ứng:} Gây gián đoạn chuỗi cung ứng tài nguyên Sun.
+        \begin{itemize}
+            \item \textbf{Sun tự nhiên:} Giảm tần suất rơi xuống 40\% (Chu kỳ tăng từ $7-10s \rightarrow 11.7-16.6s$).
+            \item \textbf{Đơn vị sản xuất (Sunflower):} Hiệu suất sản xuất giảm 30\%.
+        \end{itemize}
+    \end{itemize}
+
+    \vspace{0.3cm}
+
+    % --- MỤC 4: MƯA NHỎ ---
+    \item \textbf{Sự kiện: Mưa nhỏ (Light Rain)} -- \textit{Hỗ trợ phòng thủ}
+    \begin{itemize}
+        \item \textbf{Thời lượng:} $30s - 50s$.
+        \item \textbf{Hiệu ứng Buff:} Môi trường ẩm ướt giúp thực vật bền bỉ hơn.
+        \begin{itemize}
+            \item Tất cả Plant nhận hiệu ứng \textbf{Giảm sát thương (Damage Reduction) 10\%} từ mọi nguồn tấn công.
+        \end{itemize}
+    \end{itemize}
+
+    \vspace{0.3cm}
+
+    % --- MỤC 5: BÃO TUYẾT ---
+    \item \textbf{Sự kiện: Bão tuyết (Snowstorm)} -- \textit{Hiệu ứng khống chế diện rộng}
+    \begin{itemize}
+        \item \textbf{Thời lượng:} $20s - 40s$.
+        \item \textbf{Tác động đa chiều:} Tất cả các đối tượng trên sân đều bị giảm tốc độ đi 30\%.
+    \end{itemize}
+
+\end{itemize} % Kết thúc danh sách cấp 1
+
+\section{Thiết kế hệ thống}
+Chi tiết các diagram vui lòng xem tại \href{https://drive.google.com/drive/folders/1T8h6B75GA__j0LlmIc0XC6esC1jnnIeA?usp=sharing}{\textbf{\textit{đây.}}}
+
+\subsection{Sơ đồ Use-case}
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1.0\textwidth]{Images/Diagram/Menu.png}
+    \caption{Sơ đồ Use-case cho Chọn chế độ và Thiết lập}
+    \label{fig:usecase_menu}
+\end{figure}
+\newpage
+Như được minh họa trong Hình \ref{fig:usecase_menu}, sơ đồ phác họa bức tranh tổng quan về những gì người chơi có thể làm ngay trong game. Từ menu chính, người chơi có thể bắt đầu vào trận bằng cách chọn chế độ PvE hoặc PvP; nếu chơi PvE thì tiếp tục chọn độ khó AI để phù hợp với trình độ. Bên cạnh luồng chơi, người chơi còn có thể mở Almanac để xem thông tin về plant và zombie. Ngoài ra, người chơi còn có thể truy cập phần cài đặt để tinh chỉnh trải nghiệm như cấu hình game hoặc điều chỉnh âm thanh.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1.0\textwidth]{Images/Diagram/Network.png}
+    \caption{Sơ đồ Use-case cho Online Lobby}
+    \label{fig:usecase_network}
+\end{figure} \\
+\indent Sơ đồ use-case trong Hình \ref{fig:usecase_network} chuyển trọng tâm sang trải nghiệm chơi PvP qua mạng, nơi mọi thứ xoay quanh việc làm việc với server và phòng chơi. Người chơi kết nối đến server để tạo phòng hoặc tham gia phòng, có thể rời phòng khi cần, và trước khi trận bắt đầu sẽ thực hiện các bước chuẩn bị như chọn bản đồ, chọn vai trò và chọn card/deck. Nhờ vậy, các thao tác tổ chức trận đấu online được thể hiện rõ ràng: từ bước vào phòng cho đến lúc sẵn sàng để bắt đầu một ván đấu đồng bộ giữa các người chơi. \\
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1.0\textwidth]{Images/Diagram/GameFlow.png}
+    \caption{Sơ đồ Use-case cho Vòng đời trận đấu}
+    \label{fig:usecase_gameflow}
+\end{figure}
+\newpage \indent Tiếp theo, Hình \ref{fig:usecase_gameflow} mô tả luồng vận hành tổng thể của một trận đấu, từ lúc khởi tạo cho đến khi kết thúc. Ở giai đoạn đầu, game sẽ load map, deck; sau đó bước vào giai đoạn vận hành với nhiều nhóm chức năng diễn ra song song như điều khiển nhân vật (di chuyển, tấn công, nhận sát thương), điều khiển nhà chính và các đơn vị trên sân, quản lý thời tiết, và hệ thống GachaBuff. Sơ đồ cũng thể hiện các tình huống cắt ngang trận đấu như Pause/Resume, thoát trận, và khi điều kiện kết thúc trận đấu được đáp ứng thì EndGame sẽ dẫn đến hiển thị kết quả. Tổng thể, đây là sơ đồ mô tả “vòng đời” của trận đấu và cách các hệ thống con phối hợp để tạo trải nghiệm gameplay hoàn chỉnh. \\
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1.0\textwidth]{Images/Diagram/Spawn.png}
+    \caption{Sơ đồ Use-case cho Đặt đối tượng}
+    \label{fig:usecase_spawn}
+\end{figure}
+\newline \indent Cuối cùng, Hình \ref{fig:usecase_spawn} tập trung vào nhóm thao tác “đặt đối tượng” trong trận, mô tả các bước cốt lõi khi người chơi triển khai Plant hoặc Zombie lên sân. Trước khi đặt, hệ thống cần kiểm tra vị trí hợp lệ, thực hiện trừ tài nguyên tương ứng và hồi chiêu card để đảm bảo đúng luật chơi. Sau khi đặt thành công, đối tượng được sinh ra trên map; trong một số trường hợp phát sinh tương tác đặc biệt thì hệ thống có thể tiến hành merge (kết hợp/nâng cấp) các đối tượng để tạo ra trạng thái mới mạnh hơn. Nhìn chung, sơ đồ này nhấn mạnh logic đặt–kiểm tra–tạo đối tượng và các ràng buộc đi kèm trong gameplay.
+
+\subsection{Sơ đồ Class}
+Sơ đồ Class (Hình \ref{fig:class_diagram}) mô tả kiến trúc tổng thể của trò chơi theo hướng phân tách rõ giữa phần điều khiển trận đấu, phần thực thể gameplay và phần hỗ trợ chơi với AI cũng như chơi qua mạng. Ở trung tâm là GameManager, lớp này chịu trách nhiệm khởi tạo và kết thúc trận, theo dõi thời gian, xử lý trạng thái tạm dừng, kiểm tra điều kiện thắng thua và hiển thị kết quả. GameManager phối hợp chặt chẽ với Map để tải bản đồ, quản lý các ô trên sân cùng những điểm spawn, từ đó thực hiện việc sinh hoặc kết hợp các đối tượng như Plant và Zombie đúng vị trí và đúng thời điểm. 
+
+Về phía người chơi, Player đại diện cho thông tin và hành vi cơ bản của một người chơi tham gia trận đấu, bao gồm đội, vai trò, giới hạn lựa chọn và thao tác kéo thả để đặt các đối tượng lên sân. Từ Player mở rộng ra HumanPlayer, nơi tiếp nhận thao tác điều khiển thực tế như xử lý input, tạm dừng và thoát game. Song song với đó là AIPlayer, lớp này tập trung vào việc quan sát trạng thái trận, ưu tiên mục tiêu, lựa chọn hành động tối ưu và có thể cung cấp độ tự tin của quyết định để phục vụ cơ chế ra quyết định của AI. 
+
+Các thực thể trong trận được mô hình hóa theo hướng có thể mở rộng thông qua PlacableObject, tức là nhóm đối tượng có thể đặt lên bản đồ. Ngoài ra chúng còn được chuẩn hóa bằng hai interface chính là IMoveable và IDamageable. IMoveable mô tả những thực thể có thể di chuyển, nghĩa là chúng có tốc độ, có thể nhận lệnh di chuyển và có cơ chế kiểm tra va chạm. IDamageable mô tả những thực thể có thể bị tấn công, vì vậy chúng có máu hiện tại, máu tối đa, có thể nhận sát thương và sẽ bị phá hủy khi máu về 0. Dựa trên hai chuẩn này, trò chơi triển khai các thực thể cốt lõi như Zombie và Plant, từ đó xây dựng các cơ chế phụ trợ để vận hành trận đấu một cách hoàn chỉnh. Grave là nguồn sinh tài nguyên và spawn Zombie theo thời gian; LawnMover hoạt động như một cơ chế “phòng thủ khẩn cấp”, kiểm tra zombie trong phạm vi và tiêu diệt chúng khi kích hoạt; Building đại diện cho công trình hoặc nhà chính của phe Zombie, có thể được sửa chữa, khi nhà chính bị phá hủy, phe Zombie cũng sẽ thua; Resource quản lý tài nguyên theo thời gian, bao gồm tái tạo và thu hoạch nhằm phục vụ việc triển khai đơn vị; Buff là hệ thống điều chỉnh chỉ số theo hiệu ứng tăng cường hoặc biến đổi trạng thái; Shovel là công cụ tương tác có cơ chế hồi chiêu, chỉ cho phép sử dụng khi thỏa điều kiện; và cuối cùng AudioManager đảm nhiệm phần âm thanh, từ điều chỉnh âm lượng đến phát nhạc nền và hiệu ứng trong trận. Nhờ cách phân chia này, mỗi lớp phụ trách đúng vai trò của mình, còn các hành vi chung như di chuyển và chịu sát thương thì được dùng lại thống nhất cho toàn bộ gameplay. 
+
+Đối với chế độ chơi online, NetworkManager đóng vai trò điều phối kết nối, quyết định host, xử lý tham gia phòng, đồng bộ trạng thái game và quản lý ngắt kết nối, còn NetworkPlayer giữ thông tin kết nối, độ trễ và dữ liệu người chơi để trao đổi qua mạng. Lớp Room hỗ trợ quản lý phòng chơi bằng cách lưu trữ danh sách người chơi, cho phép tham gia hoặc rời phòng và cập nhật trạng thái sẵn sàng. Nhờ sự phân tách này, diagram thể hiện một cấu trúc khá nhất quán, trong đó hệ thống trận đấu sẽ được quản lý tập trung, thực thể gameplay được chuẩn hóa bằng các interface, và các chế độ chơi khác nhau được mở rộng thông qua các lớp chuyên trách mà không làm rối phần lõi của game.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1.0\textwidth]{Images/Diagram/Class diagram.png}
+    \caption{Sơ đồ Class}
+    \label{fig:class_diagram}
+\end{figure}
+\clearpage
+
+\subsection{Sơ đồ Activity}
+Sơ đồ hoạt động (chi tiết tại Hình \ref{fig:activity_1} và Hình \ref{fig:activity_2}) mô tả quy trình tổng quát của một trận đấu có kết nối mạng, trong đó người chơi thực hiện thao tác, hệ thống quản lý điều phối và kiểm tra hợp lệ, còn máy chủ chịu trách nhiệm xử lý và đồng bộ trạng thái. Sơ đồ cho thấy các bước chính được thực hiện theo trình tự, những điểm ra quyết định để kiểm soát tính hợp lệ, và cách dữ liệu được chuyển qua lại giữa phần quản lý trong game với phía server nhằm đảm bảo đồng bộ. Nhờ đó, sơ đồ giúp người đọc nhanh chóng nắm được phạm vi chức năng, vai trò của từng thành phần và nguyên tắc kiểm soát luồng xử lý ở mức tổng quan.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1.0\textwidth]{Images/Diagram/activity diagram1.png}
+    \caption{Sơ đồ Activity 1}
+    \label{fig:activity_1}
+\end{figure}
+\newpage
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1.0\textwidth]{Images/Diagram/activity diagram2.png}
+    \caption{Sơ đồ Activity 2}
+    \label{fig:activity_2}
+\end{figure}
+
+\subsection{Sơ đồ Sequence}
+Sơ đồ Sequence trong Hình \ref{fig:seq_gamelife} mô tả toàn bộ vòng đời của một trận đấu, tập trung vào chế độ PvP qua mạng từ lúc người chơi vào game cho đến khi kết thúc. Người chơi bắt đầu tại Main Menu, chọn chế độ chơi và thao tác vào phòng, trong khi NetworkManager đảm nhiệm việc kết nối server và tải thông tin phòng để đảm bảo người chơi vào đúng phòng. Khi người chơi xác nhận sẵn sàng, GameManager thực hiện các bước khởi tạo quan trọng như chọn ngẫu nhiên bản đồ, gán vai trò cho người chơi, sau đó người chơi có thể chọn bài để dùng trong trận đấu. Trong suốt quá trình trận đấu diễn ra, GameManager điều phối các tương tác gameplay, còn NetworkManager chịu trách nhiệm gửi và nhận dữ liệu để đồng bộ trạng thái giữa hai phía nhằm đảm bảo tính nhất quán. Khi thỏa điều kiện kết thúc, hệ thống chuyển sang giai đoạn tổng kết, GameManager chốt kết quả, đồng bộ trạng thái kết thúc qua mạng và yêu cầu hiển thị kết quả cho người chơi, từ đó hoàn tất trận đấu và chuẩn bị cho các lựa chọn tiếp theo như thoát trận hoặc bắt đầu lại.
+\newpage
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1.0\textwidth]{Images/Diagram/GameLife.png}
+    \caption{Sơ đồ Sequence Vòng đời Game}
+    \label{fig:seq_gamelife} 
+\end{figure}
+
+Tiếp theo, Hình \ref{fig:seq_ingame} mô tả luồng tương tác khi người chơi trong trận đấu. Người chơi bắt đầu bằng việc kéo thẻ (Card) và thả vào một vị trí trên bản đồ (Map), sau đó hệ thống lần lượt kiểm tra các điều kiện cần thiết trước khi cho phép sinh đối tượng. Cụ thể, Card kiểm tra trạng thái hồi chiêu, Resource kiểm tra khả năng chi trả tài nguyên, đồng thời Map kiểm tra tính hợp lệ của ô đặt. Khi tất cả điều kiện đều thỏa, yêu cầu spawn sẽ được gửi tới GameManager để thực hiện sinh PlacableObject tại vị trí hợp lệ, cập nhật trạng thái bản đồ và kích hoạt hồi chiêu cho thẻ vừa sử dụng. Nếu tại vị trí spawn có thể xảy ra cơ chế hợp nhất, GameManager tiếp tục kích hoạt bước Merge để tạo ra đối tượng merge. Ngược lại, khi một trong các điều kiện không đạt, hệ thống không sinh đối tượng và trả thẻ về lại deck, đồng thời cập nhật lại các thông tin hiển thị để người chơi nhận biết thao tác đã thất bại.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1.0\textwidth]{Images/Diagram/InGame.png}
+    \caption{Sơ đồ Sequence Các tương tác trong Game}
+    \label{fig:seq_ingame}
+\end{figure}
+
+% \section{Lộ trình phát triển và công cụ}
+% \subsection{Lộ trình phát triển cho đến thời điểm hiện tại}
+% \newpage
+% \begin{figure}[H]
+% \centering
+% \scriptsize
+
+% \begin{ganttchart}[
+%   hgrid,
+%   vgrid,
+%   x unit=0.68cm,
+%   y unit chart=0.52cm,
+%   bar height=0.68,
+%   bar label font=\scriptsize\raggedright,
+%   milestone label font=\scriptsize\bfseries\raggedright,
+%   title label font=\scriptsize\bfseries,
+%   hgrid style/.style={draw=gray!35},
+%   vgrid style/.style={draw=gray!20},
+%   title/.append style={fill=gray!15, draw=white}
+% ]{1}{14}
+
+% \gantttitle{Lộ trình phát triển (Theo tuần: 1 = 08/09/2025)}{14} \\
+% \gantttitlelist{1,...,14}{1} \\
+
+% \ganttbar[bar/.append style={fill=PhaseOne, draw=PhaseOne!70!black}]
+% {Giai đoạn 1: Xây dựng nền tảng dự án}{1}{2} \\
+
+% \ganttbar[bar/.append style={fill=PhaseTwo, draw=PhaseTwo!70!black}]
+% {Giai đoạn 2: Hoàn thiện gameplay cốt lõi}{3}{6} \\
+
+% \ganttbar[bar/.append style={fill=PhaseThree, draw=PhaseThree!70!black}]
+% {Giai đoạn 3: Xây dựng chế độ PvP qua mạng}{7}{8} \\
+
+% \ganttbar[bar/.append style={fill=PhaseFour, draw=PhaseFour!70!black}]
+% {Giai đoạn 4: Hoàn thiện và tối ưu game online}{9}{10} \\
+
+% \ganttbar[bar/.append style={fill=PhaseFive, draw=PhaseFive!70!black}]
+% {Giai đoạn 5: Research và xây dựng AI baseline}{11}{12} \\
+
+% \ganttbar[bar/.append style={fill=PhaseSix, draw=PhaseSix!70!black}]
+% {Giai đoạn 6: Hoàn thiện sản phẩm \& báo cáo}{13}{14} \\
+
+% \ganttmilestone[milestone/.append style={fill=black!75, draw=black}]
+% {Kết quả 1: Prefab và UI cơ bản}{2} \\
+% \ganttmilestone[milestone/.append style={fill=black!75, draw=black}]
+% {Kết quả 2: Prototype ổn định}{6} \\
+% \ganttmilestone[milestone/.append style={fill=black!75, draw=black}]
+% {Kết quả 3: PvP tạo và tham gia phòng}{8} \\
+% \ganttmilestone[milestone/.append style={fill=black!75, draw=black}]
+% {Kết quả 4: Có thể chơi được chế độ Online}{10} \\
+% \ganttmilestone[milestone/.append style={fill=black!75, draw=black}]
+% {Kết quả 5: Xong baseline AI}{12} \\
+% \ganttmilestone[milestone/.append style={fill=black!75, draw=black}]
+% {Kết quả 6: Nộp bản cuối}{14}
+
+% \end{ganttchart}
+
+% \caption{Biểu đồ Gantt cho lộ trình phát triển theo kế hoạch.}
+% \label{fig:gantt-roadmap}
+% \end{figure}
+
+% Hình~\ref{fig:gantt-roadmap} minh họa tiến độ theo 14 tuần, bắt đầu từ tuần đầu tiên vào ngày 08/09/2025. Dựa trên kế hoạch đã lập, lộ trình phát triển được chia thành 6 giai đoạn theo tuần như sau:
+
+% \begin{itemize} 
+%   \item \textbf{Giai đoạn 1 (08/09/2025 -- 21/09/2025) -- Xây dựng nền tảng dự án:}
+%   Nhóm tập trung dựng khung dự án và chuẩn bị các thành phần tối thiểu. Công việc gồm tạo prefab Plant, Zombie và các đối tượng cơ bản, xây dựng giao diện main menu, almanac và luồng chuyển scene, thiết kế GridSystem phục vụ cơ chế đặt đối tượng, tổ chức hệ thống thẻ và bộ bài, xử lý thao tác click, kéo thả, đồng thời thêm các animation cơ bản.
+
+%   \item \textbf{Giai đoạn 2 (22/09/2025 -- 19/10/2025) -- Hoàn thiện gameplay cốt lõi:}
+%   Dự án chuyển sang hoàn thiện luật chơi chính để đạt được một phiên bản prototype ổn định. Các hạng mục bao gồm hiện thực hành vi, animation của Plant và Zombie, thêm cơ chế merge, các sự kiện thời tiết, hệ thống tài nguyên và gacha buff, cũng như xử lý va chạm để đảm bảo trận đấu vận hành đúng thiết kế.
+
+%   \item \textbf{Giai đoạn 3 (20/10/2025 -- 02/11/2025) -- Triển khai chơi PvP qua mạng:}
+%   Nhóm xây dựng nền tảng multiplayer để người chơi có thể tham gia PvP. Công việc tập trung vào kết nối và đồng bộ qua mạng, đồng bộ input cơ bản, hỗ trợ tạo phòng, tham gia bằng mã phòng, ghép trận và phòng chờ để có thể bắt đầu trận đấu online.
+
+%   \item \textbf{Giai đoạn 4 (03/11/2025 -- 16/11/2025) -- Hoàn thiện và tối ưu chế độ online:}
+%   Giai đoạn này ưu tiên độ ổn định và trải nghiệm khi chơi qua mạng. Nhóm hoàn thiện đồng bộ các logic quan trọng cho hai phía, xử lý các tình huống sai khác trạng thái hoặc mất kết nối, đồng thời tối ưu độ trễ và hiệu năng để trận đấu diễn ra mượt mà và nhất quán.
+
+%   \item \textbf{Giai đoạn 5 (17/11/2025 -- 30/11/2025) -- Research và xây dựng AI baseline:}
+%   Nhóm tiến hành đọc và tổng hợp tài liệu liên quan, lựa chọn hướng tiếp cận phù hợp với bài toán của game, xác định dữ liệu đầu vào từ trạng thái trận đấu, và xây dựng baseline AI để có thể chạy thử trong chế độ PvE.
+
+%   \item \textbf{Giai đoạn 6 (01/12/2025 -- 14/12/2025) -- Hoàn thiện sản phẩm và viết báo cáo:}
+%   Nhóm tập trung rà soát, sửa lỗi và ổn định phiên bản cuối, đồng thời hoàn thiện nội dung báo cáo và chuẩn bị báo cáo trước hội đồng.
+% \end{itemize}
+
+% \subsection{Công cụ sử dụng}
+% Các công cụ dưới đây được lựa chọn tương ứng với từng hạng mục trong kế hoạch, nhằm đảm bảo quá trình phát triển, kiểm thử và viết báo cáo diễn ra hiệu quả:
+
+% \begin{itemize}
+%   \item \textbf{Phát triển game:} Unity (2D), C\#; IDE Visual Studio hoặc  VS Code.
+%   \item \textbf{Quản lý mã nguồn và cộng tác:} Git và GitHub.
+%   \item \textbf{Thiết kế UI/UX và tài nguyên:} Dotween và Animator cho Animation, Particle System cho hệ thống thời tiết.
+%   \item \textbf{Sơ đồ và tài liệu thiết kế:} Draw.io để vẽ UML (class/use-case/sequence), google docs để thiết kế gameplay và mô tả game.
+%   \item \textbf{Network:} giải pháp networking cho Unity như Photon PUN; công cụ debug mạng (log, đo latency, kiểm tra gói tin).
+%   \item \textbf{AI và nghiên cứu:} Jupyter Notebook và PyTorch để thử nghiệm model.
+%   \item \textbf{Viết báo cáo:} LaTeX (Overleaf).
+% \end{itemize}
+
+\section{Thiết kế đồng bộ mạng}
+
+Trong giai đoạn phát triển PvP 1v1, nhóm nghiên cứu đã phải đối mặt với bài toán đồng bộ trạng thái trò chơi giữa hai người chơi ở hai máy khác nhau, đồng thời đảm bảo tính nhất quán trong suốt vòng đời trận: từ sảnh chờ, chuẩn bị, vào trận, vận hành gameplay, đến kết thúc. Các hành động có tần suất cao—như đặt/ghép Plant, triệu hồi Zombie, cập nhật tài nguyên, sự kiện ngẫu nhiên—rất dễ dẫn đến lệch trạng thái (desync) nếu không có cơ chế đồng bộ rõ ràng.
+
+\subsection{Lựa chọn công nghệ mạng}
+
+Nhóm đã thử nghiệm hai công nghệ mạng khác nhau trong quá trình phát triển. Ở giai đoạn demo ban đầu, nhóm sử dụng \textbf{Photon PUN2} để nhanh chóng hiện thực luồng kết nối cơ bản. Cách tiếp cận này dựa vào \textbf{MasterClient} làm nguồn chân lý duy nhất: MasterClient quyết định tất cả các sự kiện ngẫu nhiên, gửi callback RPC cho các client khác, và quản lý trạng thái vĩ mô thông qua Custom Properties.
+
+Tuy nhiên, khi chuyển sang phiên bản cuối tập trung vào chế độ PvP 1v1 với số lượng trạng thái gameplay cần đồng bộ ngày càng tăng, nhóm nhận thấy rằng kiến trúc dựa chủ yếu trên RPC của PUN2 bắt đầu bộc lộ hạn chế về khả năng tổ chức và quản lý trạng thái. Cụ thể, ranh giới giữa ``yêu cầu'' từ client và ``quyết định'' từ phía Host/Authority chưa đủ tường minh; PUN2 vẫn hỗ trợ mô hình xử lý tập trung thông qua MasterClient. Tuy nhiên, cơ chế authority trong PUN2 chủ yếu được xây dựng thủ công ở tầng gameplay logic, trong khi Photon Fusion cung cấp mô hình authority rõ ràng và tích hợp sâu hơn vào kiến trúc mạng thông qua State Authority và Input Authority.
+
+Nhóm quyết định chuyển sang \textbf{Photon Fusion}, phiên bản mạng thế hệ tiếp theo của Photon được thiết kế sẵn cho gameplay PvP real-time. Lựa chọn này không chỉ là nâng cấp công nghệ, mà còn phản ánh một sự thay đổi sâu hơn về kiến trúc toàn bộ hệ thống mạng.
+
+\subsection{Kiến trúc State Authority}
+
+Fusion giới thiệu một mô hình rõ ràng gọi là \textbf{State Authority} (quyền quyết định trạng thái): một phía—thường là host hoặc server—giữ quyền được coi là ``đúng'' cho trạng thái chính thức của trò chơi. Các phía còn lại không được phép tự ý thay đổi trạng thái này; thay vào đó, họ gửi yêu cầu thông qua RPC, và host xử lý yêu cầu, xác thực theo luật game, sau đó phát kết quả lại cho tất cả.
+
+Nguyên tắc này có ba lợi ích chính:
+
+\begin{enumerate}
+    \item \textbf{Tính nhất quán}: Vì chỉ một phía quyết định, không có mâu thuẫn về trạng thái. Hai máy luôn nhìn thấy cùng một kết quả cuối cùng.
+    
+    \item \textbf{Dễ kiểm thử luật game}: Tất cả logic kiểm tra (ví dụ: ``slot này có trống không?'', ``player này có đủ tài nguyên không?'') được tập trung tại host, không bị phân tán qua các client. Điều này giúp dễ dàng audit, debug, và bảo trì.
+    
+    \item \textbf{Chống gian lận}: Vì client không thể tự thay đổi trạng thái, việc hack trò chơi (ví dụ: tự tăng tài nguyên, tự spawn unit) trở nên khó hơn.
+\end{enumerate}
+
+\subsection{Cấu trúc hệ thống: Singleton Sync Managers}
+
+Để hiện thực nguyên tắc State Authority, hệ thống được tổ chức thành nhiều lớp chuyên biệt, mỗi lớp quản lý một nhóm dữ liệu:
+
+\begin{itemize}
+    \item \textbf{PlantNetworkSync}: Đồng bộ hành động Plant (spawn, remove, merge, update stats)
+    \item \textbf{ZombieNetworkSync}: Đồng bộ hành động Zombie (spawn, movement, damage, death)
+    \item \textbf{ResourceSync}: Đồng bộ tài nguyên (Sun cho Plant, Brain cho Zombie)
+    \item \textbf{DeckStateSync}: Đồng bộ trạng thái bộ bài (danh sách lá bài)
+    \item \textbf{GameTimeSync}: Đồng bộ thời gian trận
+    \item \textbf{GameplaySyncManager}: Điều phối tổng các yêu cầu gameplay
+    \item \textbf{Các manager khác}: WeatherSync, GachaSync, v.v.
+\end{itemize}
+
+Mỗi manager được cấu hình với \texttt{HasStateAuthority = false} tại host, tức là host kiểm soát. Cách phân rã này mang lại ba ưu điểm:
+
+\begin{enumerate}
+    \item \textbf{Giảm liên kết}: Thay vì gom tất cả logic vào một lớp khổng lồ, mỗi manager chỉ lo một miền dữ liệu nhất định.
+    
+    \item \textbf{Dễ kiểm thử}: Mỗi manager có thể được kiểm thử độc lập mà không phụ thuộc vào các manager khác.
+    
+    \item \textbf{Dễ mở rộng}: Khi thêm tính năng mới, chỉ cần tạo một manager mới, không ảnh hưởng đến các manager cũ.
+\end{enumerate}
+
+\subsection{Pattern Request-Process-Broadcast}
+
+Mỗi thay đổi trạng thái trong gameplay tuân theo một quy trình thống nhất có ba bước:
+
+\begin{enumerate}
+    \item \textbf{Request}: Phía non-authority (client) gửi yêu cầu lên host thông qua RPC. Ví dụ: ``Tôi muốn đặt cây Sunflower ở ô (row=2, col=3)''.
+    
+    \item \textbf{Process}: Host nhận RPC, kiểm tra xem yêu cầu có hợp lệ không (ví dụ: slot có trống, player có đủ tài nguyên), cập nhật trạng thái cục bộ nếu hợp lệ, hoặc từ chối nếu không.
+    
+    \item \textbf{Broadcast}: Host phát kết quả lại cho tất cả client (bao gồm cả người gửi yêu cầu) thông qua broadcast RPC. Tất cả client sử dụng cùng một kết quả này.
+\end{enumerate}
+
+% Mẫu này đơn giản nhưng mạnh mẽ: nó đảm bảo rằng tất cả máy cuối cùng đạt được trạng thái giống nhau về kết quả.
+
+
+\subsection{Vòng đời phiên chơi}
+
+Hệ thống tổ chức vòng đời phiên chơi thành các giai đoạn với các điểm kiểm soát rõ ràng:
+
+\begin{enumerate}
+    \item \textbf{Tham gia phòng}: Người chơi tạo hoặc tham gia phòng. Hệ thống dùng ``Pending Intent'' để xử lý trường hợp nhấn nút trước khi kết nối hoàn tất.
+    
+    \item \textbf{Sảnh chờ (Lobby)}: Hai người chơi vào sảnh chờ, mỗi người có thể xác nhận ``sẵn sàng'' (ready). Host lắng nghe trạng thái này thông qua RPC. Chỉ khi cả hai xác nhận, trận mới được phép bắt đầu.
+    
+    \item \textbf{Chuẩn bị (Preparation)}: Hai người chơi được chuyển sang các màn hình chuẩn bị (ví dụ chọn bộ bài). Tại giai đoạn này, hệ thống đồng bộ thông tin khởi tạo quan trọng.
+    
+    \item \textbf{Sẵn sàng cảnh (Scene-Ready)}: Mỗi phía tải scene PvP. Vì tốc độ tải có thể khác nhau, hệ thống yêu cầu cả hai phía báo cáo đã tải xong. Chỉ khi cả hai báo ready, trận mới được phép vào giai đoạn gameplay.
+    
+    \item \textbf{Gameplay}: Hệ thống vận hành bình thường, các Sync Manager xử lý đồng bộ theo pattern request-process-broadcast.
+    
+    \item \textbf{Kết thúc}: Một phía chiến thắng, hoặc ai đó thoát/ngắt kết nối. Hệ thống đưa người chơi về sảnh chờ hoặc menu chính.
+\end{enumerate}
+
+\subsection{Tóm lại}
+
+Thiết kế đồng bộ mạng của đồ án dựa trên \textbf{Photon Fusion} với kiến trúc \textbf{State Authority}. Điểm khác biệt cốt lõi so với mô hình \textbf{MasterClient} của PUN2 được thể hiện trong Bảng~\ref{tab:fusion-vs-pun2}.
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\setlength{\tabcolsep}{6pt}
+
+% Thêm >{\raggedright\arraybackslash} trước các cột p{} để căn trái
+\begin{tabular}{|>{\raggedright\arraybackslash}p{3cm}|>{\raggedright\arraybackslash}p{5cm}|>{\raggedright\arraybackslash}p{5cm}|}
+\hline
+\textbf{Khía cạnh} & \textbf{PUN2 (MasterClient)} & \textbf{Fusion (State Authority)} \\
+\hline
+
+Nguồn quyết định &
+MasterClient xử lý logic và gửi kết quả tới client &
+Host/State Authority xử lý logic, client gửi request \\
+\hline
+
+Mô hình đồng bộ &
+Thiên về RPC/Event synchronization &
+Thiên về tick-based state synchronization \\
+\hline
+
+Kiến trúc authority &
+Authority chủ yếu được quản lý thủ công ở gameplay layer &
+Authority được tích hợp rõ ràng qua State Authority và Input Authority \\
+\hline
+
+Quản lý trạng thái &
+Dễ phát sinh logic phân tán khi gameplay mở rộng &
+Gameplay state tập trung và dễ kiểm soát hơn \\
+\hline
+
+Khả năng duy trì tính nhất quán &
+Phụ thuộc nhiều vào thứ tự RPC/event &
+Framework hỗ trợ đồng bộ state theo tick timeline \\
+\hline
+\end{tabular}
+
+\caption{So sánh kiến trúc đồng bộ giữa PUN2 và Photon Fusion}
+\label{tab:fusion-vs-pun2}
+\end{table}
+
+Kiến trúc này tạo ra một hệ thống mạng minh bạch, dễ kiểm thử, và đủ ổn định cho chế độ PvP 1v1 trong phạm vi đề tài.
+
+\section{Thiết kế người chơi máy}
+\subsection{Xác định bài toán}
+Dựa trên khung lý thuyết học tăng cường của Sutton và Barto~\cite{sutton2018reinforcement}, bài toán được mô hình hoá thông qua không gian trạng thái $\mathcal{S}$, không gian hành động rời rạc $\mathcal{A}$ và hàm phần thưởng $r$. Tại mỗi thời điểm $t$, agent quan sát trạng thái $s_t \in \mathcal{S}$ (được trích xuất từ trạng thái game PvZ), chọn một hành động $a_t$, sau đó môi trường trả về phần thưởng $r_t$ và trạng thái mới $s_{t+1}$. Mục tiêu của agent là tối ưu hàm giá trị hành động $Q^*(s,a)$ sao cho tổng phần thưởng chiết khấu kỳ vọng
+\begin{equation}
+\mathbb{E}\Bigg[\sum_{k=0}^{\infty} \gamma^k r_{t+k}\,\Bigg|\,s_t = s, a_t = a\Bigg]
+\end{equation}
+được tối đa hoá, với $\gamma \in (0,1)$ là hệ số chiết khấu. Trong ngữ cảnh trò chơi, điều này tương ứng với việc người chơi máy dần học được chiến lược chọn thời điểm spawn, loại unit và vị trí đặt phù hợp để tạo áp lực tối đa, hạn chế lãng phí tài nguyên và giành chiến thắng trước đối thủ.
+\subsection{Lựa chọn và áp dụng mô hình}
+Deep Q-Network (DQN), được giới thiệu bởi Mnih và cộng sự~\cite{mnih2015dqn}, là một hướng tiếp cận sử dụng mạng nơ-ron sâu để xấp xỉ hàm giá trị hành động $Q(s,a)$ trong các môi trường có không gian trạng thái lớn và không gian hành động rời rạc. Tuy nhiên, DQN có thể gặp hiện tượng đánh giá quá cao giá trị hành động (overestimation bias) do cùng một mạng được dùng đồng thời để lựa chọn và đánh giá hành động trong quá trình xây dựng mục tiêu TD.
+
+Để khắc phục hạn chế này, van Hasselt và cộng sự đề xuất Double Deep Q-Network (DDQN)~\cite{vanhasselt2016ddqn}. Điểm khác biệt quan trọng của DDQN nằm ở cách xây dựng mục tiêu học: mô hình duy trì đồng thời hai mạng Q, gồm mạng online $Q_{\theta}$ và mạng mục tiêu $Q_{\bar{\theta}}$. Ở trạng thái kế tiếp $s'$, mạng online $Q_{\theta}$ được dùng để chọn hành động tốt nhất thông qua phép $\arg\max$ trên tập hành động hợp lệ, trong khi mạng mục tiêu $Q_{\bar{\theta}}$ được dùng để đánh giá giá trị của hành động đó khi tính mục tiêu TD. Việc tách rời hai vai trò chọn và đánh giá giúp DDQN giảm hiện tượng overestimation bias so với DQN, đồng thời vẫn giữ được khung học off-policy kết hợp với Replay Memory vốn đã được sử dụng hiệu quả trong DQN~\cite{mnih2015dqn,vanhasselt2016ddqn}.
+
+Việc lựa chọn DDQN cho bài toán PvZ là phù hợp vì môi trường có nhiều đặc trưng gây khó khăn cho quá trình ước lượng giá trị hành động:
+\begin{itemize}
+    \item \textbf{Không gian hành động rời rạc lớn và phụ thuộc trạng thái:} mỗi hành động có thể tương ứng với một thao tác cụ thể trong trò chơi như đặt plant, spawn zombie, merge unit hoặc không làm gì. Đồng thời, tính hợp lệ của hành động còn phụ thuộc vào nhiều điều kiện như vị trí trên sân, tài nguyên, cooldown, luật spawn và luật merge. Nếu không xử lý cẩn thận, mô hình có thể gán giá trị cao cho những hành động không hợp lệ hoặc ít có ý nghĩa trong trạng thái hiện tại.
+
+    \item \textbf{Phần thưởng trễ và dễ nhiễu:} chất lượng của một quyết định thường chỉ được phản ánh sau nhiều bước mô phỏng. Ví dụ, một hành động đặt plant hoặc spawn zombie có thể chưa tạo ra thay đổi tức thời, nhưng lại ảnh hưởng lớn đến thế trận ở các frame sau. Điều này làm cho các ước lượng $Q(s,a)$ dễ biến động trong quá trình học; cơ chế mạng mục tiêu cập nhật chậm của DDQN giúp làm ổn định mục tiêu bootstrap và giảm dao động khi cập nhật.
+
+    \item \textbf{Cần so sánh nhiều phương án chiến thuật trong cùng một trạng thái:} tại mỗi bước, agent phải đánh giá nhiều lựa chọn khác nhau về loại unit, lane, vị trí và thời điểm hành động. DDQN cho phép mạng online sử dụng thông tin cập nhật mới nhất để chọn hành động đang được đánh giá là tốt nhất, trong khi mạng mục tiêu ổn định hơn được dùng để ước lượng giá trị của hành động đó. Cách tách này giúp giảm nguy cơ một hành động bị đánh giá quá cao chỉ do nhiễu tức thời   trong $Q_{\theta}$.
+\end{itemize}
+
+Nhờ các điều chỉnh trên, mô hình vừa kế thừa nền tảng lý thuyết của DDQN, vừa thích
+nghi với cấu trúc không gian, luật hành động và đặc trưng phần thưởng của môi trường
+PvZ. Đây là cơ sở để huấn luyện người chơi máy có khả năng ra quyết định ổn định
+và phù hợp với trạng thái trận đấu.
+\subsection{Xác định đầu vào và đầu ra của mô hình}
+Tại mỗi thời điểm ra quyết định, mô hình nhận đầu vào là một vector trạng thái $s_t$ được trích xuất từ Environment, mô tả đồng thời tình hình chiến trường và khả năng thực hiện hành động spawn của agent. Trạng thái này được xây dựng từ bốn nhóm thông tin chính:
+
+\begin{itemize}
+    \item \textbf{Plant features:} mô tả cây trên từng ô của lưới, bao gồm loại cây và các chỉ số quan trọng (ví dụ HP, damage, speed), giúp agent ước lượng mức phòng thủ theo từng vị trí.
+    \item \textbf{Zombie features:} biểu diễn trạng thái zombie hiện có trên sân, chẳng hạn tổng HP theo từng hàng, số lượng zombie hoặc mức đe doạ theo lane, cùng các trạng thái ảnh hưởng như slow, freeze, \ldots để phản ánh mức độ áp lực hiện tại và lane đang bị tấn công mạnh.
+    \item \textbf{Action/Resource features:} tổng hợp các ràng buộc liên quan đến hành động spawn, bao gồm lượng tài nguyên còn lại (sun, brain), trạng thái khả dụng của từng loại zombie/plant trong deck (cooldown, đủ cost hay chưa), và đặc biệt là mask các ô hợp lệ có thể đặt tại thời điểm $t$ (do vùng spawn bị giới hạn đối với zombie và có thể mở rộng theo thời gian).
+    \item \textbf{Weather features:} mô tả bối cảnh thời tiết (loại thời tiết, thời lượng còn lại, cường độ), nhằm phản ánh các thay đổi toàn cục lên chỉ số chiến đấu của plant và zombie.
+\end{itemize}
+
+Do dữ liệu dạng lưới có kích thước lớn và chứa nhiều chi tiết cục bộ, mô hình không nên đưa toàn bộ lưới “thô” trực tiếp vào phần dự đoán cuối, mà nên thực hiện một bước trích xuất và nén đặc trưng theo hai hướng. Với phần cây, lưới plant được biến đổi qua một lớp fully-connected để gom thông tin phân bố trên toàn sân vào một vector đặc trưng ngắn gọn, giúp mạng nắm bắt nhanh cấu trúc phòng thủ tổng quát. Với phần zombie, lưới zombie được tái sắp xếp theo từng hàng và áp dụng một phép biến đổi học được nhằm tóm tắt mức độ đe doạ theo từng lane, từ đó mô hình nhận biết lane nào đang chịu áp lực và cần ưu tiên hành động. Sau bước trích xuất, các vector đặc trưng từ nhánh plant, nhánh zombie cùng các đặc trưng vô hướng được ghép nối và chuẩn hoá để tạo thành embedding cuối cùng $x_t$. Vector $x_t$ chính là input cho các online/target Q-network đằng sau.
+
+Đầu ra của mô hình là một vector Q-value:
+\begin{equation}
+Q_{\theta}(s_t,\cdot) = \big(Q_{\theta}(s_t,a_1),\ldots,Q_{\theta}(s_t,a_{|\mathcal{A}|})\big),
+\end{equation}
+trong đó mỗi phần tử tương ứng với một hành động rời rạc cụ thể trong game, chẳng hạn: ``không làm gì'', ``spawn zombie loại $i$ tại ô $(\text{lane},\text{col})$'', ``đặt/merge plant ở vị trí xác định'', \ldots Khi tương tác với game, một phần tử trong vector này được ánh xạ trực tiếp thành lệnh điều khiển trong Scene. Khi huấn luyện, toàn bộ vector được sử dụng để chọn hành động ở trạng thái kế tiếp, xây dựng mục tiêu TD và tính hàm mất mát.
+\subsection{Xây dựng mô hình}
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1.0\textwidth]{Images/Diagram/Baseline.png}
+    \caption{Baseline AI}
+    \label{fig:baseline_ai}
+\end{figure}
+\subsubsection{Mạng Q online}
+Trong khuôn khổ Double Deep Q-Network (DDQN), \textit{mạng Q online} ($Q_{\theta}$) là mô hình được cập nhật trực tiếp thông qua tối ưu hoá theo gradient, với nhiệm vụ xấp xỉ hàm giá trị hành động. Ở mỗi thời điểm ra quyết định, mạng nhận đầu vào là trạng thái $s_t$ (hoặc biểu diễn đặc trưng $x_t$ sau khi trích xuất và ghép đặc trưng) và xuất ra một vector giá trị
+\begin{equation}
+Q_{\theta}(s_t,\cdot)\in\mathbb{R}^{|\mathcal{A}|},
+\end{equation}
+trong đó mỗi phần tử tương ứng với một hành động trong tập hành động $\mathcal{A}$. Khi tương tác môi trường (play), $Q_{\theta}$ được dùng để chọn hành động. Khi huấn luyện (training), $Q_{\theta}$ còn được dùng để (i) tính giá trị dự đoán tại thời điểm hiện tại (s) là $Q_{\theta}(s,a)$ và \\ (ii) chọn hành động tối ưu ở trạng thái kế tiếp ($s'$).
+
+\subsubsection{Mạng Q mục tiêu}
+DDQN duy trì thêm một \textit{mạng Q mục tiêu} ($Q_{\bar{\theta}}$) có kiến trúc giống hệt mạng online, nhưng tham số $\bar{\theta}$ được cập nhật chậm nhằm ổn định quá trình bootstrap. Thông thường, $\bar{\theta}$ được đồng bộ từ $\theta$ theo chu kỳ (hard update) hoặc cập nhật theo trung bình trượt (soft update). Trong DDQN, mạng mục tiêu được dùng chủ yếu để \textit{đánh giá} hành động $a^*$ tại trạng thái kế tiếp $s'$:
+\begin{equation}
+Q_{\bar{\theta}}(s',a^*),
+\end{equation}
+trong đó $a^*$ do mạng online lựa chọn. Việc tách riêng bước \textit{chọn} (online) và \textit{đánh giá} (target) giúp giảm hiện tượng overestimation bias so với DQN.
+
+\subsubsection{Action Masking}
+Trong bài toán PvZ, tập hành động hợp lệ $\mathcal{A}_{\text{legal}}(s)$ thay đổi theo trạng thái do phụ thuộc vào tài nguyên, hồi chiêu, quy tắc đặt/merge, cũng như giới hạn vùng đặt zombie có thể mở rộng theo thời gian. Vì vậy, mô hình áp dụng \textit{action masking} để loại bỏ các hành động không thể thực hiện tại một trạng thái cho trước. Về mặt triển khai, masking được thực hiện bằng cách gán các Q-value tương ứng với hành động không hợp lệ về một giá trị rất nhỏ (xấp xỉ $-\infty$) trước khi thực hiện phép chọn cực đại:
+\begin{equation}
+\widetilde{Q}_{\theta}(s,a)=
+\begin{cases}
+Q_{\theta}(s,a), & a\in\mathcal{A}_{\text{legal}}(s),\\
+-\infty, & \text{ngược lại}.
+\end{cases}
+\end{equation}
+Masking cần được sử dụng ở hai vị trí: (i) khi chọn hành động để tương tác môi trường tại $s_t$, và (ii) khi tìm mục tiêu tại trạng thái kế tiếp $s'$ để đảm bảo phép $\arg\max$ chỉ chọn trong tập hành động hợp lệ của $s'$.
+
+\subsubsection{Chính sách chọn hành động}
+Khi tương tác với môi trường, agent thường sử dụng chính sách $\epsilon$-greedy dựa trên các Q-values đã qua masking. Cụ thể, với xác suất $1-\epsilon$, agent chọn hành động hợp lệ có Q-value lớn nhất:
+\begin{equation}
+a_t=\arg\max_{a\in\mathcal{A}_{\text{legal}}(s_t)} Q_{\theta}(s_t,a),
+\end{equation}
+và với xác suất $\epsilon$, agent chọn ngẫu nhiên một hành động trong $\mathcal{A}_{\text{legal}}(s_t)$ để tăng khám phá (exploration). Trong khi đó, ở bước ``chọn hành động'' cho Q mục tiêu tại trạng thái kế tiếp $s'$, thông thường sử dụng $\arg\max$ thuần (không thêm ngẫu nhiên) để mục tiêu bootstrap nhất quán.
+
+\subsubsection{Replay Memory (Experience Replay)}
+Trong bài toán PvZ, các bước tương tác liên tiếp $(s_t \rightarrow a_t \rightarrow r_t \rightarrow s_{t+1})$ có tính \textit{phụ thuộc theo thời gian} rất mạnh (các trạng thái liền kề thường giống nhau và reward biến thiên theo tiến trình của trận đấu). Nếu cập nhật mô hình trực tiếp theo đúng thứ tự thời gian này, gradient sẽ bị nhiễu và quá trình học dễ mất ổn định. Vì vậy, DDQN sử dụng \textit{Replay Memory} (hay \textit{Experience Replay}) như một bộ đệm lưu trữ kinh nghiệm, ký hiệu $\mathcal{D}$. Cụ thể, sau mỗi lần agent thực hiện hành động trong môi trường, ta lưu lại một mẫu chuyển trạng thái (transition) dưới dạng:
+\begin{equation}
+\tau_t = (s_t, a_t, r_t, s_{t+1}, \texttt{done}_t),
+\end{equation}
+và chèn $\tau_t$ vào $\mathcal{D}$. Trong pha huấn luyện, thay vì dùng transition mới nhất, mô hình sẽ lấy ngẫu nhiên một minibatch $\{\tau_i\}_{i=1}^{B}$ từ $\mathcal{D}$ để tính Q mục tiêu trong DDQN và cập nhật tham số. Việc lấy mẫu ngẫu nhiên này mang lại hai lợi ích quan trọng. Thứ nhất, nó phá vỡ tương quan theo thời gian giữa các mẫu huấn luyện: khi các transition được trộn ngẫu nhiên, minibatch sẽ chứa các tình huống đến từ nhiều thời điểm và nhiều trạng thái khác nhau, giúp ước lượng gradient ổn định hơn. Thứ hai, nó tái sử dụng kinh nghiệm nhiều lần: một transition có thể được dùng lại trong nhiều bước cập nhật, làm tăng hiệu quả sử dụng dữ liệu (sample efficiency), đặc biệt hữu ích khi môi trường có không gian hành động lớn và việc thu thập trải nghiệm chất lượng tốn nhiều thời gian.\cite{lin1992experiencereplay,mnih2015dqn} Tóm lại, Replay Memory đóng vai trò như một ``kho dữ liệu'' trung gian giữa pha \textit{tương tác} và pha \textit{cập nhật}, giúp DDQN học ổn định hơn và tận dụng tốt hơn các trải nghiệm đã thu thập. 
+
+\subsubsection{Hàm mất mát (Loss) và cập nhật tham số}
+Trong DDQN, ta muốn học tham số $\theta$ của mạng online để mô hình có thể ước lượng đúng mức độ “có lợi” của từng hành động. Nói cách khác, $Q_{\theta}(s,a)$ phải phản ánh được tổng phần thưởng kỳ vọng trong tương lai (đã chiết khấu) nếu agent đang ở trạng thái $s$ và thực hiện hành động $a$. Vì không thể biết trước tổng phần thưởng tương lai một cách trực tiếp, DDQN sử dụng ý tưởng bootstrap theo Bellman\cite{sutton2018reinforcement}: giá trị tại thời điểm hiện tại được xấp xỉ bằng phần thưởng nhận ngay cộng với giá trị ước lượng của trạng thái kế tiếp. Độ lệch giữa dự đoán hiện tại và mục tiêu bootstrap này chính là sai số TD (Temporal-Difference), và mô hình sẽ cập nhật tham số để giảm sai số đó. Trong quá trình huấn luyện, thay vì học từ các bước liên tiếp theo thời gian, agent lấy ngẫu nhiên một minibatch các transition $(s,a,r,s',done)$ từ Replay Memory $\mathcal{D}$. Với mỗi transition, DDQN thực hiện hai thao tác tách biệt: (i) dùng mạng online để chọn hành động tốt nhất ở trạng thái kế tiếp $s'$ (bằng phép $\arg\max$ trên các hành động hợp lệ), và (ii) dùng mạng mục tiêu để đánh giá giá trị của hành động vừa chọn, từ đó tạo ra mục tiêu huấn luyện ổn định hơn cho $Q_{\theta}(s,a)$.
+\begin{itemize}
+    \item \textbf{Bước 1 -- Chọn hành động ở trạng thái kế tiếp (online selection):}
+Từ trạng thái kế tiếp $s'$, mạng online sinh ra vector $Q_{\theta}(s',\cdot)$. Do không gian hành động bị ràng buộc theo trạng thái, ta áp dụng action masking để chỉ xét các hành động hợp lệ. Hành động tối ưu $a^*$ được chọn theo greedy:
+\begin{equation}
+a^*=\arg\max_{a' \in \mathcal{A}_{\text{legal}}(s')} Q_{\theta}(s',a').
+\end{equation}
+Điểm quan trọng là bước này không dùng $\epsilon$-greedy (không thêm ngẫu nhiên), vì đây là hành động được dùng để tạo mục tiêu bootstrap nhất quán trong huấn luyện.
+    \item \textbf{Bước 2 -- Đánh giá hành động bằng mạng mục tiêu (target evaluation):}
+Sau khi có $a^*$, mạng mục tiêu $Q_{\bar{\theta}}$ được dùng để ước lượng giá trị tương lai tại $s'$ ứng với hành động đó. Mục tiêu TD cho từng mẫu được định nghĩa:
+\begin{equation}
+y = r + \gamma(1 - done)\,Q_{\bar{\theta}}(s',a^*),
+\end{equation}
+trong đó $\gamma\in(0,1)$ là hệ số chiết khấu và $done\in\{0,1\}$ đảm bảo rằng khi kết thúc episode thì không cộng thêm giá trị tương lai.
+    \item  \textbf{Bước 3 -- Dự đoán tại trạng thái hiện tại (current Q prediction):}
+Ở trạng thái hiện tại $s$, mạng online sinh ra $Q_{\theta}(s,\cdot)$, giá trị tương ứng với hành động đã thực thi $a$.
+\begin{equation}
+\hat{q} = Q_{\theta}(s,a).
+\end{equation}
+Lưu ý rằng $\hat{q}$ và $y$ đều là các đại lượng vô hướng (hoặc vector theo minibatch) đại diện cho cùng một mục tiêu: giá trị của hành động $a$ tại trạng thái $s$.
+    \item \textbf{Bước 4 -- Hàm mất mát và sai số TD.}
+Sau khi xây dựng mục tiêu TD $y$, ta đo mức sai lệch giữa dự đoán của mạng online và mục tiêu này bằng sai số TD:
+\begin{equation}
+\delta = y - Q_{\theta}(s,a).
+\end{equation}
+Ta chọn hàm mất mát bình phương (Mean Squared Error -- MSE) trên minibatch kích thước $B$ làm Loss function của mô hình:
+\begin{equation}
+\mathcal{L}(\theta)
+= \frac{1}{B}\sum_{i=1}^{B}\Big(y_i - Q_{\theta}(s_i,a_i)\Big)^2.
+\end{equation}
+
+MSE buộc $Q_{\theta}(s,a)$ tiến gần mục tiêu bootstrap $y$, qua đó thực hiện ``Bellman backup'' một cách dần dần qua nhiều bước. Khi $\mathcal{L}$ giảm, nghĩa là các ước lượng $Q_{\theta}(s,a)$ ngày càng nhất quán với phần thưởng quan sát được $r$ và phần giá trị tương lai ước lượng tại $s'$. Lưu ý rằng $y$ phụ thuộc vào $s'$ nhưng vẫn đóng vai trò \emph{nhãn} cho $Q_{\theta}(s,a)$: ta không so sánh hai trạng thái khác nhau, mà so sánh hai cách ước lượng cho cùng một đại lượng (giá trị của hành động $a$ tại trạng thái $s$). Đồng thời, nhờ target network, thành phần $Q_{\bar{\theta}}(s',a^*)$ trong $y$ được giữ tương đối ổn định, giúp hạn chế dao động và cải thiện độ hội tụ so với việc dùng cùng một mạng cho cả chọn và đánh giá.
+    \item \textbf{Bước 5 -- Lan truyền ngược và cập nhật tham số mạng online.}
+Gradient của $\mathcal{L}$ được tính theo $\theta$ và lan truyền ngược chỉ qua mạng online:
+\begin{equation}
+\theta \leftarrow \theta - \alpha \nabla_{\theta}\mathcal{L}(\theta),
+\end{equation}
+với $\alpha$ là learning rate (thường dùng Adam trong thực nghiệm). Thành phần $Q_{\bar{\theta}}(s',a^*)$ trong $y$ được xem như hằng số trong bước này, do đó không có gradient chảy qua mạng mục tiêu. Nói cách khác, target network không được tối ưu trực tiếp bằng loss mà chỉ đóng vai trò ``nhãn'' ổn định.
+    \item \textbf{Bước 6 -- Cập nhật mạng mục tiêu (target synchronization).}
+Tham số $\bar{\theta}$ của mạng mục tiêu được cập nhật độc lập với gradient, theo một trong hai cơ chế:
+\begin{itemize}
+    \item \textbf{Hard update:} sau mỗi $C$ bước cập nhật, sao chép toàn bộ tham số:
+    \begin{equation}
+    \bar{\theta} \leftarrow \theta.
+    \end{equation}
+    \item \textbf{Soft update:} cập nhật trung bình trượt:
+    \begin{equation}
+    \bar{\theta} \leftarrow \tau\theta + (1-\tau)\bar{\theta},\quad \tau\in(0,1).
+    \end{equation}
+\end{itemize}
+Cơ chế hard update đơn giản và phổ biến trong DQN/DDQN tiêu chuẩn; trong khi soft update thường mang lại sự mượt mà hơn khi môi trường nhiễu.
+\end{itemize}
+
+Tóm lại, DDQN tối ưu hoá mạng online bằng cách kéo $Q_{\theta}(s,a)$ tiến gần mục tiêu bootstrap $y$, trong đó $a^*$ được chọn bởi online network tại $s'$ (có masking) và giá trị tương lai được đánh giá bởi target network. Thiết kế này vừa đảm bảo khả năng học off-policy với replay memory, vừa giảm thiên lệch đánh giá quá mức và tăng độ ổn định so với DQN cổ điển.
+\subsection{Chỉ số đánh giá}
+Để đánh giá chất lượng người chơi máy, mô hình sử dụng các chỉ số (metrics) gắn trực tiếp với kết quả và động lực gameplay. Chỉ số cơ bản nhất là tổng phần thưởng trung bình trên mỗi episode, trong đó phần thưởng được thiết kế dựa trên tiến độ trận đấu. Bên cạnh đó, ta xem xét thêm các chỉ số như tỷ lệ thắng/thua, thời gian trung bình để kết thúc trận, và các chỉ số phụ như mức độ sử dụng hiệu quả tài nguyên (sun/brain bị lãng phí), v.v.

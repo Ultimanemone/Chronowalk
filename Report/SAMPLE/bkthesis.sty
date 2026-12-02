@@ -1,0 +1,214 @@
+% this package is designed by: thanhhungqb@gmail.com
+% more infor mation and update: https://github.com/HungTVo/thesis-template
+%
+% this package also use code from: 
+%	http://tex.stackexchange.com/questions/51483/how-to-write-abstract-and-acknowledgement-in-book-format
+% thank for Fredrik M. Kirkemo to gave a useful code
+
+\ProvidesPackage{bkthesis}
+
+\RequirePackage{graphicx}
+\RequirePackage{vietnam}
+\RequirePackage{geometry}
+\RequirePackage{layout}
+\usepackage{xcolor}
+\usepackage{titlesec}
+
+\usepackage{tikz}
+\usetikzlibrary{calc}
+\usepackage{indentfirst}
+\usepackage[table,xcdraw]{xcolor}
+\usepackage{graphicx}
+
+\usepackage{courier} %% Sets font for listing as Courier.
+\usepackage{listings, xcolor}
+\lstset{
+tabsize = 4, %% set tab space width
+showstringspaces = false, %% prevent space marking in strings, string is defined as the text that is generally printed directly to the console
+numbers = left, %% display line numbers on the left
+commentstyle = \color{green}, %% set comment color
+keywordstyle = \color{blue}, %% set keyword color
+stringstyle = \color{red}, %% set string color
+rulecolor = \color{black}, %% set frame color to avoid being affected by text color
+basicstyle = \small \ttfamily , %% set listing font and size
+breaklines = true, %% enable line breaking
+numberstyle = \tiny,
+}
+
+% \usepackage{geometry}
+\def\thesislayout{	% A4: 210 × 297
+	\geometry{
+		a4paper,
+		total={160mm,247mm},  % fix over page
+		left=30mm,
+		top=20mm,
+	}
+}
+
+\newcommand{\@sdeptname}{KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH}
+\newcommand{\csdeptname}[1]{\renewcommand{\@sdeptname}{#1}}
+
+\newcommand{\@tname}{TÊN ĐỀ TÀI LUẬN VĂN TỐT NGHIỆP}
+\newcommand{\ctname}[1]{\renewcommand{\@tname}{#1}}
+
+\newcommand{\@stuname}{SVTH 1: Nguyễn Văn An (5...)\\SVTH 2: Phạm Bình Minh (...)}
+\newcommand{\cstuname}[1]{\renewcommand{\@stuname}{#1}}
+
+\newcommand{\@sCouncil}{Khoa học máy tính 1}
+\newcommand{\csCouncil}[1]{\renewcommand{\@sCouncil}{#1}}
+
+\newcommand{\@sReviewer}{TS. A}
+\newcommand{\csReviewer}[1]{\renewcommand{\@sReviewer}{#1}}
+	
+\newcommand{\@sSupervise}{TS. Nguyễn Văn A}
+\newcommand{\csSupervise}[1]{\renewcommand{\@sSupervise}{#1}}
+
+\newcommand{\@ttime}{\today}
+\newcommand{\cttime}[1]{\renewcommand{\@ttime}{#1}}
+
+\newcommand{\@rname}{LUẬN VĂN TỐT NGHIỆP ĐẠI HỌC} % report name, luận văn, thực tập...
+\newcommand{\crname}[1]{\renewcommand{\@rname}{#1}}
+
+
+\def\coverpage{
+
+\pagestyle{empty}
+
+\begin{minipage}[b][25.5cm][t]{15cm}
+\begin{tikzpicture}[remember picture, overlay]
+\draw [line width=1pt]
+    ($ (current page.north west) + (3.0cm,-2.5cm) $)  % Giảm khoảng cách trên
+    rectangle
+    ($ (current page.south east) + (-2.0cm,2.0cm) $); % Giảm khoảng cách dưới
+\draw [line width=3pt]
+    ($ (current page.north west) + (3.2cm,-2.7cm) $)
+    rectangle
+    ($ (current page.south east) + (-2.2cm,2.2cm) $); 
+\end{tikzpicture}
+
+\begin{center}
+\vspace{0.75cm}
+\begin{large}
+\textbf{ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH}\\
+% \vspace{0.05cm}
+\textbf{TRƯỜNG ĐẠI HỌC BÁCH KHOA}\\
+\vspace{0.15cm}
+\textbf{\@sdeptname}
+\end{large} \\
+% \vspace{1cm} % Điều chỉnh khoảng cách dưới phần tên trường
+\textbf{------------  *  ------------}\\[0.5cm]
+\includegraphics[width=4cm]{Images/hcmut.png}\\[0.75cm] % Điều chỉnh khoảng cách dưới logo
+    {\fontsize{16}{1}\selectfont \textbf{\@rname} }\\[0.5cm] % Giảm khoảng cách dưới tên loại tài liệu
+    {\fontsize{17}{1}\selectfont \textbf{\parbox[c][3cm]{14cm}{\centering \@tname}} }\\[1cm] % Đưa tên đề tài gần trung tâm hơn
+\end{center}
+\vspace{1cm}
+{\fontsize{14}{1}\selectfont
+\hspace{3cm} % Đẩy bảng sang phải 1cm
+\begin{tabular}{@{}r@{\hspace{0.5cm}}l@{}}
+    \textbf{NGÀNH:} & Khoa học máy tính \\[3pt]
+    \textbf{HỘI ĐỒNG:} & Đồ án tốt nghiệp 6A \\[6pt]
+    \textbf{TKHĐ:} & ThS. Trần Ngọc Bảo Duy \\ [6pt]
+    \textbf{GVHD:} & ThS. Trần Huy\\
+\end{tabular}
+
+\begin{center}
+\textbf{--- o0o ---}\\
+\end{center}
+
+\hspace{4cm}
+\begin{tabular}{@{}r@{\hspace{0.5cm}}l@{}}
+    \textbf{SVTH1:} & Đồng Mạnh Cường - 2210420 \\[6pt]
+    \textbf{SVTH2:} & Dương Quang Minh - 2212021 \\[6pt]
+    \textbf{SVTH3:} & Nguyễn Trường Thịnh - 2213298 
+\end{tabular}
+
+}
+
+\vspace{1.25cm} % Điều chỉnh khoảng cách trước thời gian
+\begin{center}
+ {\fontsize{14}{1}\selectfont TP. HỒ CHÍ MINH, \@ttime }\\
+\end{center}
+
+\end{minipage}
+}
+
+% }
+
+\def\makeprintversion{}
+
+%% Remember to load babel before loading this package or define the command \abstractname!
+\makeatletter
+\newenvironment{abstract}{
+  \titlepage \null
+  \@beginparpenalty\@lowpenalty
+  \begin{center}
+	\bfseries Tóm tắt nội dung
+	\@endparpenalty\@M~
+  \end{center}}
+ {\par\vfil\null\endtitlepage}
+\makeatother
+
+\makeatletter
+\newenvironment{acknowledgments}{
+	\titlepage \null
+	\small
+	\begin{center}
+	  {\bfseries Lời ngỏ\vspace{-.5em}\vspace{\z@}}~
+	\end{center}
+	\quotation
+  }{}
+\makeatother
+
+% Declaration
+\makeatletter
+\newenvironment{declaration}{
+	\titlepage \null
+	\small
+	\begin{center}
+	  {\bfseries Lời cam đoan\vspace{-.5em}\vspace{\z@}}
+	\end{center}
+	\quotation
+  }{}
+\makeatother	  
+
+% \renewcommand\lstlistingname{Algorithm}
+% \renewcommand\lstlistlistingname{Algorithms}
+
+\setcounter{secnumdepth}{4}
+\setcounter{tocdepth}{4}
+
+%\renewcommand{\section}{\@startsection
+%{section}%                   % the name
+%{1}%                         % the level
+%{0mm}%                       % the indent
+%{-\baselineskip}%            % the before skip
+%{0.3\baselineskip}%          % the after skip
+%{\fontsize{16pt}{16pt}\large\bfseries}} % the style
+%
+% Redefining the chapter heading styles
+%\titleformat{\chapter}[display]
+%  {\Huge}{\chaptertitlename \thechapter}{16pt}{\Huge}
+%\titleformat{\section}
+%  {\normalfont\sffamily\Large\bfseries\color{black}}
+%  {\thesection}{16pt}{}
+%  
+%\def\@makechapterhead#1{%
+%  \vspace*{0\p@}%
+%  {\parindent \z@ 
+%        \raggedright
+%        \reset@font\fontsize{18pt}{18pt}\bfseries
+%        {Chapter \thechapter{} \\~\\ #1 \\~\\}   % #1 is the chapter title
+%        \par\nobreak
+%    \vskip 0\p@
+%  }}
+%\def\@makeschapterhead#1{%
+%  \vspace*{0\p@}%
+%  {\parindent \z@ 
+%        \raggedright
+%        \reset@font\fontsize{18pt}{18pt}\bfseries
+%        {#1}%\qquad\hphantom{\thechapter{}}\  \quad #1}
+%        \par\nobreak
+%    \vskip 0\p@
+%  }}
+  
+

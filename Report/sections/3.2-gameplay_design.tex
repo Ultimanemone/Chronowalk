@@ -1,0 +1,212 @@
+
+\subsection{Gameplay Design}
+
+\subsubsection{Player Movement and Facing Direction}
+The room uses four cardinal directions. The player action data stores a direction as a two-dimensional integer vector, and the movement controller validates that the vector corresponds to one of the four supported directions. The grid manager converts the player's world position to a logical cell, calculates the neighboring target cell, and checks whether the move is legal before the stage manager accepts it.
+
+A successful move updates the player's facing direction and advances the actor to the center of the target cell. Interactions do not carry a direction: the player interacts with a linked lever in the current cell. A blocked move is rejected and is not converted into a wait action, so it neither advances the shared action timeline nor spends stamina.
+
+\subsubsection{Player Actions and Loop Recording}
+
+Each level supplies a positive stamina value. Player input is divided into replayable character actions and loop-management actions. Accepted character actions enter the action history and advance the shared action timeline. Movement and valid lever interactions cost one stamina point; waiting and loop controls cost none. Loop controls are not replayed by ghosts, and their effects on the current attempt and completed histories differ:
+\begin{itemize}
+    \item \textbf{Character actions} -- Move and Interact each consume one stamina point when accepted; Wait consumes none. All three are recorded and replayed in their original action order. Interact is valid only on a linked lever.
+    \item \textbf{Loop actions} -- End Loop commits the current action history; Restart Loop discards the in-progress history while preserving completed loops; Delete Latest Loop discards the in-progress history and removes the newest completed loop. Restart Level is a separate whole-stage control that clears all histories. These controls neither consume stamina nor become ghost actions.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+    \begin{tabular}{|p{1.7cm}|c|p{1.5cm}|c|p{6.5cm}|}
+    \hline
+    \textbf{Action type} & \textbf{Replayable} & \textbf{Action} & \textbf{Stamina cost} & \textbf{Description} \\
+    \hline
+    \multirow{3}{1.7cm}{Character actions} & \multirow{3}{*}{Yes} & Move & 1 & Attempts one cardinal step. A validated chain of pushable objects may move with the player if every destination is legal. \\
+    \cline{3-5}
+    & & Wait & 0 & Advances the player and ghost action sequence without changing the actor's cell or stamina. \\
+    \cline{3-5}
+    & & Interact & 1 & Valid only when the player occupies a cell with a linked lever; the lever toggles its linked door. Invalid interactions are rejected without cost. \\
+    \hline
+    \multirow{3}{1.7cm}{Loop controls} & \multirow{3}{*}{No} & End Loop & 0 & Ends the current attempt and commits its accepted actions as a history for replay during later attempts. \\
+    \cline{3-5}
+    & & Restart Loop & 0 & Discards the in-progress action history and restores the room while preserving all previously completed histories. \\
+    \cline{3-5}
+    & & Delete Latest Loop & 0 & Available while awaiting an action when a completed history exists. Discards the current attempt, removes the newest completed history and its ghost, and restores the room. \\
+    \hline
+    \end{tabular}
+\caption{Player action types and their stamina costs}
+\label{tab:player-actions}
+\end{table}
+
+Restart Level is not listed as an attempt-level action because it clears the current attempt and all completed histories for the stage. It also does not consume stamina.
+
+The action resolver applies movement, interaction, and waiting through a shared path for players and ghosts. An interaction is accepted only when the actor's current cell contains a registered linked lever. The lever calls its linked door's toggle method; interaction does not search arbitrary tile or object components. As a result, invalid interaction input is rejected before it is recorded or allowed to advance a turn.
+
+When the stage manager accepts a replayable action, it appends the action to the current loop list before starting turn resolution. Accepted waits are preserved alongside moves and valid interactions, giving the log enough information to reproduce the action timing of an attempt. Direction is stored for movement; interactions are directionless and are replayed at the lever's recorded turn index.
+
+Rejected actions are not added to the list. End Loop, Restart Loop, Delete Latest Loop, and Restart Level are control operations rather than ghost commands. End Loop, stamina depletion, or player death commits the current list into a \texttt{LoopActionLog}; Restart Loop clears the in-progress list without creating a history; Delete Latest Loop clears that list and removes the newest completed history; Restart Level clears all histories. Each log exposes its copied actions through a read-only list. Histories exist in memory for the loaded stage and the current source does not serialize them as save data.
+
+\subsubsection{Ghost-Based Cooperation Through Action Replay}
+
+ChronoWalk turns a completed attempt into a reusable actor rather than storing only a score or a final position. When an attempt ends through a commit path, \texttt{StageManager} copies its accepted player commands into a \texttt{LoopActionLog}. After restoring the room, the manager creates one ghost for each completed log, preserving the history order. Each ghost starts at the configured player-start cell and facing direction. The configured ghost prefab is used when available; otherwise, the manager creates a simple sphere as a fallback visual.
+
+The replay is command-based. Each log stores the ordered action type and direction, not a series of world positions or animation frames. During a new attempt, the player and ghosts share a turn index, but their actions are applied in a fixed sequence:
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|p{0.20\textwidth}|p{0.70\textwidth}|}
+\hline
+\textbf{Turn phase} & \textbf{Gameplay rule} \\
+\hline
+Player action & The accepted player command is applied first. A successful move is animated to the target cell; a wait or interaction is resolved as a turn action. \\
+\hline
+Ghost replay & Each ghost, in creation order, checks the same turn index and applies the command stored at that position in its own log. \\
+\hline
+Turn systems and hazards & Registered turn systems are called after all actors. The stage then checks traps and laser beams for the player and living ghosts. \\
+\hline
+Turn completion & The turn counter advances. The stage then checks level completion and loop-ending conditions before accepting another player action. \\
+\hline
+\end{tabular}
+\caption{Order of player and ghost actions during a turn}
+\label{tab:ghost-turn-order}
+\end{table}
+
+Different histories can have different lengths. If a ghost has no command at the current index, it stays in its current cell while advancing its replay index. If a command cannot be applied under the room state at replay time, that command is consumed rather than retried. Ghosts do not block the player or one another, so replay synchronizes the timing of actions without introducing actor-to-actor collision rules. A ghost killed by a hazard is deactivated, but its completed log remains in memory and is used to recreate the ghost after a later reset.
+
+For example, if a completed log contains three actions, its ghost can replay those commands on the first three turns of a later attempt. On a fourth turn, the ghost remains in place while the player can continue to act. This illustrates the central cooperative rule: the current player can plan around prior actions and their timing, while each ghost remains deterministic only to the extent that its recorded command is still legal in the present room state.
+
+\subsubsection{Attempt Termination Conditions}
+
+An attempt becomes a completed loop when the player chooses to end it, the stamina supply reaches zero, or the player dies during hazard resolution. These triggers share the same commit path: the current accepted action list is copied into a new \texttt{LoopActionLog}, and the room is then reset before the next attempt begins. Ghost death is not a loop-ending condition; only the player's death requests finalization. A loop-ending action that spends the last stamina point completes its player and ghost resolution before the current history is committed.
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|p{0.24\textwidth}|p{0.66\textwidth}|}
+\hline
+\textbf{Trigger} & \textbf{When the current history is committed} \\
+\hline
+End Loop while awaiting input & Finalization begins immediately, without spending another replayable turn. \\
+\hline
+End Loop during turn resolution & The request is marked as pending. The player's action, ghost actions, turn-system updates, and hazard checks finish before the history is committed. \\
+\hline
+Stamina depleted & The move or valid interaction that spends the last point completes with ghost replay, turn-system updates, and hazard checks before the current history is committed. \\
+\hline
+Player death & Death detected during hazard resolution requests finalization after the current turn's actors and hazards have been processed. \\
+\hline
+\end{tabular}
+\caption{Conditions that commit a completed loop}
+\label{tab:loop-termination}
+\end{table}
+
+This end-of-action boundary keeps the recorded history aligned with the actions that actually resolved. Accepted waits and valid lever interactions are part of the committed history just like moves; rejected input is not recorded. Waiting advances the shared replay index but does not reduce stamina. Ending a loop is therefore distinct from restarting it: the former adds a replayable history, whereas a restart discards the actions in progress.
+
+\subsubsection{Loop Reset, Loop Removal, and Level Restart}
+
+Loop controls determine which histories survive the restoration of the room. When a committed loop is finalized, the manager stores its command list before resetting. For a restart or deletion, by contrast, the in-progress list is discarded. The resulting history set determines which ghosts are present in the next attempt:
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|p{0.22\textwidth}|p{0.68\textwidth}|}
+\hline
+\textbf{Control} & \textbf{Effect on attempt and completed histories} \\
+\hline
+End Loop, stamina depletion, or player death & Commits the current commands as one additional history, restores the room, refills stamina, and recreates ghosts from all completed histories. \\
+\hline
+Restart Loop & Discards the current commands, restores the room, refills stamina, and keeps every previously completed history. \\
+\hline
+Delete Latest Loop & Discards the current commands and removes the newest completed history before restoring the room. Stamina is refilled; this operation is available only while awaiting an action and when at least one completed history exists. \\
+\hline
+Restart Level & Cancels an active action resolution when required, clears both the current commands and all completed histories, refills stamina, and restores the initial room state. \\
+\hline
+\end{tabular}
+\caption{Effects of loop and level control operations}
+\label{tab:loop-control-effects}
+\end{table}
+
+The reset procedure first changes the stage state to \texttt{Resetting}, interrupts player animation, and removes the active ghost objects. It restores the captured room snapshot, clears the current command list and action index, refills stamina to the level's configured maximum, and clears pending loop-end flags. If the player's transform differs from its start position, the return may be animated; this affects presentation, not the restored logical position. Ghosts are then recreated from the remaining completed histories, the stage returns to \texttt{AwaitingAction}, and the stamina and loop-count events are raised for interface components.
+
+The initial snapshot is captured after level objects and the player have been initialized. It records each transform in the player and room hierarchies, including local position, rotation, scale, and active state. Components implementing \texttt{IStateful} also capture their own values; for example, the door stores whether it is open, a trap stores whether it is filled, and a box stores its turret-hit counter. The snapshot restores room state, while ghost objects are rebuilt from the action logs. Loop histories remain in memory for the loaded stage and are not serialized as save data by these controls.
+
+\subsubsection{Exit-Based Level Completion}
+
+The ordinary level objective is to reach a tile whose type is \texttt{Exit}. At the end of a resolved turn, after actor actions, registered turn-system callbacks, and hazard checks, the stage manager reads the player's grid cell. Completion occurs only if the player is still alive and that cell contains an exit tile. A ghost standing on an exit does not complete the level, and the current exit rule does not require a key, switch, or other prerequisite.
+
+The order of these checks has a direct gameplay consequence: if the player enters an exit cell but is killed by a trap or laser during the same action's hazard phase, the exit does not complete the level. Conversely, a living player on the exit causes the stage to enter \texttt{Completed} before stamina depletion is processed. The stage manager also exposes a public \texttt{CompleteLevel} method for a stage component to signal completion while the stage is awaiting input or resolving a turn; this is a separate programmatic path from the ordinary exit-tile check.
+
+\subsubsection{Grid Cells, Coordinates, and Room Bounds}
+
+Room movement is evaluated on integer grid cells. \texttt{LevelData} supplies the nominal width and height, a world-space origin, the player's start cell and facing direction, a stamina supply, and the tile, object, lever, and tutorial placements. The grid bounds begin with the configured rectangle and expand to include the player start and every placement. Consequently, a level can include negative or outlying coordinates; the boundary is derived from the authored content rather than from visible wall tiles alone.
+
+\texttt{GridManager} maintains separate lookups for tile definitions, tile runtime objects, and room objects. \texttt{CellToWorld} places a cell at its center relative to the configured origin, while \texttt{WorldToCell} subtracts the origin and floors the local horizontal and vertical coordinates. The shared mapping is used for actor movement, object pushing, hazard checks, exit checks, and laser tracing.
+
+The bounds and occupancy rules provide two distinct constraints. A cell outside the calculated bounds is not walkable and cannot receive a pushed object. An in-bounds cell without a tile definition is treated as traversable unless a room object or runtime rule blocks it. A wall is therefore an explicit interior obstacle, while the calculated grid boundary remains a separate limit on movement.
+
+\subsubsection{Tile and Object Placement Rules}
+
+Level tiles and room objects occupy separate placement layers. The validator permits one tile and one room object to share a cell, allowing a tile to define the cell's floor, movement, or hazard behavior while an object occupies the same location. It rejects duplicate tile placements in the tile layer and duplicate object placements in the object layer. Each placement must have a supported tile or object definition.
+
+The stage also validates that the level asset and its tile, lever, and tutorial lists exist, that dimensions and stamina are positive, that each lever links to a door tile, and that the player start does not overlap a tile other than a corridor. Tutorial placements require a definition with a prefab or sprite. These checks protect the runtime grid from malformed placement data, but they are not a puzzle solver: validation does not establish that an exit exists, that the level is solvable, or that the objective is reachable. Such properties remain part of level authoring and review.
+
+\subsubsection{Walls and Movement Blocking}
+
+Walls and doors demonstrate how tile definitions and runtime components jointly determine movement. A wall definition disallows actors and objects and blocks laser beams. For other tiles, the grid consults runtime components implementing movement or object-entry rules; when no movement component supplies a rule, the tile definition's \texttt{AllowsActors} property is used. Room-object occupancy is checked separately, and a room object blocks actor movement unless it can be pushed successfully.
+
+A door tile is initialized with a \texttt{DoorRuntime} when its prefab does not already contain one. A closed door blocks actor movement and object entry; its open state permits both. The door runtime exposes a toggle operation for its linked lever. Door state is captured in the room snapshot, so a reset restores the door to its initial state.
+
+\subsubsection{Lever-Based Door Control}
+
+A lever is a distinct level element rather than a tile or a room object. It has its own placement record and may share a cell with a tile and a room object. Each lever placement stores the grid coordinate of its linked door. At initialization, the stage manager resolves this coordinate to a door tile with a \texttt{DoorRuntime}; a missing door runtime is reported as an error.
+
+An Interact command is valid only when the player occupies a cell containing a linked lever. A valid interaction consumes one stamina point, is recorded in the current loop, and toggles the linked door between open and closed. An interaction away from a linked lever is rejected before recording and consumes neither stamina nor a replay index. Since the interaction is stored as a command, a ghost can replay it at the same point in its action history and toggle the door under the current room state. The door's state is restored from the room snapshot at the next loop reset.
+
+\subsubsection{Pushable Objects and Object Entry Rules}
+
+Room objects receive a generic \texttt{StageObjectRuntime}, which blocks actor movement and implements the push contract. Whether an object may be pushed is determined by its placement data. Before a push is accepted, the resolver validates the complete chain and every destination cell. Each destination must be inside the grid bounds, allow objects according to its tile definition and runtime entry rules, contain no object outside the moving chain, and not be occupied by the living player or a living ghost. If any part of the chain is blocked or unpushable, the entire move is rejected before any object moves.
+
+When valid, the chain moves from its far end toward the player so objects do not overlap during resolution. Each object and the player then animate toward their respective destination using the configured movement duration, and the turn waits for those animations to finish. A box that settles on a trap changes state: it remains in the room, cannot be pushed again, and allows actors to pass through its cell. If that trap is a fillable hole, the trap is also marked filled. Non-box objects pushed onto a trap are still removed from the active room. The snapshot restores object position, active state, trap state, and the box's resting-on-trap state when the loop resets.
+
+\subsubsection{Traps and Fillable Holes}
+
+Trap definitions distinguish between \texttt{Deadly} and \texttt{FillableHole} behavior. In both cases an unfilled trap is hazardous to a living player or ghost. Hazard resolution occurs after the player and ghosts have acted and after registered turn-system callbacks. A player killed in this phase requests the current loop to end; a ghost killed by the same checks is deactivated without ending the player's attempt.
+
+A box pushed onto an unfilled trap remains active in that cell and becomes pass-through and non-pushable. The box shields actors at its cell from the trap hazard. If the trap is configured as a fillable hole, it is also marked filled, so the cell is no longer hazardous independently of the box. On other trap types, the trap itself remains unfilled, but the resting box's state prevents the cell from applying its hazard to actors. A non-box object pushed onto an unfilled trap is removed from the active room. These trap interactions can trigger an optional animation clip assigned to the box's \texttt{BoxRuntime}; without an assigned clip, the logical state change still occurs without that animation. The reset snapshot restores the trap and box states.
+
+\subsubsection{Movement Timing and Animation}
+
+Logical movement and its visual presentation use a shared duration configured by the \texttt{GameSettings} ScriptableObject. The current asset sets the movement delay to 0.2 seconds, and the value can be changed in the Unity Editor. Player and ghost movement use this fixed duration rather than waiting for an animation event. When a walk animation state and clip are available, the actor animation component adjusts the clip playback speed to fit the movement interval; if the expected state or a usable clip is missing, it reports the issue and still places the actor at the logical destination.
+
+Pushable objects use the same configured duration. When a move pushes a chain, its objects animate toward their target cells while the player moves, and turn resolution waits for all pushed-object movements to finish before ghosts and turn systems proceed. A box's optional trap-interaction clip is a separate effect: it plays only when assigned and does not change the movement duration or the box's logical trap state.
+
+\subsubsection{Laser Direction, Beam Blocking, and Hazards}
+
+Each laser object's placement direction initializes its beam direction. The grid traces the beam starting in the cell immediately in front of the laser and continues along that direction until it reaches a blocker or leaves the room bounds. A blocking cell is not included in the hazardous beam path. Walls block beams through their tile definition; tile runtime components can implement \texttt{ILaserBLocker}, and room objects can block beams through their \texttt{BlocksLaser} definition.
+
+After each resolved turn, the stage manager checks whether the player or a living ghost occupies a cell reached by an active laser. A hit kills the player or deactivates the ghost, following the same distinction used for trap hazards. \texttt{LaserRuntime} draws the calculated path with a \texttt{LineRenderer}; the prefab must provide that component for visible output, and the runtime reports an error if it is missing. Beam direction, logical range, and visual presentation therefore depend on placement data, grid bounds, blocker rules, and prefab configuration.
+
+\subsubsection{Defined Elements Without Active Turn Mechanics}
+
+Several tile and object types exist as data definitions but do not, by themselves, implement a complete gameplay mechanic in the current stage scripts. This distinction is important when describing the implemented game: an asset type or enum value does not guarantee that the turn resolver applies a corresponding effect.
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|p{0.26\textwidth}|p{0.64\textwidth}|}
+\hline
+\textbf{Defined element} & \textbf{Behavior present in the current stage scripts} \\
+\hline
+Conveyor tile & The tile definition identifies the type, but no active turn-system behavior moves actors along it. \\
+\hline
+Interactable tile & The tile definition identifies the type, but does not supply a custom interaction behavior on its own. \\
+\hline
+Prism object & The object receives generic room-object blocking and push behavior when allowed by placement data; no beam-splitting behavior is implemented by its definition. \\
+\hline
+Turret object & The object receives generic room-object behavior; no turret attack is invoked during turn resolution. \\
+\hline
+\end{tabular}
+\caption{Difference between available element definitions and active mechanics}
+\label{tab:defined-versus-active-mechanics}
+\end{table}
+
+The box runtime includes a two-hit counter and a \texttt{HitByTurret} method, but the current scripts contain no turret runtime that calls it. Likewise, the \texttt{IStageTurnSystem} interface provides a callback point after actor actions, but no concrete room-element implementation was found in the current scripts. Additional behavior could be supplied by custom prefab components, but it should not be attributed to these definitions or to the current turn-resolution implementation alone.

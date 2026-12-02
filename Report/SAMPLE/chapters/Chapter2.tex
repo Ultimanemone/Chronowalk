@@ -1,0 +1,398 @@
+\chapter{KIẾN THỨC NỀN TẢNG}
+\section{Giới thiệu về game Plants vs. Zombies}
+Plants vs. Zombies, ra mắt lần đầu vào năm 2009, là một tựa game điển hình thuộc thể loại chiến thuật thủ thành (tower defense) do PopCap Games phát triển và phát hành. Bối cảnh giả tưởng của trò chơi đặt người tham gia vào vai trò chủ sở hữu một ngôi nhà đang đối mặt với thảm họa xác sống\cite{wiki:pvz}.
+
+Không gian chiến thuật của trò chơi được thiết kế dưới dạng một hệ thống lưới tọa độ (grid) chia thành các ô vuông riêng biệt, tượng trưng cho khu vực sân vườn, với căn cứ của người chơi nằm ở phía bên trái màn hình. Kẻ địch là các đợt zombie sẽ di chuyển theo các làn đường song song hướng về phía căn nhà. Nhiệm vụ của người chơi là thiết lập hệ thống phòng thủ bằng cách bố trí các đơn vị thực vật vào từng ô trên lưới. Mỗi loài thực vật sở hữu cơ chế phòng thủ đặc thù, bao gồm khả năng phóng đạn dược, kích nổ gây sát thương diện rộng, thiết lập chướng ngại vật vật lý, hoặc cung cấp các hiệu ứng hỗ trợ chiến thuật khác\cite{pvz_wiki_adventure}.
+
+Để triển khai các đơn vị thực vật, người chơi cần quản lý một loại tài nguyên được gọi là ``mặt trời'' (sun). Điều kiện thất bại được xác lập khi bất kỳ cá thể zombie nào vượt qua hệ thống phòng thủ và xâm nhập thành công vào phạm vi an toàn của ngôi nhà tại bất kỳ làn đường nào\cite{pvz_wiki_gamemodes}.
+
+Trò chơi xây dựng một hệ sinh thái phức tạp giữa phe thực vật và phe zombie. Bên cạnh các đơn vị tấn công và phòng thủ, người chơi còn có quyền truy cập vào các đơn vị thực vật hỗ trợ với những kỹ năng sáng tạo. Đối trọng lại, các chủng loại zombie cũng được thiết kế với những hành vi di chuyển và đặc tính riêng biệt, đòi hỏi người chơi phải nắm bắt nguyên lý tương khắc để đối phó hiệu quả.
+
+Điển hình cho cơ chế này là Balloon Zombie (Zombie bóng bay), đơn vị này có khả năng di chuyển trên không để vượt qua các thực vật dưới mặt đất, nhưng lại bị khắc chế hoàn toàn bởi Cactus (Xương rồng) - đơn vị có khả năng làm vỡ bóng bay. Các ví dụ khác bao gồm Disco Zombie, có khả năng triệu hồi các xác sống vũ công để tạo áp lực số lượng; hoặc Dolphin Rider Zombie, đơn vị sử dụng cá heo để thực hiện động tác nhảy vượt qua hàng phòng thủ đầu tiên trên môi trường nước.
+
+Về mặt chiến thuật, người chơi bị giới hạn số lượng chủng loại thực vật được phép sử dụng trong mỗi màn chơi thông qua cơ chế chọn lọc gói hạt giống (seed packets) trước khi bắt đầu. Nguồn tài nguyên mặt trời có thể được thu thập thông qua hai phương thức: thu thập thụ động từ các biểu tượng xuất hiện ngẫu nhiên trên sân, hoặc sản xuất chủ động thông qua việc trồng các đơn vị kinh tế như Sunflower (Hoa hướng dương) và Sun-shroom (Nấm mặt trời)\cite{pvz_fandom_wiki}.
+
+Mỗi đơn vị thực vật chịu sự chi phối của thời gian hồi chiêu (cooldown), quy định tốc độ tái kích hoạt giữa các lần gieo trồng. Ngoài ra, người chơi được cung cấp một chiếc xẻng để loại bỏ các thực vật đã được bố trí nhằm tái quy hoạch chiến thuật. Tại điểm cuối cùng bên trái của mỗi làn đường, hệ thống trang bị một lớp phòng thủ tối hậu dưới dạng các thiết bị sử dụng một lần (máy cắt cỏ, máy dọn bể bơi hoặc máy dọn mái nhà). Khi một zombie tiếp cận giới hạn này, thiết bị sẽ tự động kích hoạt và tiêu diệt toàn bộ kẻ địch trên làn đường tương ứng. Tuy nhiên, nếu zombie vượt qua làn đường đã mất đi lớp phòng thủ cuối cùng này, người chơi buộc phải khởi động lại màn chơi.
+
+
+
+\section{Công nghệ sử dụng}
+\subsection{Unity Engine}
+\subsubsection{Object Lifecycle Management}
+Trong kiến trúc phần mềm của Unity Engine, các hành vi của đối tượng được điều phối thông qua hệ thống các hàm sự kiện (event functions). Các hàm này không được gọi một cách ngẫu nhiên mà tuân thủ một trình tự thực thi tất định, kéo dài từ thời điểm đối tượng được khởi tạo trong phân cảnh (scene) cho đến khi nó bị hủy bỏ. Việc hiểu rõ trình tự này là nền tảng cốt lõi để quản lý logic trò chơi và tối ưu hóa hiệu năng hệ thống\cite{unity_lifecycle_uhiyama}.
+
+Giai đoạn đầu tiên trong vòng đời của một đối tượng là quá trình khởi tạo, nơi các tham chiếu và trạng thái ban đầu được thiết lập. Ngay sau khi một đối tượng (script instance) được nạp vào bộ nhớ, hàm Awake() sẽ được kích hoạt đầu tiên. Đặc điểm quan trọng của Awake() là nó luôn được thực thi trước bất kỳ hàm nào khác và hoạt động độc lập với trạng thái kích hoạt của script. Do đó, đây là thời điểm lý tưởng để script tự thiết lập các tham chiếu nội bộ (như gọi GetComponent) mà không phụ thuộc vào các đối tượng bên ngoài.
+
+Tiếp theo, hàm OnEnable() sẽ được gọi ngay tại thời điểm đối tượng trở nên ``active'' (kích hoạt). Hàm này thường được sử dụng để đăng ký các sự kiện (events) hoặc khởi động lại trạng thái khi đối tượng được tái sử dụng. Cuối cùng trong chuỗi khởi tạo là hàm Start(). Hàm này chỉ được gọi một lần duy nhất trước khi khung hình (frame) cập nhật đầu tiên diễn ra và luôn chạy sau Awake(). Ý nghĩa chiến lược của việc phân tách Awake() và Start() nằm ở cơ chế quản lý sự phụ thuộc: Unity đảm bảo rằng Awake() của tất cả các đối tượng trong scene đều đã hoàn tất trước khi bất kỳ hàm Start() nào được gọi. Vì vậy, Start() là nơi an toàn để truy xuất và tương tác với các tham chiếu từ những đối tượng khác, đảm bảo rằng các đối tượng đích đó đã hoàn thành việc tự khởi tạo.
+
+Sau khi hoàn tất khởi tạo, vòng đời chuyển sang giai đoạn lặp (loop), nơi các tính toán vật lý và logic game diễn ra liên tục. Tại đây, sự phân biệt giữa FixedUpdate(), Update(), và LateUpdate() đóng vai trò quyết định đến độ mượt mà của ứng dụng.
+
+Hàm FixedUpdate() hoạt động dựa trên các khoảng thời gian cố định (mặc định là 0.02 giây) và độc lập hoàn toàn với tốc độ khung hình (frame rate). Do tính chất đồng bộ với bộ máy vật lý (Physics Engine) của Unity, mọi thao tác liên quan đến lực, va chạm hoặc tương tác với thành phần Rigidbody bắt buộc phải được thực hiện tại đây để đảm bảo tính chính xác và ổn định của mô phỏng vật lý.
+
+Ngược lại, hàm Update() được gọi một lần trên mỗi khung hình hiển thị. Do khoảng thời gian giữa các khung hình có thể biến thiên tùy thuộc vào tải hệ thống, Update() phù hợp cho việc xử lý các logic game tổng quát, tiếp nhận đầu vào (input) từ người chơi, hoặc các chuyển động không dựa trên vật lý. Để đảm bảo tốc độ di chuyển đồng nhất trên các thiết bị có cấu hình khác nhau, các tính toán trong Update() thường phải nhân với tham số Time.deltaTime.
+
+Một thành phần quan trọng khác trong chuỗi lặp này là LateUpdate(). Hàm này luôn được thực thi sau khi tất cả các hàm Update() của mọi đối tượng trong scene đã hoàn tất. Đặc tính này biến LateUpdate() trở thành công cụ tối ưu cho các tác vụ hậu xử lý, điển hình là logic của camera theo dõi nhân vật. Việc cập nhật vị trí camera tại đây đảm bảo rằng nhân vật đã hoàn tất việc di chuyển trong Update(), từ đó ngăn chặn hiện tượng giật hình (jitter) hoặc trễ hình không mong muốn.
+
+Khi một đối tượng không còn cần thiết hoặc bị loại bỏ khỏi scene, quy trình ``dọn dẹp'' (teardown) sẽ được kích hoạt. Hàm OnDisable() sẽ chạy ngay khi đối tượng chuyển sang trạng thái không hoạt động (inactive), thường dùng để hủy đăng ký sự kiện nhằm tránh rò rỉ bộ nhớ. Cuối cùng, hàm OnDestroy() được gọi ngay trước khi đối tượng bị hủy hoàn toàn khỏi bộ nhớ, đánh dấu sự kết thúc của vòng đời script.
+
+Trong phát triển chuyên nghiệp, việc quản lý các hàm cập nhật là yếu tố then chốt để duy trì hiệu năng (performance). Do Update() và FixedUpdate() được gọi với tần suất rất cao, việc đặt các tác vụ nặng tại đây sẽ gây ảnh hưởng nghiêm trọng đến tốc độ khung hình (FPS).
+
+Các nhà phát triển cần tuân thủ nguyên tắc tối ưu hóa nghiêm ngặt. Thứ nhất, cần hạn chế tối đa việc gọi Update() nếu không cần thiết; thay vào đó, nên sử dụng các thiết kế hướng sự kiện (event-driven) hoặc Coroutines cho các tác vụ có điều kiện. Thứ hai, tuyệt đối tránh việc gọi GetComponent<T>() hoặc các hàm tìm kiếm đối tượng bên trong Update(), thay vào đó nên thực hiện việc này một lần trong Awake() hoặc Start() và lưu trữ (cache) kết quả vào biến. Cuối cùng, khi số lượng đối tượng cần cập nhật lên tới hàng nghìn, chi phí chuyển đổi giữa tầng Native (C++) của Unity và tầng Managed (C\#) sẽ trở thành nút thắt cổ chai. Giải pháp cho vấn đề này là áp dụng mẫu thiết kế ``Custom Update Manager'' (Trình quản lý cập nhật tùy biến), sử dụng một lớp đơn nhất (singleton) để điều phối vòng lặp cập nhật cho danh sách các đối tượng, thay vì để mỗi đối tượng tự gọi hàm Update() của riêng mình\cite{unity_execution_order}.
+
+    
+
+\subsubsection{GameObject và Component}
+Trong kiến trúc phần mềm của Unity, \lstinline{GameObject} được định nghĩa là lớp cơ sở (base class) cho tất cả các thực thể tồn tại trong một phân cảnh (Scene). Về mặt bản chất, một \lstinline{GameObject} đóng vai trò là một vật chứa (container) nền tảng. Nó đại diện cho mọi đối tượng từ nhân vật, kẻ thù, đạo cụ (props), cho đến các yếu tố trừu tượng như ánh sáng hay camera. Tuy nhiên, một \lstinline{GameObject} khi vừa được khởi tạo (thường được gọi là ``Empty GameObject'') hầu như không sở hữu chức năng thực tế nào ngoại trừ thành phần \lstinline{Transform}. Thành phần \lstinline{Transform} là yếu tố bắt buộc và cơ bản nhất, chịu trách nhiệm quản lý các thông số không gian bao gồm vị trí (Position), góc quay (Rotation) và tỷ lệ (Scale) của đối tượng trong hệ tọa độ\cite{unity_gameobject_basics}.
+
+Để định nghĩa hình thái và hành vi cụ thể cho một \lstinline{GameObject}, nhà phát triển cần áp dụng cơ chế \lstinline{Component}. Component được hiểu là các khối chức năng riêng biệt được gắn vào vật chứa \lstinline{GameObject}. Unity cung cấp một thư viện phong phú các Component tích hợp sẵn phục vụ đa dạng mục đích: \lstinline{Mesh Renderer} đảm nhiệm việc kết xuất hình ảnh đồ họa lên màn hình; \lstinline{Rigidbody} tích hợp các định luật vật lý như trọng lực và phản lực; \lstinline{Collider} xác định biên dạng va chạm hình học; hay \lstinline{Audio Source} và \lstinline{Light} lần lượt quản lý âm thanh và ánh sáng.
+
+Một đặc điểm quan trọng trong kiến trúc này là khả năng mở rộng thông qua các kịch bản tùy biến (Custom Scripts). Bất kỳ lớp C\# nào kế thừa từ \lstinline{MonoBehaviour} đều có thể hoạt động như một Component. Thông qua thuộc tính \lstinline{Component.gameObject}, các đoạn mã này có thể truy xuất ngược lại đối tượng mà nó đang được gắn vào. Để tương tác với chu trình vận hành của game, các script này sử dụng hệ thống hàm sự kiện (event functions) như \lstinline{Update}, cho phép đối tượng phản hồi liên tục theo từng khung hình. Tuy nhiên, điều kiện tiên quyết để các hàm này hoạt động là trạng thái của \lstinline{GameObject} phải được kích hoạt trong phân cảnh, tức là cả hai thuộc tính \lstinline{activeSelf} và \lstinline{activeInHierarchy} đều phải mang giá trị \lstinline{true}.
+
+Việc hiện thực hóa các lý thuyết trên trong môi trường Unity Editor tuân theo một quy trình nhất quán. Quá trình thường bắt đầu bằng việc khởi tạo một \lstinline{GameObject}. Người dùng có thể tạo một đối tượng rỗng để làm gốc, hoặc sử dụng các mẫu hình học cơ bản (Primitive Objects) như khối lập phương (Cube). Khi kiểm tra một đối tượng Cube trong cửa sổ Inspector, ta có thể quan sát thấy sự hiện diện tự động của các Component thiết yếu: \lstinline{Mesh Filter} để định hình cấu trúc lưới, \lstinline{Mesh Renderer} để hiển thị bề mặt, và \lstinline{Box Collider} để xử lý va chạm vật lý.
+
+Khả năng tùy biến của đối tượng được thực hiện thông qua việc bổ sung Component. Ví dụ, để một khối lập phương tuân theo các định luật vật lý, nhà phát triển cần gắn thêm Component \lstinline{Rigidbody}. Ngay tại thời điểm Component này được tích hợp, đối tượng sẽ lập tức chịu tác động của trọng lực và rơi xuống khi mô phỏng bắt đầu, minh chứng cho việc hành vi của đối tượng được định đoạt bởi tập hợp các Component mà nó sở hữu.
+
+Ở cấp độ cao hơn, việc kiểm soát hành vi đối tượng được thực hiện thông qua lập trình. Dưới đây là ví dụ điển hình về một lớp \lstinline{SimpleMover}, minh họa cách một Script hoạt động như một Component để điều khiển chuyển động\cite{unity_gameobject_ref}:
+
+\begin{lstlisting}[language=C, caption=Ví dụ về Script điều khiển chuyển động đơn giản]
+using UnityEngine;
+
+// Viec ke thua MonoBehaviour giup lop nay hoat dong nhu mot Component
+public class SimpleMover : MonoBehaviour
+{
+    public float speed = 5f;
+
+    // Ham Update duoc goi trong moi khung hinh
+    void Update()
+    {
+        // Thao tac voi Transform cua GameObject ma script nay duoc gan vao
+        // Di chuyen sang phai voi toc do 'speed' don vi moi giay
+        transform.Translate(Vector3.right * speed * Time.deltaTime);
+    }
+}
+\end{lstlisting}
+
+Sau khi đoạn mã trên được biên dịch và gắn vào đối tượng, nó sẽ ghi đè lên hành vi tĩnh mặc định, khiến đối tượng di chuyển liên tục theo trục hoành. Điều này khẳng định vai trò của Script trong việc định hình logic vận hành của thực thể.
+
+Trong phát triển phần mềm với Unity, việc tuân thủ tư duy hướng thành phần (Component-Oriented) được xem là kiến trúc tốt nhất. Thay vì xây dựng các lớp đối tượng khổng lồ chịu trách nhiệm cho mọi tác vụ, nhà phát triển nên phân rã hệ thống thành các đơn vị chức năng nhỏ, chuyên biệt và độc lập. Ví dụ, thay vì viết một script duy nhất quản lý toàn bộ nhân vật, ta nên tách biệt thành các script riêng lẻ như ``Module di chuyển'', ``Module tấn công'', hay ``Module quản lý sinh mệnh''. Các module này sau đó được kết hợp lại trên cùng một \lstinline{GameObject} để tạo nên một thực thể hoàn chỉnh.
+
+Bên cạnh đó, việc quản lý cấu trúc phân cấp (Hierarchy) cũng đóng vai trò quan trọng trong việc tối ưu hóa dự án. Một \lstinline{GameObject} không nên gánh vác quá nhiều trách nhiệm hiển thị và logic cùng lúc. Một cấu trúc hiệu quả thường sử dụng các đối tượng con (child objects) để phân phối vai trò: một đối tượng con chuyên trách việc chứa vũ khí, một đối tượng khác chuyên trách việc phát sinh hiệu ứng hình ảnh. Cách tiếp cận này không chỉ giảm thiểu độ phức tạp trong việc quản lý mã nguồn mà còn tăng cường khả năng tái sử dụng và bảo trì của dự án trong dài hạn.
+
+
+
+\subsubsection{PlayerPrefs}
+Lớp PlayerPrefs trong Unity Engine là một tiện ích lập trình được thiết kế để duy trì các thiết lập và tùy chọn cá nhân hóa của người dùng (Player preferences) giữa các phiên chạy trò chơi. Cơ chế này cho phép lưu trữ các giá trị cơ bản dưới dạng chuỗi ký tự (string), số thực dấu phẩy động (float), và số nguyên (integer) vào hệ thống registry hoặc bộ nhớ cục bộ của nền tảng vận hành. Tuy nhiên, cần lưu ý về tính bảo mật của PlayerPrefs: dữ liệu được lưu trữ trong registry cục bộ mà không qua bất kỳ hình thức mã hóa nào. Do đó, các nhà phát triển được khuyến cáo nghiêm ngặt không sử dụng PlayerPrefs để lưu trữ bất kỳ dữ liệu nhạy cảm hoặc quan trọng nào\cite{unity_playerprefs}.
+
+Trên Windows Editor, Unity sử dụng một cơ chế băm (hashing) để quản lý các tên khóa (key names) từ PlayerPrefs. Ví dụ, một chuỗi khóa như DeckBase sẽ được gắn thêm một mã băm (ví dụ: h3232628825) để tạo thành tên khóa Registry: $\text{DeckBase\_h3232628825}$. Cơ chế băm này phục vụ ba mục tiêu chính:
+\begin{itemize}
+    \item Cho phép Unity lưu trữ các tên khóa có phân biệt chữ hoa/chữ thường.
+    \item Ngăn chặn xung đột tên gọi với dữ liệu có thể được ứng dụng lưu trữ bên ngoài hệ thống PlayerPrefs.
+    \item Đảm bảo rằng người dùng bắt buộc phải sử dụng API PlayerPrefs để truy cập và sửa đổi các giá trị, tăng cường tính toàn vẹn dữ liệu.
+\end{itemize}
+
+
+
+\subsubsection{Scriptable Object}
+\lstinline{ScriptableObject} là một lớp đối tượng có thể được tuần tự hóa (serializable type) trong Unity, kế thừa từ lớp cơ sở \lstinline{UnityEngine.Object}. Tương tự như \lstinline{MonoBehaviour}, nhà phát triển không trực tiếp khởi tạo lớp \lstinline{ScriptableObject} mà tạo ra các lớp C\# tùy chỉnh kế thừa từ nó. Các thể hiện (instance) của các lớp tùy chỉnh này được gọi chung là các \lstinline{ScriptableObject}\cite{unity_scriptableobject}.
+
+Điểm khác biệt cơ bản và then chốt so với \lstinline{MonoBehaviour} là \lstinline{ScriptableObject} không được gắn vào \lstinline{GameObject} dưới dạng Component. Thay vào đó, chúng tồn tại độc lập trong dự án dưới dạng các tài sản (assets). Do kế thừa từ \lstinline{UnityEngine.Object}, các thể hiện của \lstinline{ScriptableObject} có thể được gán hoặc chọn vào các trường (fields) trong cửa sổ Inspector.
+
+Giá trị cốt lõi của \lstinline{ScriptableObject} nằm ở vai trò như một kho lưu trữ dữ liệu tập trung, mặc dù chúng cũng có thể được sử dụng để định nghĩa hành vi. Ứng dụng phổ biến nhất là lưu trữ dữ liệu được chia sẻ và sử dụng bởi nhiều đối tượng trong quá trình chạy (runtime). Cơ chế này giúp giảm đáng kể mức tiêu thụ bộ nhớ của dự án bằng cách tránh việc tạo ra nhiều bản sao dữ liệu (data duplication).
+
+Lấy ví dụ, nếu một \lstinline{prefab} chứa dữ liệu tĩnh, không đổi trong các script \lstinline{MonoBehaviour} được đính kèm, thì mỗi thể hiện mới của \lstinline{prefab} sẽ nhận một bản sao dữ liệu riêng trong bộ nhớ. Bằng cách sử dụng \lstinline{ScriptableObject} để lưu trữ dữ liệu này và cho phép các \lstinline{prefab} truy cập nó bằng tham chiếu (reference), chỉ một bản sao duy nhất của dữ liệu tồn tại trong bộ nhớ.
+
+Các ứng dụng chính của \lstinline{ScriptableObject} bao gồm:
+\begin{enumerate}
+    \item Lưu trữ và duy trì dữ liệu trong suốt phiên làm việc của Editor. Đây là lý do tại sao nhiều công cụ biên tập (authoring tools) trong Unity, ví dụ như \lstinline{EditorTool} và \lstinline{EditorWindow}, được phát triển dựa trên \lstinline{ScriptableObject}.
+    \item Lưu trữ dữ liệu dưới dạng tài sản trong dự án để sử dụng trong quá trình chạy (runtime).
+\end{enumerate}
+
+Để tạo một lớp \lstinline{ScriptableObject} tùy chỉnh, phương pháp nhanh chóng nhất là sử dụng mẫu script được định nghĩa sẵn qua menu \textbf{Assets $\rightarrow$ Create $\rightarrow$ Scripting $\rightarrow$ ScriptableObject Script} trong Unity Editor. Lớp C\# tùy chỉnh này cần kế thừa từ \lstinline{UnityEngine.ScriptableObject}.
+
+Để tạo các thể hiện (instance) của lớp này dưới dạng tài sản trong dự án, nhà phát triển cần sử dụng thuộc tính \lstinline{[CreateAssetMenu]}. Thuộc tính này cho phép người dùng tạo trực tiếp tệp \lstinline{.asset} từ menu \lstinline{Assets/Create} của Editor, mỗi tệp \lstinline{.asset} đại diện cho một thể hiện dữ liệu độc lập.
+
+
+\subsubsection{Coroutine}
+Coroutine (tiến trình đồng thường) trong Unity Engine là một cơ chế cho phép thực hiện các đoạn mã lệnh trong một khung thời gian kéo dài qua nhiều khung hình (multiple frames) mà không làm tắc nghẽn hoặc đình trệ luồng xử lý chính (main thread). Về mặt kỹ thuật, Coroutine không phải là một luồng xử lý độc lập (thread) mà là một hàm đặc biệt có khả năng tạm dừng việc thực thi tại một điểm nhất định và tiếp tục từ chính điểm đó ở khung hình tiếp theo.
+
+Một Coroutine được định nghĩa là một hàm trả về kiểu dữ liệu \lstinline{IEnumerator}. Khả năng tạm dừng và tiếp tục của Coroutine được điều chỉnh bởi lệnh \lstinline{yield return}. Khi trình biên dịch gặp lệnh này, quá trình thực thi của hàm sẽ bị tạm ngừng. Giá trị đi kèm với \lstinline{yield return} (được gọi là đối tượng đợi - yield instruction) sẽ quy định thời điểm và điều kiện mà Coroutine được phép tiếp tục công việc của mình\cite{unity_coroutine}.
+
+\begin{enumerate} 
+    \item \textbf{Tạm dừng dựa trên Khung hình:} Các đối tượng đợi cơ bản như \lstinline{yield return null} chỉ định rằng Coroutine sẽ tiếp tục thực thi trong khung hình kế tiếp, sau khi toàn bộ chu trình \lstinline{Update()} của các script khác đã hoàn tất.
+    \item \textbf{Tạm dừng dựa trên Thời gian:} Lệnh \lstinline{yield return new WaitForSeconds(float seconds)} cho phép tạm dừng Coroutine trong một khoảng thời gian thực tế (real-time) được xác định, độc lập với tốc độ khung hình. 
+    \item \textbf{Tạm dừng dựa trên Điều kiện:} Các lệnh như \lstinline{yield return new WaitUntil(Func<bool> predicate)} hoặc \lstinline{yield return new WaitWhile(Func<bool> predicate)} cho phép Coroutine tạm dừng cho đến khi một điều kiện logic cụ thể được đáp ứng. 
+    \item \textbf{Tạm dừng chờ sự kiện hoặc tác vụ hoàn thành:} Coroutine cha có thể tạm dừng để đợi một thao tác I/O bất đồng bộ hoặc một Coroutine con chạy xong. Để thực hiện điều này, ta có thể sử dụng \lstinline{UnityWebRequest} (thay cho \lstinline{WWW} đã cũ) hoặc gọi lệnh \lstinline{yield return StartCoroutine(CoroutineFunction)}.
+ \end{enumerate}
+
+Một hàm đồng bộ (synchronous function) thông thường sẽ khóa luồng chính cho đến khi toàn bộ logic bên trong được thực thi hoàn tất. Điều này là không phù hợp cho các tác vụ kéo dài như tải tài nguyên lớn hoặc thực hiện các chuỗi hành động có độ trễ, vì nó sẽ dẫn đến hiện tượng treo cứng (stuttering) giao diện người dùng và làm giảm tốc độ khung hình (FPS).
+
+Ngược lại, Coroutine cho phép phân bổ gánh nặng tính toán một cách không đồng bộ qua nhiều khung hình. Điều quan trọng cần nhấn mạnh là Coroutine vẫn được thực thi trên luồng chính (main thread). Do đó, nó có thể truy cập và thao tác an toàn với các API và đối tượng của Unity, vốn thường không an toàn khi truy cập từ các luồng nền (background threads). Coroutine là công cụ được ưu tiên sử dụng cho các logic yêu cầu tính tuần tự về thời gian và tương tác trực tiếp với các đối tượng \lstinline{GameObject} trong Scene, ví dụ như di chuyển đối tượng dần dần, quản lý chuỗi hành động của kẻ thù, hoặc đếm ngược thời gian.
+
+Để kích hoạt một Coroutine, nhà phát triển sử dụng hàm \lstinline{StartCoroutine(IEnumerator coroutine)}. Việc này sẽ đưa Coroutine vào danh sách chờ xử lý của Unity. Coroutine sẽ tiếp tục chạy cho đến khi nó kết thúc (hàm chạy đến cuối), bị dừng thủ công bằng \lstinline{StopCoroutine(IEnumerator coroutine)} hoặc \lstinline{StopAllCoroutines()}, hoặc khi \lstinline{GameObject} chứa script gọi Coroutine bị hủy (Destroyed) hoặc bị vô hiệu hóa (Disabled). Khi \lstinline{GameObject} chứa Coroutine bị vô hiệu hóa (thông qua \lstinline{OnDisable()}), các Coroutine đang chạy trên đó sẽ tự động tạm dừng. Chúng sẽ tự động tiếp tục khi \lstinline{GameObject} được kích hoạt trở lại (thông qua \lstinline{OnEnable()}).
+
+
+\subsection{Photon Fusion}
+Photon Fusion là giải pháp mạng (networking SDK) thế hệ mới nhất do Exit Games phát triển dành cho môi trường Unity, được thiết kế để thay thế các thế hệ trước đó bằng hiệu suất cao hơn và khả năng đồng bộ chính xác hơn. Khác với các kiến trúc cũ chủ yếu dựa trên việc truyền thông điệp và gọi thủ tục từ xa, Fusion vận hành dựa trên cơ chế đồng bộ trạng thái (State Synchronization) kết hợp với mô phỏng theo nhịp (Tick-based Simulation) ~\cite{FusionIntro}. Điểm mạnh cốt lõi của Fusion là tính linh hoạt khi hỗ trợ đồng thời ba cấu trúc mạng (Network Topologies) khác nhau trong cùng một API: Client-Server (có máy chủ chuyên dụng kiểm soát toàn quyền), Host Mode (một máy khách vừa chơi vừa làm máy chủ) và Shared Mode (mô hình phân quyền dữ liệu qua máy chủ đám mây) ~\cite{FusionTopologies}.
+
+Trái tim của hệ thống Fusion là thành phần NetworkRunner. Đây là lớp cốt lõi chịu trách nhiệm quản lý toàn bộ vòng đời của kết nối mạng, xử lý dữ liệu truyền nhận và điều phối vòng lặp mô phỏng. Thay vì sử dụng một hệ thống API phân tầng phức tạp, Fusion được tối ưu hóa sâu bằng C\# để giảm thiểu độ trễ. Để xử lý các sự kiện mạng, hệ thống sử dụng giao diện INetworkRunnerCallbacks ~\cite{FusionRunner}. Bằng cách triển khai giao diện này, các lớp quản lý có thể lắng nghe và phản hồi lại các thay đổi trạng thái của mạng như: kết nối thành công, có người tham gia, hoặc ngắt kết nối.
+
+Tính năng ghép cặp (matchmaking) trong Fusion được tổ chức thông qua khái niệm Phiên chơi (Session). Việc khởi tạo hoặc tham gia mạng được thực hiện tập trung qua phương thức StartGame của NetworkRunner ~\cite{FusionRunner}. Tại đây, nhà phát triển có thể thiết lập các tham số như chế độ mạng (GameMode), tên phiên chơi, số lượng người chơi tối đa và các thuộc tính tùy biến. Tùy thuộc vào GameMode được chọn, Fusion sẽ tự động xử lý các logic phức tạp như tạo phiên mới nếu chưa tồn tại hoặc tham gia phiên nếu máy chủ đã được lập.
+
+Trong không gian trò chơi, việc định danh và đồng bộ hóa các thực thể được quản lý bởi thành phần NetworkObject. Điểm đột phá lớn nhất của Fusion là hệ thống đồng bộ trạng thái tự động thông qua thuộc tính [Networked] ~\cite{FusionIntro}. Khi một biến được gắn thẻ này thay đổi giá trị trên máy chủ có thẩm quyền (State Authority), sự thay đổi đó sẽ tự động được sao chép (replicate) đến tất cả các máy khách một cách cực kỳ chuẩn xác theo từng tick mạng, loại bỏ hoàn toàn việc nhà phát triển phải tự viết logic tuần tự hóa dữ liệu.
+
+Để đảm bảo tính nhất quán của chuyển động vật lý và logic trò chơi, Fusion cung cấp vòng lặp FixedNetworkUpdate. Vòng lặp này hoạt động độc lập với tốc độ khung hình (framerate) và đồng bộ chặt chẽ với tick mạng, giúp mọi máy khách đều có chung một tốc độ mô phỏng ~\cite{FusionIntro}. Đối với các sự kiện chỉ xảy ra một lần mang tính chất tức thời (ví dụ: sự kiện sinh cây, sự kiện tiêu diệt địch), Fusion cung cấp cơ chế Gọi thủ tục từ xa (Remote Procedure Calls - RPC). Tuy nhiên, triết lý thiết kế của hệ thống khuyến nghị chỉ dùng RPC cho các tác vụ hiển thị phụ trợ, còn toàn bộ logic cốt lõi ảnh hưởng đến gameplay đều phải được quản lý bằng cơ chế đồng bộ trạng thái [Networked] ~\cite{FusionStateRPC}.
+    
+
+\subsubsection{DOTween Animation Library}
+DOTween được định nghĩa là một động cơ hoạt họa (animation engine) hướng đối tượng, được tối ưu hóa chuyên sâu cho ngôn ngữ lập trình C\# trong hệ sinh thái Unity. Đây là sự kế thừa và tiến hóa từ nền tảng HOTween trước đó, nhằm giải quyết các bài toán về hiệu suất và tính an toàn kiểu dữ liệu (type-safety) trong lập trình chuyển động. Khác với các phương pháp hoạt họa truyền thống dựa trên khung hình (keyframe-based) trong Animator của Unity, DOTween tập trung vào phương pháp nội suy mã nguồn (code-based interpolation), cho phép các nhà phát triển kiểm soát các biến số của đối tượng một cách chính xác và linh hoạt thông qua các thuật toán toán học.
+
+Về mặt kỹ thuật, ưu điểm nổi bật của DOTween nằm ở kiến trúc gọn nhẹ và khả năng quản lý bộ nhớ hiệu quả. Hệ thống được thiết kế theo cấu trúc mô-đun hóa cao, cho phép người sử dụng tùy biến việc kích hoạt hoặc vô hiệu hóa các tham chiếu đến các phân hệ lớn của Unity như hệ thống vật lý (Physics), giao diện người dùng (UI), hay âm thanh. Cơ chế này giúp loại bỏ các chi phí xử lý dư thừa, đảm bảo rằng engine chỉ tiêu tốn tài nguyên cho các tác vụ thực sự cần thiết. Ngoài ra, DOTween cung cấp chế độ ``Safe Mode'' giúp ngăn chặn các lỗi truy cập bộ nhớ khi đối tượng mục tiêu bị hủy trong quá trình hoạt họa đang diễn ra.
+
+Khả năng cốt lõi của DOTween là thực hiện việc nội suy giá trị (tweening) cho hầu hết các thuộc tính của đối tượng. Phạm vi ứng dụng của nó không chỉ giới hạn ở các phép biến đổi không gian cơ bản (di chuyển, xoay, thay đổi tỷ lệ) mà còn mở rộng sang các kiểu dữ liệu phức tạp khác. Hệ thống hỗ trợ xử lý các chuỗi ký tự (Strings) với khả năng tương thích Rich Text và hiệu ứng xáo trộn (scrambling), cũng như khả năng điều hướng đối tượng di chuyển theo các quỹ đạo tuyến tính hoặc đường cong phức tạp.
+
+Để mô phỏng các hành vi vật lý tự nhiên, DOTween tích hợp một thư viện phong phú các hàm làm mượt chuyển động (Easing functions), cho phép tùy biến gia tốc và giảm tốc của hoạt họa. Các chế độ lặp (Looping) đa dạng như Yoyo (lặp đảo chiều) hay Incremental (lặp tăng tiến) cung cấp sự linh hoạt trong việc tạo ra các chuỗi hành động tuần hoàn. Đặc biệt, khái niệm ``Sequence'' (Chuỗi) cho phép các nhà phát triển tổ chức và sắp xếp hàng loạt các hoạt họa đơn lẻ thành một nhóm phức tạp, có thể được điều khiển đồng bộ như một thực thể duy nhất.
+
+Trong quy trình kiểm soát luồng logic, DOTween cung cấp một tập hợp đầy đủ các phương thức điều khiển trạng thái như phát (Play), tạm dừng (Pause), tua lại (Rewind), hoặc nhảy tới thời điểm cụ thể (Goto). Tính tương tác của hệ thống được củng cố thông qua mạng lưới các hàm phản hồi (callbacks) và các phương thức đợi (WaitFor) có thể tích hợp trực tiếp vào cấu trúc Coroutine của Unity, giúp đồng bộ hóa chặt chẽ giữa logic game và hiệu ứng hình ảnh.
+
+Về khả năng tương thích, DOTween thể hiện sự ổn định trên đa dạng các phiên bản Unity (từ các phiên bản cũ 5.6.7 cho đến các phiên bản hiện đại 2023+). Engine này hoạt động hiệu quả trên toàn bộ các quy trình kết xuất đồ họa (Render Pipelines) của Unity, bao gồm quy trình mặc định (Built-in), quy trình kết xuất phổ quát (URP) và quy trình kết xuất độ nét cao (HDRP). Đồng thời, nó hỗ trợ triển khai trên hầu hết các nền tảng phần cứng hiện hành, từ máy tính cá nhân, thiết bị di động, máy chơi game console cho đến nền tảng WebGL.
+    
+\section{Kiến trúc}
+\subsection{Component-based Architecture}
+Kiến trúc Hướng Thành phần (Component-Based Architecture - CBA) đóng vai trò là xương sống trong tư duy thiết kế phần mềm của Unity Engine, đánh dấu sự chuyển dịch cơ bản từ mô hình Lập trình Hướng Đối tượng (OOP) truyền thống dựa trên sự kế thừa sâu sang mô hình ưu tiên sự kết hợp (Composition over Inheritance). Trong hệ thống này, các đối tượng trong trò chơi không được định nghĩa bởi việc chúng ``là cái gì'' thông qua một chuỗi phân cấp lớp phức tạp, mà được định nghĩa bởi những gì chúng ``có'' và những chức năng mà chúng sở hữu.
+
+Đơn vị cơ sở của kiến trúc này là GameObject, tuy nhiên, bản thân GameObject chỉ đóng vai trò là một vật chứa (container) hay một thực thể định danh rỗng trong không gian. Nó không mang bất kỳ thuộc tính vật lý, hình ảnh hay logic nào ngoại trừ thông tin về biến đổi không gian (Transform). Chức năng thực tế của thực thể được quyết định hoàn toàn bởi các Thành phần (Components) được gắn vào nó. Mỗi Component là một khối xây dựng độc lập, đóng gói một tập hợp dữ liệu và hành vi cụ thể, ví dụ như khả năng kết xuất hình ảnh, xử lý va chạm vật lý, hoặc các logic điều khiển tùy biến. Mối quan hệ này cho phép tạo ra các thực thể phức tạp bằng cách lắp ghép các đơn vị chức năng đơn lẻ, tương tự như việc lắp ráp các mô-đun phần cứng.
+
+Đặc trưng ưu việt nhất của kiến trúc này là tính mô-đun hóa cao và khả năng tái sử dụng mã nguồn. Thay vì xây dựng một lớp đối tượng khổng lồ (Monolithic Class) chứa tất cả các biến và hàm xử lý cho mọi tình huống, nhà phát triển phân rã hệ thống thành các đơn vị nhỏ, chuyên biệt. Một Component chịu trách nhiệm di chuyển có thể được gắn cho nhân vật người chơi, kẻ thù, hoặc thậm chí là một viên đạn, mà không cần quan tâm đến bản chất của đối tượng chứa nó. Sự phân tách này giúp giảm thiểu sự phụ thuộc (coupling) giữa các phần của mã nguồn, đồng thời tăng cường độ liên kết (cohesion) nội tại của từng thành phần, giúp việc bảo trì và mở rộng hệ thống trở nên linh hoạt hơn.
+
+Việc áp dụng kiến trúc hướng thành phần giúp Unity giải quyết triệt để ``vấn đề hình thoi'' (Diamond Problem) thường gặp trong đa kế thừa của OOP truyền thống, nơi sự nhập nhằng xảy ra khi hai lớp cha cùng định nghĩa một phương thức. Trong Unity, vì các hành vi được tách biệt thành các Component riêng lẻ, một đối tượng có thể đồng thời sở hữu nhiều đặc tính khác nhau (ví dụ: vừa có khả năng bay, vừa có khả năng bơi) chỉ đơn giản bằng cách gắn cả hai Component tương ứng mà không gây xung đột về cấu trúc lớp. Hơn nữa, kiến trúc này hỗ trợ tính linh hoạt cao trong thời gian thực thi (runtime). Các Component có thể được thêm vào, gỡ bỏ, kích hoạt hoặc vô hiệu hóa ngay trong quá trình trò chơi đang vận hành, cho phép thay đổi hành vi của đối tượng một cách tức thời dựa trên ngữ cảnh hoặc sự kiện game, điều mà cấu trúc kế thừa tĩnh khó có thể thực hiện được.
+
+\subsubsection{Ưu điểm (Pros)}
+\begin{itemize}
+    \item \textbf{Tính Mô-đun hóa và Linh hoạt (Modularity \& Flexibility):}
+    Hành vi của đối tượng được định nghĩa bởi tổng hợp các thành phần (Components) thay vì cấu trúc lớp cha-con cứng nhắc. Một \lstinline{GameObject} có thể dễ dàng thay đổi hành vi bằng cách thêm hoặc bớt Component tại thời gian thực (Runtime) mà không ảnh hưởng đến cấu trúc tổng thể.
+    
+    \item \textbf{Khả năng Tái sử dụng cao (Reusability):}
+    Các Component được thiết kế độc lập (ví dụ: script xử lý va chạm, script tạo hiệu ứng xoay) có thể được áp dụng cho nhiều loại đối tượng khác nhau (nhân vật, vật phẩm, môi trường) mà không cần viết lại mã nguồn.
+    
+    \item \textbf{Phân tách Trách nhiệm (Separation of Concerns):}
+    Mỗi Component thường chỉ tập trung giải quyết một vấn đề cụ thể (Single Responsibility Principle). Điều này giúp mã nguồn dễ đọc, dễ bảo trì và giảm thiểu rủi ro khi sửa lỗi (bug).
+\end{itemize}
+
+\subsubsection{Nhược điểm và Hạn chế (Cons)}
+\begin{itemize}
+    \item \textbf{Chi phí Hiệu năng (Performance Overhead):}
+    Việc giao tiếp giữa các Component thường dựa vào các phương thức tìm kiếm như \lstinline{GetComponent} hoặc gửi thông điệp, gây tốn kém tài nguyên CPU hơn so với việc gọi hàm trực tiếp trong lập trình hướng đối tượng thuần túy.
+    
+    \item \textbf{Sự Phụ thuộc Tiềm ẩn (Implicit Dependencies):}
+    Các Component thường yêu cầu sự tồn tại của các Component khác để hoạt động (ví dụ: Script cần \lstinline{Rigidbody}). Nếu không quản lý chặt chẽ (ví dụ dùng \lstinline{[RequireComponent]}), việc thiếu thành phần phụ thuộc có thể gây lỗi Runtime khó kiểm soát.
+    
+    \item \textbf{Khó khăn trong Quản lý Luồng dữ liệu (Data Flow Management):}
+    Khi logic game bị phân tán ra quá nhiều Component nhỏ lẻ, việc theo dõi luồng dữ liệu và trạng thái tổng thể của đối tượng trở nên phức tạp, dễ dẫn đến tình trạng ``Spaghetti Code''.
+\end{itemize}
+
+\subsubsection{Áp dụng trong project}
+    \begin{lstlisting}[language={[Sharp]C}, caption={Cấu trúc lớp Sun.cs và tích hợp DOTween}, label={lst:sun_class}]
+// ...existing code...
+public class Sun : MonoBehaviour
+{
+    public GameObject SunCollectPlace;
+    private SpriteRenderer spriteRenderer;
+    private Tween currentTween;
+
+    private RectTransform rect;
+    private Canvas canvas;
+    private CanvasGroup canvasGroup;
+
+    // ...existing code...
+    private void Awake()
+    {
+        spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+        rect = GetComponent<RectTransform>();
+        // Su dung toan tu null-coalescing de tim Canvas du phong
+        canvas = GetComponentInParent<Canvas>() ?? FindFirstObjectByType<Canvas>();
+    }
+
+    public void OnCollect()
+    {
+        // Goi Singleton GameManager de xu ly am thanh va diem so
+        GameManager.instance.musicManager.PlaySfxOnce(_sunCollectResourcesPath, 1f);
+        currentTween?.Kill(); // Huy hoat hoa cu truoc khi thuc hien logic moi
+        GameManager.instance.pointManager.ChangePlantSun(SUN.SUN_AMOUNT);
+        // ...existing code...
+    }
+
+    private void StartIdleAnimation()
+    {
+        currentTween?.Kill();
+        // Thiet lap chuoi hoat hoa xoay vong lap lai vo han
+        currentTween = rect.DORotate(new Vector3(0, 0, 360), 4f, RotateMode.FastBeyond360)
+            .SetEase(Ease.Linear)
+            .SetLoops(-1, LoopType.Incremental);
+    }
+}
+// ...existing code...
+\end{lstlisting}
+
+Đoạn mã \lstinline{Sun.cs} là một ví dụ điển hình cho việc triển khai kiến trúc Component-Based kết hợp với mẫu thiết kế Singleton trong Unity.
+
+Trong phương thức \lstinline{Awake()}, kiến trúc Component thể hiện rõ đặc tính ``tự lắp ráp'':
+\begin{itemize}
+    \item \textbf{Tự động tìm kiếm tham chiếu:} 
+    Lệnh \lstinline{GetComponentInChildren<SpriteRenderer>()} và \lstinline{GetComponent<RectTransform>()} cho thấy script này không hoạt động độc lập mà đóng vai trò là ``bộ não'' điều khiển các Component hiển thị khác trên cùng một \lstinline{GameObject}.
+    \item \textbf{Xử lý phân cấp linh hoạt:} 
+    Lệnh \lstinline{GetComponentInParent<Canvas>()} minh họa khả năng tương tác dựa trên cấu trúc phân cấp (Hierarchy) thay vì cấu trúc lớp. Đối tượng \lstinline{Sun} có thể nằm bất kỳ đâu trong UI, miễn là nó tìm thấy \lstinline{Canvas} cha, nó sẽ hoạt động.
+\end{itemize}
+
+Phương thức \lstinline{OnCollect()} thể hiện sự kết hợp giữa Component và Pattern Singleton:
+\begin{itemize}
+    \item \textbf{Truy cập Manager:}
+    Việc gọi \lstinline{GameManager.instance} cho thấy đối tượng \lstinline{Sun} không tự quản lý logic trò chơi vĩ mô (như điểm số hay âm thanh) mà ủy quyền (delegate) cho một hệ thống quản lý trung tâm. Đây là cách tiếp cận phổ biến để giảm sự phức tạp trong từng Component riêng lẻ.
+    \item \textbf{Quản lý vòng đời hoạt họa:}
+    Lệnh \lstinline{currentTween?.Kill()} thể hiện việc quản lý trạng thái nội bộ. Component này chịu trách nhiệm dọn dẹp các tài nguyên hành vi (ở đây là tween) trước khi thực hiện hành động mới, đảm bảo tính toàn vẹn của đối tượng.
+\end{itemize}
+
+Phương thức \lstinline{StartIdleAnimation()} minh họa cách hành vi được đóng gói:
+\begin{itemize}
+    \item \textbf{Lập trình hướng dữ liệu hình ảnh:}
+    Thay vì sử dụng \lstinline{Animator} (vốn nặng nề và dựa trên State Machine), Component này sử dụng code để điều khiển trực tiếp \lstinline{RectTransform}. Điều này tận dụng tính năng động của kiến trúc: ta có thể gắn script này vào bất kỳ UI Element nào để làm nó xoay tròn mà không cần tạo Animation Clip riêng biệt.
+\end{itemize}
+\subsection{Inheritance Hierarchy (Hệ thống kế thừa phân cấp)}
+
+Inheritance Hierarchy là mô hình thiết kế hướng đối tượng trong đó các class được tổ chức theo cấu trúc phân cấp, cho phép class con kế thừa thuộc tính và phương thức từ class cha. Trong game development, pattern này giúp tái sử dụng code và duy trì tính nhất quán giữa các đối tượng có đặc điểm chung.
+\subsubsection*{Ưu điểm:}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Code reuse:} Thuộc tính chung được định nghĩa một lần ở base class.
+    \item \textbf{Polymorphism:} Xử lý nhiều loại object thông qua parent reference.
+    \item \textbf{Maintainability:} Thay đổi logic chung chỉ cần sửa ở một nơi.
+\end{itemize}
+
+\subsubsection*{Nhược điểm:}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Tight coupling:} Thay đổi base class ảnh hưởng toàn bộ hierarchy.
+    \item \textbf{Inflexibility:} Khó thêm behavior ngang (cross-cutting concerns).
+\end{itemize}
+
+\subsubsection*{Áp dụng trong project:}
+Hệ thống game entities được tổ chức theo 3 tầng kế thừa:
+\begin{center}
+    \begin{forest}
+        for tree={
+            edge path={
+                \noexpand\path[\forestoption{edge}]
+                (!u.parent anchor) -- +(0,-10pt) -| (.child anchor)\forestoption{edge label};
+            },
+            parent anchor=south,
+            child anchor=north,
+            align=center,
+            l sep=10mm,
+            s sep=2mm
+        }
+        [\textbf{PlacableObject}\\(abstract)
+            [\textbf{Plant}\\(abstract)
+                [Peashooter]
+                [Sunflower]
+                [WallNut]
+            ]
+            [\textbf{Zombie}\\(abstract)
+                [ZombieNormal]
+                [ZombieFootball]
+            ]
+        ]
+    \end{forest}
+\end{center}
+\section{Design Pattern}
+\subsection{Singleton Pattern}
+Trong lĩnh vực thiết kế phần mềm, Singleton Pattern (Mẫu thiết kế Đơn độc) là một trong năm mẫu thuộc nhóm Creational Design Patterns trong hệ thống mẫu thiết kế GoF. Mẫu thiết kế này được hệ thống hóa trong cuốn sách kinh điển \textit{Design Patterns: Elements of Reusable Object-Oriented Software} của Gamma, Helm, Johnson và Vlissides~\cite{gof1994designpatterns}. Về mặt bản chất, Singleton Pattern giải quyết hai vấn đề nền tảng trong kiến trúc hệ thống: thứ nhất, đảm bảo rằng một lớp (class) chỉ tồn tại duy nhất một thể hiện (instance) trong suốt vòng đời của ứng dụng; thứ hai, cung cấp một cơ chế truy cập toàn cục (global access point) để các thành phần khác của hệ thống có thể tương tác với thể hiện đó một cách nhất quán.
+
+Trong một ứng dụng, phần lớn các đối tượng chỉ chịu trách nhiệm xử lý dữ liệu cục bộ. Tuy nhiên, hệ thống luôn đòi hỏi những thực thể đặc biệt để quản lý tài nguyên giới hạn hoặc điều phối trạng thái toàn cục; và đây chính là nguyên nhân dẫn đến nhu cầu sử dụng mẫu thiết kế Singleton. Một ví dụ điển hình là trình quản lý máy in (Printer Spooler); mặc dù hệ thống có thể kết nối với nhiều máy in vật lý, nhưng chỉ được phép tồn tại duy nhất một Spooler để điều phối hàng đợi in ấn nhằm tránh xung đột tài nguyên. Tương tự, trong bối cảnh phát triển ứng dụng, trình quản lý nhạc nền đòi hỏi tính duy nhất để đảm bảo trạng thái hoạt động được đồng bộ. Nếu tồn tại nhiều hơn một instance, hệ thống sẽ gặp lỗi logic nghiêm trọng khi một đối tượng thực hiện việc bật nhạc nhưng một đối tượng khác lại được yêu cầu tắt nhạc, dẫn đến sự bất đồng bộ do hai instance này hoàn toàn độc lập và không chia sẻ trạng thái với nhau.
+
+Để hiện thực hóa mô hình này, cấu trúc của một lớp Singleton cần tuân thủ các nguyên tắc thiết kế nghiêm ngặt nhằm kiểm soát tuyệt đối việc khởi tạo đối tượng. Cụ thể, phương thức khởi tạo (constructor) của lớp phải được khai báo ở phạm vi private, ngăn chặn việc các lớp bên ngoài tạo ra instance mới thông qua cơ chế khởi tạo thông thường. Thay vào đó, lớp sẽ tự quản lý một biến thành viên tĩnh (private static) lưu trữ thể hiện duy nhất của chính nó. Quyền truy cập vào thể hiện này được cấp phát thông qua một phương thức tĩnh công khai (public static method), đóng vai trò là cửa ngõ duy nhất để các thành phần khác truy xuất instance\cite{refactoring_singleton}.
+
+Quá trình triển khai Singleton còn đòi hỏi sự cân nhắc kỹ lưỡng về hiệu năng và tính an toàn trong môi trường vận hành. Các chiến lược khởi tạo như Eager initialization (khởi tạo ngay khi tải lớp) giúp đơn giản hóa mã nguồn nhưng có thể gây lãng phí tài nguyên nếu instance không được sử dụng. Ngược lại, Lazy initialization (khởi tạo muộn) giúp tối ưu hóa bộ nhớ bằng cách chỉ khởi tạo khi có yêu cầu truy cập đầu tiên, nhưng lại tiềm ẩn rủi ro trong môi trường đa luồng (multi-threading). Do đó, các kỹ thuật nâng cao như Thread Safe initialization sử dụng cơ chế đồng bộ hóa (synchronized) thường được áp dụng để đảm bảo rằng ngay cả khi nhiều luồng truy cập đồng thời, tính duy nhất của instance vẫn được bảo toàn tuyệt đối.
+\subsection{Observer Pattern}
+Observer Pattern là một mẫu thiết kế thuộc nhóm hành vi, dùng để mô tả mối quan hệ một–nhiều giữa các đối tượng trong hệ thống. Ý tưởng cốt lõi của Observer Pattern là tách rời nơi phát sinh thay đổi khỏi các thành phần sẽ phản ứng với thay đổi đó. Theo Shvets, Observer cho phép một đối tượng phát thông báo đến danh sách các đối tượng quan sát khi trạng thái của nó thay đổi~\cite{refactoring_observer}. Trong đó, một đối tượng trung tâm đóng vai trò như một nguồn phát, chịu trách nhiệm quản lý trạng thái hoặc tạo ra sự kiện. Các đối tượng phụ thuộc sẽ đăng ký theo dõi nguồn phát. Khi trạng thái thay đổi hoặc một sự kiện xảy ra, nguồn phát sẽ gửi thông báo đến tất cả đối tượng đã đăng ký, từ đó mỗi đối tượng tự thực thi phần xử lý phù hợp như cập nhật giao diện, kích hoạt hiệu ứng, ghi log hoặc đồng bộ dữ liệu. Nhờ cơ chế thông báo này, nguồn phát không cần biết chi tiết ai đang lắng nghe và sẽ phản hồi ra sao, qua đó giảm phụ thuộc trực tiếp giữa các mô-đun và tăng tính linh hoạt khi mở rộng hệ thống.
+
+Trong thực tế triển khai, đặc biệt với C\#, Observer Pattern thường được hiện thực hóa tự nhiên thông qua cơ chế event và delegate. Khi một lớp công bố các sự kiện dưới dạng Action hoặc event Action, lớp đó đang cung cấp các điểm phát để các mô-đun khác gắn hàm xử lý. Cách tiếp cận hướng sự kiện này giúp dòng chảy cập nhật trở nên rõ ràng và dễ mở rộng. Chẳng hạn, một thay đổi có thể đồng thời kích hoạt các sự kiện tương ứng mà không cần phải gọi trực tiếp sang nhiều lớp khác. Tuy vậy, để mẫu hoạt động ổn định trong hệ thống lớn, cần quản lý vòng đời đăng ký và hủy đăng ký một cách nghiêm túc nhằm tránh tình trạng đối tượng không còn tồn tại nhưng vẫn nhận thông báo, hoặc phát sinh rò rỉ bộ nhớ do tham chiếu sự kiện chưa được giải phóng. Nhìn chung, Observer Pattern là nền tảng quan trọng của kiến trúc hướng sự kiện, giúp cải thiện tính mô-đun, khả năng bảo trì và khả năng mở rộng của phần mềm.
+\subsection{Object Pool Pattern}
+Trong lĩnh vực thiết kế và tối ưu hóa hệ thống phần mềm, Object Pool Design Pattern (Mẫu thiết kế Hồ chứa đối tượng) được xác định là một mẫu thiết kế thuộc nhóm khởi tạo (Creational Pattern), đóng vai trò quan trọng trong việc quản lý hiệu quả tài nguyên và cải thiện hiệu năng ứng dụng. Khác với các mẫu khởi tạo thông thường tập trung vào việc tạo ra đối tượng mới một cách linh hoạt, Object Pool hướng đến việc bảo tồn và tái sử dụng các đối tượng đã được khởi tạo, nhằm giảm thiểu chi phí tính toán liên quan đến việc cấp phát và thu hồi bộ nhớ liên tục.
+
+Cơ sở lý luận cho sự ra đời của Object Pool xuất phát từ thực tế rằng quá trình khởi tạo (instantiation) và hủy bỏ (destruction) một đối tượng không phải lúc nào cũng ``rẻ'' về mặt tài nguyên hệ thống. Đối với các đối tượng ``hạng nặng'' yêu cầu thiết lập phức tạp, chiếm dụng nhiều bộ nhớ hoặc cần kết nối với tài nguyên bên ngoài như kết nối cơ sở dữ liệu (Database Connection), luồng xử lý (Thread), hoặc các đối tượng đồ họa (Bitmap, Font), việc khởi tạo và hủy bỏ liên tục với tần suất cao sẽ gây áp lực lớn lên bộ vi xử lý (CPU) và bộ dọn rác (Garbage Collector). Điều này dẫn đến hiện tượng phân mảnh bộ nhớ và suy giảm hiệu suất tổng thể của ứng dụng, đặc biệt là trong các hệ thống yêu cầu độ trễ thấp hoặc xử lý thời gian thực\cite{unity_object_pooling}.
+
+Về cơ chế vận hành, Object Pool hoạt động dựa trên nguyên tắc duy trì một tập hợp các đối tượng đã được khởi tạo sẵn trong một cấu trúc dữ liệu quản lý, thường được gọi là ``hồ chứa'' (pool). Khi một tiến trình khách (client) có nhu cầu sử dụng đối tượng, thay vì thực hiện lệnh khởi tạo mới thông qua toán tử new, hệ thống sẽ gửi yêu cầu đến Object Pool. Tại đây, Pool sẽ kiểm tra xem có đối tượng nào đang ở trạng thái rỗi (idle) hay không; nếu có, đối tượng đó sẽ được đánh dấu là đang bận (in-use) và trao quyền sử dụng cho client. Trong trường hợp hồ chứa cạn kiệt và chưa đạt đến giới hạn kích thước tối đa, một đối tượng mới có thể được tạo ra; ngược lại, client buộc phải chờ đợi hoặc nhận thông báo lỗi tùy theo chiến lược cài đặt.
+
+Một đặc trưng kỹ thuật then chốt phân biệt Object Pool với các cơ chế lưu trữ đệm (caching) thông thường là quy trình hoàn trả và tái thiết lập trạng thái. Sau khi client hoàn tất tác vụ, đối tượng không bị hủy bỏ mà được trả lại vào hồ chứa. Tuy nhiên, để đảm bảo tính toàn vẹn dữ liệu cho lần sử dụng kế tiếp, đối tượng bắt buộc phải trải qua quá trình làm sạch (reset state) để loại bỏ các dữ liệu tồn dư từ phiên làm việc trước. Chính vì vậy, Object Pool được xem là một giải pháp đánh đổi giữa không gian lưu trữ và thời gian xử lý; nó chấp nhận tiêu tốn một lượng bộ nhớ RAM nhất định để duy trì các đối tượng rỗi nhằm đổi lấy tốc độ truy xuất tức thời và sự ổn định của hệ thống trong những thời điểm tải cao.
+\subsection{Strategy Pattern}
+Strategy Pattern là một mẫu thiết kế thuộc nhóm hành vi, được sử dụng để đóng gói một họ các thuật toán hoặc cách xử lý khác nhau cho cùng một nhiệm vụ, từ đó cho phép lựa chọn và hoán đổi thuật toán một cách linh hoạt trong lúc chạy chương trình. Thay vì nhúng nhiều nhánh điều kiện vào một lớp để quyết định cho từng tình huống, Strategy cho phép đóng gói từng thuật toán thành một lớp riêng và hoán đổi chúng mà không làm thay đổi lớp sử dụng thuật toán~\cite{refactoring_strategy}. Đối tượng sử dụng chiến lược giữ một tham chiếu đến chiến lược hiện tại và chỉ gọi phương thức chung của giao diện, còn chi tiết triển khai cụ thể nằm hoàn toàn trong từng chiến lược. Cách tổ chức này giúp hệ thống giảm phụ thuộc trực tiếp vào các biến thể thuật toán, hạn chế các khối if–else hoặc switch phình to, đồng thời hỗ trợ nguyên tắc đóng–mở, nghĩa là có thể bổ sung chiến lược mới mà không cần sửa mã của đối tượng sử dụng.
+
+Trong thực tiễn, Strategy Pattern đặc biệt hữu ích khi một chức năng có nhiều cách thực hiện tùy theo ngữ cảnh và các cách đó có thể thay đổi theo thời gian. Ví dụ, trong game, cùng là hành vi di chuyển hoặc tấn công nhưng sẽ khác nhau giữa các loại nhân vật hoặc trạng thái. Khi áp dụng Strategy Pattern, mỗi chiến lược trở thành một mô-đun nhỏ, dễ kiểm thử độc lập, dễ tái sử dụng, và dễ thay thế mà không làm ảnh hưởng đến phần còn lại của hệ thống. Đồng thời, việc chuyển đổi chiến lược có thể được thực hiện theo cấu hình, theo dữ liệu đầu vào, hoặc theo trạng thái runtime, giúp kiến trúc đáp ứng tốt các yêu cầu mở rộng và thay đổi. Nhìn chung, Strategy Pattern là một giải pháp thiết kế hiệu quả để quản lý biến thể hành vi một cách sạch sẽ, giúp mã nguồn rõ ràng hơn, giảm độ phức tạp điều kiện và tăng khả năng bảo trì trong các hệ thống có logic đa dạng.
+\section{Networking}
+\subsection{Mô hình Client-Server}
+
+Trong phát triển game multiplayer, việc lựa chọn kiến trúc mạng là quyết định quan trọng ảnh hưởng đến hiệu năng, khả năng mở rộng và trải nghiệm người chơi. Dự án sử dụng \textbf{mô hình Client-Server} thay vì Peer-to-Peer dựa trên các yếu tố sau:
+
+\vspace{0.3cm}
+\noindent \textbf{Đặc điểm mô hình Client-Server:}
+\begin{itemize}
+    \item \textbf{Server authoritative:} Giữ trạng thái game là duy nhất, ngăn chặn gian lận và đảm bảo tính nhất quán.
+    \item \textbf{Centralized coordination:} Tất cả client giao tiếp qua server trung gian, không trực tiếp với nhau.
+    \item \textbf{State synchronization:} Server chịu trách nhiệm đồng bộ trạng thái game đến tất cả client.
+\end{itemize}
+
+\noindent \textbf{Lý do lựa chọn:} Với game yêu cầu đồng bộ trạng thái phức tạp (spawn nhiều loại entity, merge mechanics, weather effects), Client-Server đảm bảo tính nhất quán tốt hơn P2P. Photon Cloud cung cấp infrastructure sẵn có, giảm thiểu chi phí triển khai server riêng.
+
+\subsection{Cơ chế đồng bộ dữ liệu mạng}
+
+Photon Fusion hỗ trợ hai cơ chế đồng bộ chính gồm \textbf{State Synchronization} và \textbf{Event-based Synchronization} thông qua RPC. Trong dự án, mỗi cơ chế được áp dụng cho các loại dữ liệu gameplay khác nhau nhằm tối ưu tính nhất quán và giảm chi phí đồng bộ mạng.
+
+State Synchronization được sử dụng cho các trạng thái cần duy trì liên tục và có khả năng thay đổi theo thời gian như tài nguyên, deck, room readiness, cooldown hoặc thời gian trận đấu. Các dữ liệu này cần được duy trì nhất quán giữa các client trong suốt quá trình chơi nên phù hợp với cơ chế đồng bộ trạng thái theo tick của Photon Fusion.
+
+Ngược lại, Event-based Synchronization thông qua RPC được áp dụng cho các hành động gameplay có tính chất ngắn hạn, rời rạc và chỉ xảy ra tại một thời điểm cụ thể như spawn, remove, merge, damage hoặc death của entity. Các thao tác này không yêu cầu cập nhật liên tục theo thời gian thực nên việc sử dụng RPC giúp giảm lượng dữ liệu đồng bộ và đơn giản hóa việc quản lý trạng thái tạm thời.
+
+Theo Photon Documentation, ``For frequent updates, use Object Synchronization. Positions for characters change frequently''~\cite{PUN2}. Ngược lại, ``infrequent updates based on user input and probably best sent as RPC''~\cite{PUN2}. Cách tiếp cận này phù hợp với đặc thù của thể loại Tower Defense, nơi phần lớn entity không yêu cầu đồng bộ vị trí liên tục ở tần suất cao như trong FPS hay game hành động thời gian thực.
+
+Trong Tower Defense, Plants phần lớn đứng yên, còn Zombies chỉ di chuyển chậm và được hiệu chỉnh định kỳ khi cần. Do đó, việc đồng bộ theo mô hình sự kiện phù hợp hơn cho phần lớn hành động gameplay. Nếu toàn bộ các hành động ngắn hạn đều được biểu diễn dưới dạng state synchronization, hệ thống sẽ cần quản lý thêm event flags, pending events hoặc cleanup state, làm tăng độ phức tạp và nguy cơ duplicate processing giữa các client.
+
+Trong kiến trúc Host Mode của Photon Fusion, Host đóng vai trò \textit{State Authority}, chịu trách nhiệm xử lý logic gameplay chính và đồng bộ kết quả tới các client khác. Client chủ yếu gửi input hoặc RPC tới Host thay vì tự mô phỏng độc lập toàn bộ trạng thái trò chơi.
+
+Gabriel Gambetta chỉ ra rằng ``The dumb client scheme works fine for slow turn based games, for example strategy games or poker''~\cite{Client-Server} --- nhận định này cũng phù hợp với Tower Defense, nơi client chủ yếu nhận và hiển thị kết quả từ quyết định của Host/State Authority thay vì tự mô phỏng độc lập toàn bộ logic trò chơi.
+
+\subsection{Remote Procedure Call (RPC)}
+
+Remote Procedure Call (RPC) là cơ chế cho phép một chương trình gọi thực thi hàm trên máy tính khác trong mạng như thể gọi hàm local. Trong ngữ cảnh game networking, RPC cho phép một client kích hoạt logic trên server hoặc client khác.
+
+\vspace{0.3cm}
+\noindent \textbf{Nguyên lý hoạt động:}
+
+\begin{center}
+\begin{tikzpicture}[
+    node distance=4cm,
+    every node/.style={font=\small},
+    align=center
+]
+    % Nodes
+    \node (A) {\textbf{Client A}};
+    \node[right=of A] (S) {\textbf{Server/Relay}};
+    \node[right=of S] (B) {\textbf{Client B}};
+
+    % Timelines
+    \draw[thick] (A) -- ++(0,-4);
+    \draw[thick] (S) -- ++(0,-4);
+    \draw[thick] (B) -- ++(0,-4);
+
+    % Arrows
+    \draw[-{Latex[length=3mm]}, thick] ($(A)+(0,-0.5)$) -- node[above] {RPC\_SpawnPlant\\(plantName, row, col)} ($(S)+(0,-1.5)$);
+    
+    \draw[-{Latex[length=3mm]}, thick] ($(S)+(0,-1.5)$) -- node[above] {Forward RPC} ($(B)+(0,-2.5)$);
+
+    % Execution Box
+    \node[draw, fill=gray!10, text width=2.5cm, rounded corners] at ($(B)+(0,-3.2)$) {Execute\\Spawn Plant};
+
+\end{tikzpicture}
+\end{center}
+
+\noindent 
+RPC trong Photon Fusion cho phép xác định nguồn gọi và nơi nhận RPC thông qua:
+\begin{itemize}
+    \item \textbf{RpcSources:} Xác định ai được phép gọi RPC.
+    \item \textbf{RpcTargets:} Xác định đối tượng nhận RPC.
+\end{itemize}

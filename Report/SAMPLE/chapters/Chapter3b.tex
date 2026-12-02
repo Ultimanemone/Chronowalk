@@ -1,0 +1,858 @@
+\chapter{Hiện thực trò chơi}
+\section{Hiện thực các chức năng cốt lõi}
+
+Phần này trình bày chi tiết cách ba chức năng cốt lõi của trò chơi được hiện thực
+trong môi trường Unity, tiếp nối trực tiếp kiến trúc thiết kế đã đề xuất ở chương
+trước. Mỗi hệ thống được triển khai dưới dạng một tập hợp các thành phần C\# có trách
+nhiệm phân tách rõ ràng, phối hợp với nhau thông qua sự kiện C\#, coroutine, và giao
+tiếp liên thành phần theo mô hình Singleton. Để giữ mạch trình bày tập trung vào logic
+trò chơi cục bộ, các giao thức đồng bộ hóa mạng cho những hệ thống này được trừu tượng
+hóa trong chương này và sẽ được trình bày chi tiết trong chương về Hệ thống Mạng. Mỗi
+hệ thống được phân tích theo bốn lớp liên tiếp: xác định bài toán cần giải quyết, đề
+xuất kiến trúc tổng thể, mô tả chi tiết hiện thực, và biện luận cho các quyết định
+thiết kế.
+
+% ============================================================
+\subsection{Tổng quan kiến trúc các chức năng cốt lõi}
+% ============================================================
+
+Trước khi đi sâu vào từng hệ thống cụ thể, phần này cung cấp cái nhìn toàn cảnh về
+cách tất cả các thành phần chức năng chính của trò chơi được tổ chức và kết nối
+với nhau. Hình~\ref{fig:global_arch} thể hiện sơ đồ thành phần tổng thể.
+% nhỏ quá, không thấy chữ. sắp xếp lại
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1\linewidth]{Images/Chapter 4/4.1/global_architecture.png}
+    \caption{Sơ đồ thành phần kiến trúc tổng thể của trò chơi.}
+    \label{fig:global_arch}
+\end{figure}
+
+Kiến trúc được phân chia theo sáu lớp chức năng với trách nhiệm rõ ràng.
+\lstinline{GameManager} đóng vai trò điều phối toàn cục, giữ tham chiếu đến tất cả các
+hệ thống con và điều tiết luồng chuyển đổi giữa các giai đoạn của trận đấu. Bên dưới
+lớp điều phối, \textbf{Drafting System} quản lý giai đoạn chuẩn bị trước trận;
+\textbf{Spawning \& Merging System} xử lý toàn bộ tương tác triển khai đơn vị trong
+thời gian thực; và \textbf{Event \& Time System} điều tiết nhịp độ trận đấu thông qua
+các sự kiện ngẫu nhiên theo mốc thời gian. \textbf{Resource System} là lớp hỗ trợ
+theo dõi tài nguyên Sun/Brain và trạng thái hồi chiêu thẻ. \textbf{Balance System}
+đóng vai trò trung gian toàn cục: \textbf{Event \& Time System} \textit{ghi} vào
+\lstinline{Balance} khi áp dụng buff hay debuff, trong khi \lstinline{Balance} \textit{phát
+sóng} thay đổi trở lại cho \textbf{Spawning \& Merging System} qua sự kiện C\#
+(\lstinline{OnPlantChanged}, \lstinline{OnZombieCostChanged}). Thiết kế này tạo ra một vòng
+phản hồi có kiểm soát (\textit{controlled feedback loop}) mà không sinh ra vòng phụ
+thuộc vòng tròn (\textit{circular dependency}). Toàn bộ chỉ số đơn vị được lưu trữ
+trong \textbf{Data Layer} gồm các \lstinline{ScriptableObject}, hoàn toàn tách biệt khỏi
+mã logic.
+
+Ba hệ thống được lựa chọn để trình bày chi tiết trong chương --- \textbf{Drafting
+System}, \textbf{Spawning \& Merging System}, và \textbf{Event \& Time System} --- cùng
+bao quát toàn bộ vòng đời của một trận đấu, mỗi hệ thống đại diện cho một \textit{vòng
+lặp gameplay} riêng biệt và hoàn chỉnh.
+
+\begin{itemize}
+    \item \textbf{Drafting System} đại diện cho \textit{vòng lặp chiến lược trước trận}
+    (\textit{pre-game strategic loop}). Đây là giai đoạn người chơi đưa ra quyết định
+    cấp cao nhất --- lựa chọn bảy thẻ cho bộ bài --- xác định toàn bộ định hướng chiến
+    thuật của mình trong trận đấu. Về mặt kỹ thuật, đây là hệ thống duy nhất hoạt động
+    hoàn toàn trong phạm vi thời gian chuẩn bị, đặt ra những thách thức riêng về quản
+    lý trạng thái theo lượt và giới hạn thời gian.
+
+    \item \textbf{Spawning \& Merging System} đại diện cho \textit{vòng lặp chiến thuật
+    cốt lõi} (\textit{core tactical gameplay loop}). Mỗi giây trong trận đấu, người
+    chơi liên tục ra quyết định về loại đơn vị nào cần triển khai và vị trí nào trên
+    lưới bản đồ. Hệ thống hợp nhất bổ sung thêm một tầng \textit{crafting} chiến lược,
+    cho phép nâng cấp đơn vị trong thời gian thực. Đây là hệ thống người chơi tương
+    tác nhiều nhất và mang tính đại diện cao nhất cho trải nghiệm gameplay cốt lõi.
+
+    \item \textbf{Event \& Time System} đại diện cho \textit{cơ chế điều tiết nhịp độ
+    trận đấu và thao túng trạng thái toàn cục} (\textit{match pacing and global state
+    manipulation}). Các sự kiện ngẫu nhiên --- Gacha Buff và Thời tiết --- được kích
+    hoạt tại các mốc thời gian xác định, định kỳ tái định hình kinh tế học tài nguyên
+    và hiệu quả chiến đấu của cả hai phe, tạo ra sự khác biệt giữa các trận đấu và
+    ngăn chặn lối chơi tĩnh, rập khuôn.
+\end{itemize}
+
+% ============================================================
+\subsection{Hệ thống Tuyển chọn Đơn vị (Drafting System)}
+% ============================================================
+
+% ------- 1. Đặt vấn đề -------
+\subsubsection{Đặt vấn đề}
+
+Hệ thống tuyển chọn đơn vị phải giải quyết đồng thời ba bài toán kỹ thuật ràng buộc
+lẫn nhau trong phạm vi giai đoạn chuẩn bị trước trận.
+
+\textit{Thứ nhất}, người chơi phải hoàn thành lựa chọn trong giới hạn thời gian, do đó
+hệ thống cần có cơ chế cưỡng bức kết thúc vòng và tự động lấp đầy các khe thẻ còn
+trống nếu người chơi không hành động trước khi hết giờ. Nếu thiếu cơ chế này, trò chơi
+có thể tiến vào trận đấu với bộ bài chưa đủ số lượng thẻ tối thiểu, dẫn đến trạng
+thái không xác định.
+
+\textit{Thứ hai}, cấu trúc năm vòng với số lượng khe thẻ biến đổi theo từng vòng
+$\{1, 2, 2, 2, 0\}$ đòi hỏi một cỗ máy trạng thái tường minh để điều phối vòng đời
+của từng vòng mà không để các vòng chồng lên nhau, bỏ sót trạng thái, hoặc kích hoạt
+nhầm vòng.
+
+\textit{Thứ ba}, hệ thống giao diện phải phản ánh trạng thái các khe thẻ một cách chính
+xác và nhất quán xuyên suốt giai đoạn tuyển chọn. Mỗi khe thẻ tồn tại trong một trong
+ba trạng thái thị giác: \textit{chưa mở} (locked), \textit{đang mở} (available), và
+\textit{đã chọn} (picked). Tính nhất quán của ba trạng thái này phải được duy trì bất
+kể khe thẻ được lấp đầy bởi hành động chủ động của người chơi, cơ chế tự động chọn,
+hay nút \textit{Lock}.
+
+\textit{Lưu ý:} Bài toán phản chiếu trạng thái bộ bài của người chơi này sang màn hình
+đối thủ qua mạng là một vấn đề riêng biệt, được trừu tượng hóa trong phần này và sẽ
+được trình bày trong chương về Hệ thống Mạng.
+
+% ------- 2. Kiến trúc tổng thể -------
+\subsubsection{Kiến trúc tổng thể}
+
+Hình~\ref{fig:drafting_local_seq} mô tả vòng đời của một vòng chọn thẻ, từ khi
+\lstinline{RoundManager} khởi động bộ đếm ngược đến khi vòng kết thúc và trạng thái khe
+thẻ được cập nhật. Sơ đồ chỉ thể hiện luồng cục bộ trên máy của một người chơi.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1\linewidth]{Images/Chapter 4/4.1/drafting_local_seq.jpg}
+    \caption{Sơ đồ tuần tự cục bộ hệ thống tuyển chọn đơn vị (Drafting System).}
+    \label{fig:drafting_local_seq}
+\end{figure}
+
+% ------- 3. Chi tiết hiện thực -------
+\subsubsection{Chi tiết hiện thực}
+
+Hệ thống tuyển chọn được tổ chức xung quanh thành phần trung tâm \lstinline{RoundManager},
+phối hợp với \lstinline{CollectionRender} và \lstinline{DeckHolder} để tạo ra một vòng đời
+vòng chọn thẻ hoàn chỉnh.
+
+\textbf{Máy trạng thái của vòng tuyển chọn.}
+\lstinline{RoundManager} là Singleton điều phối toàn bộ vòng đời của giai đoạn tuyển chọn.
+Bảng ánh xạ \lstinline{slotsPerRound = \{1, 2, 2, 2, 0\}} quy định số khe thẻ được mở
+trong từng vòng: vòng đầu tiên mỗi người chơi chọn một thẻ để định hướng chiến lược
+ban đầu; các vòng hai đến bốn mỗi người chọn hai thẻ để dần hoàn thiện bộ bài; vòng
+thứ năm là giai đoạn chuẩn bị thuần túy --- không phát sinh khe thẻ mới, chỉ dành để
+người chơi xem lại và sắp xếp lại bộ bài đã chọn. Mỗi vòng chọn thẻ có thời lượng
+tối đa \lstinline{pickRoundDuration = 10f} giây. Phương thức \lstinline{Update()} giảm
+\lstinline{currentTimer} theo thời gian thực; khi bộ đếm đạt giá trị $\leq 0$, phương
+thức \lstinline{OnRoundEnd()} được gọi để chốt trạng thái và chuyển sang vòng kế tiếp.
+
+\textbf{Cơ chế tự động chọn và nút Lock.}
+Nhằm đảm bảo không có khe thẻ nào bị bỏ trống khi vòng kết thúc do hết giờ, cơ chế
+tự động chọn (\textit{auto-pick}) được kích hoạt thông qua \lstinline{CollectionRender}
+ngay trước khi \lstinline{OnRoundEnd()} được gọi. Cơ chế này duyệt qua danh sách thẻ
+trong bộ sưu tập và điền vào các khe còn trống theo ưu tiên mặc định, đảm bảo bộ bài
+luôn hợp lệ khi bước vào trận đấu. Nút \textit{Lock} trên giao diện, ngược lại, cho
+phép người chơi chủ động kết thúc vòng sớm sau khi đã hoàn tất lựa chọn; biến cờ
+\lstinline{hasLockedCurrentRound} được bật để \lstinline{RoundManager} biết vòng đã kết thúc
+bởi ý chí người chơi chứ không phải do hết giờ.
+
+\textbf{Quản lý trạng thái thị giác khe thẻ.}
+Ba màu đặc trưng \lstinline{lockedColor}, \lstinline{availableColor}, và \lstinline{pickedColor} tạo thành
+một máy trạng thái hữu hạn đơn giản cho mỗi khe thẻ. Phương thức
+\lstinline{UpdateSlotStates()} được gọi tại các điểm chuyển trạng thái quan trọng: khi bắt
+đầu vòng mới (các khe mở chuyển sang availableColor), khi người chơi hoặc auto-pick
+chọn một thẻ (khe đó chuyển sang pickedColor), và khi vòng kết thúc (tất cả khe đã
+chốt chuyển về lockedColor). Thiết kế này đảm bảo rằng dù khe thẻ được lấp đầy bởi
+bất kỳ đường dẫn mã nào, trạng thái thị giác cuối cùng luôn nhất quán.
+
+\textbf{Khởi tạo an toàn qua coroutine.}
+Thay vì khởi tạo trực tiếp trong \lstinline{Start()}, \lstinline{RoundManager} sử dụng
+coroutine \lstinline{InitializeAfterDeckManager()} để chờ cho đến khi
+\lstinline{DeckManager.Instance} khả dụng trước khi tiếp tục. Sau khi nhận được tham
+chiếu hợp lệ tới \lstinline{DeckHolder}, hệ thống thiết lập màu slot ban đầu và đăng ký
+listener cho nút Lock trước khi gọi \lstinline{StartNewRound()}.
+
+% ------- 4. Biện luận giải pháp -------
+\subsubsection{Biện luận giải pháp}
+
+\textbf{Coroutine để giải quyết thứ tự khởi tạo.}
+Trong Unity, thứ tự thực thi \lstinline{Start()} giữa các \lstinline{MonoBehaviour} khác nhau
+không được đảm bảo, trừ khi cấu hình \textit{Script Execution Order} thủ công trong
+Project Settings. Sử dụng coroutine thăm dò cho đến khi
+\lstinline{DeckManager.Instance} khác \lstinline{null} là một giải pháp mạnh hơn: nó hoạt
+động đúng bất kể thứ tự khởi tạo thực tế của Unity và không yêu cầu bất kỳ cấu hình
+bên ngoài nào.
+
+\textbf{Auto-pick như một lưới an toàn thiết kế trò chơi.}
+Cơ chế tự động chọn không chỉ là giải pháp kỹ thuật cho trường hợp người chơi bất
+hoạt --- nó còn là một quyết định thiết kế trò chơi có chủ ý. Việc đảm bảo bộ bài
+luôn đủ số thẻ khi bước vào trận đấu tránh được những trạng thái lỗi không xác định
+và cải thiện trải nghiệm người dùng bằng cách loại bỏ khả năng trận đấu không thể bắt
+đầu. Bằng cách ủy thác auto-pick cho \lstinline{CollectionRender}, trách nhiệm về ``thẻ
+nào được chọn mặc định'' được tách biệt khỏi logic điều phối vòng của
+\lstinline{RoundManager}, tuân thủ nguyên tắc \textit{single responsibility}.
+
+\textbf{Nút Lock như cơ chế tăng tốc hợp tác.}
+Nút \textit{Lock} giải quyết một bài toán trải nghiệm người dùng thực tế: nếu không
+có nó, người chơi chọn thẻ nhanh phải chờ hết 10 giây mỗi vòng dù đã hoàn tất. Khi
+cả hai người chơi đều nhấn Lock, vòng kết thúc sớm, giảm thiểu thời gian chờ lãng
+phí. Cơ chế này không ảnh hưởng đến tính công bằng vì người chơi chậm hơn vẫn có đủ
+10 giây nếu cần.
+
+\textbf{Máy trạng thái màu khe thẻ như tín hiệu giao diện không lời.}
+Ba trạng thái màu tạo ra một hệ thống giao tiếp thị giác tức thì mà người chơi không
+cần đọc hướng dẫn để hiểu: màu xám đậm (chưa mở), màu sáng (có thể chọn), và màu xám
+nhạt (đã chọn). Thiết kế này tuân theo nguyên tắc \textit{affordance} trong thiết kế
+UI --- trạng thái của đối tượng được truyền đạt qua ngoại hình của chính nó.
+
+% ============================================================
+\subsection{Cơ chế Sinh và Hợp nhất Đơn vị (Spawning \& Merging)}
+% ============================================================
+
+% ------- 1. Đặt vấn đề -------
+\subsubsection{Đặt vấn đề}
+
+Cơ chế sinh đơn vị phải tích hợp đồng thời ba lớp logic có mức độ trừu tượng khác
+nhau. \textit{Lớp tương tác người dùng} yêu cầu phản hồi kéo-thả tức thì và mượt mà,
+với biểu diễn thị giác rõ ràng về đơn vị đang được kéo. \textit{Lớp kinh tế học trận
+đấu} yêu cầu kiểm tra và trừ tài nguyên (Sun/Brain) trước mỗi lần đặt đơn vị, đồng
+thời áp dụng cơ chế hồi chiêu để ngăn người chơi khai thác việc đặt liên tiếp cùng
+loại thẻ. \textit{Lớp dữ liệu} yêu cầu tất cả chỉ số đơn vị (máu, sát thương, tốc
+độ) được nạp từ nguồn dữ liệu tập trung, tách biệt hoàn toàn khỏi mã logic để dễ
+bảo trì và mở rộng.
+
+Riêng hệ thống hợp nhất đặt ra bài toán tra cứu công thức với ràng buộc giao hoán:
+người chơi có thể cung cấp nguyên liệu theo bất kỳ thứ tự nào, do đó công thức
+$\{A, B\}$ và $\{B, A\}$ phải cho ra cùng kết quả. Nếu không xử lý ràng buộc này,
+cùng một tổ hợp nguyên liệu có thể thất bại trong tra cứu tùy thuộc vào thứ tự người
+dùng cung cấp đầu vào.
+
+% ------- 2. Kiến trúc tổng thể -------
+\subsubsection{Kiến trúc tổng thể}
+
+Hình~\ref{fig:spawning_class} thể hiện kiến trúc lớp của hệ thống sinh và hợp nhất
+đơn vị, làm rõ mối quan hệ giữa lớp điều khiển tương tác, lớp quản lý tài nguyên, lớp
+dữ liệu \lstinline{ScriptableObject}, và lớp tra cứu công thức hợp nhất.
+% chỉnh lại
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\linewidth]{Images/Chapter 4/4.1/spawning_class.pdf}
+    \caption{Sơ đồ lớp hệ thống sinh và hợp nhất đơn vị (Spawning \& Merging).}
+    \label{fig:spawning_class}
+\end{figure}
+
+% ------- 3. Chi tiết hiện thực -------
+\subsubsection{Chi tiết hiện thực}
+
+\textbf{Lớp tương tác kéo-thả:}
+Mỗi thẻ đơn vị được gắn thành phần \lstinline{PlantCardController} (hoặc
+\lstinline{ZombieCardController} cho phe đối lập), hiện thực ba giao diện sự kiện con trỏ
+của Unity: \lstinline{IBeginDragHandler}, \lstinline{IDragHandler}, và
+\lstinline{IEndDragHandler}. Quy trình kéo diễn ra qua ba giai đoạn tuần tự:
+
+\begin{itemize}
+    \item \textbf{Bắt đầu kéo (\lstinline{OnBeginDrag}):}
+    Thành phần đầu tiên kiểm tra \lstinline{CardCooldown.IsOnCooldown}. Nếu thẻ đang
+    trong thời gian hồi chiêu, thao tác bị chặn ngay và âm thanh phản hồi được phát
+    ra. Nếu hợp lệ, một bản sao \textit{ghost} của prefab đơn vị được khởi tạo tại vị
+    trí con trỏ trong không gian thế giới thông qua
+    \lstinline{Camera.main.ScreenToWorldPoint()}. Để đảm bảo tính nhất quán thị giác bất
+    kể kích thước sprite gốc của mỗi đơn vị, chiều cao của ghost được chuẩn hóa về
+    $3.5$ đơn vị theo công thức:
+    $$\lstinline{scale} = \frac{\lstinline{targetHeight}}{\lstinline{spriteHeight}}
+      = \frac{3.5}{\lstinline{spriteHeight}}$$
+
+    \item \textbf{Trong quá trình kéo (\lstinline{OnDrag}):}
+    Vị trí của ghost được cập nhật liên tục theo tọa độ con trỏ, chuyển đổi từ không
+    gian màn hình sang không gian thế giới ở mỗi khung hình.
+
+    \item \textbf{Kết thúc kéo (\lstinline{OnEndDrag}):}
+    Hệ thống kiểm tra va chạm để xác định ghost có được thả vào ô đất hợp lệ
+    (\lstinline{SlotManagerCollider}) hay không. Nếu ô hợp lệ và đang trống, luồng điều
+    khiển chuyển sang bước kiểm tra tài nguyên. Ngược lại, ghost bị hủy và thẻ trả về
+    vị trí ban đầu.
+\end{itemize}
+
+\textbf{Kiểm tra và trừ tài nguyên.}
+\lstinline{PlantCardManager} gọi phương thức \lstinline{TrySpendFor(so)} để xác minh tính
+hợp lệ trước khi đặt đơn vị. Chi phí hiệu dụng được tính theo công thức:
+$$\lstinline{effectiveCost} = \max\!\left(0,\ \lstinline{so.Cost} -
+  \lstinline{Balance.PlantCostMul}\right)$$
+trong đó \lstinline{Balance.PlantCostMul} là giá trị giảm giá tích lũy từ hệ thống buff
+toàn cục. Nếu lượng tài nguyên Sun hiện tại của người chơi thỏa mãn điều kiện:
+$$\lstinline{currentSun} \geq \lstinline{effectiveCost}$$
+lượng tài nguyên tương ứng bị khấu trừ qua \lstinline{PointManager.ChangePlantSun()},
+đồng thời \lstinline{CardCooldown} được kích hoạt với thời gian hồi chiêu:
+$$t_{\text{cooldown}} = \lstinline{so.Recharge} \times \lstinline{TimeScale}$$
+để ngăn chặn việc đặt lại cùng loại thẻ quá nhanh liên tiếp. Phe Zombie sử dụng kiến
+trúc hoàn toàn đối xứng với tài nguyên Brain và ngưỡng kiểm tra riêng
+(\lstinline{BRAIN.MINIMUM}, \lstinline{BRAIN.MAXIMUM}).
+
+\textbf{Hệ thống hợp nhất đơn vị.}
+\lstinline{MergeManager} xây dựng từ điển tra cứu công thức trong phương thức
+\lstinline{InitializeMergePlantDictionary()}: với mỗi \lstinline{PlantCardScriptableObject}
+trong danh sách \lstinline{mergePlants}, các tên nguyên liệu hợp nhất được trích xuất,
+sắp xếp theo thứ tự từ điển, rồi nạp vào
+\lstinline{mergePlantDict} như là khóa. Khi phương thức
+\lstinline{GetMergeResult(materialNames)} được gọi, danh sách nguyên liệu đầu vào được
+sắp xếp lại theo cùng tiêu chí trước khi duyệt qua từ điển để tìm khóa khớp. Nếu tìm
+thấy kết quả, \lstinline{UpdateMergeState()} cập nhật biến \lstinline{mergeState} để phản
+ánh cấp độ hợp nhất đạt được:
+$$\lstinline{mergeState} = \begin{cases}
+    1.0 & \text{nếu kết quả là } \lstinline{TwinSunflower} \\
+    2.0 & \text{nếu kết quả là } \lstinline{Repeater} \\
+    0.0 & \text{trường hợp còn lại}
+\end{cases}$$
+Biến này phục vụ cho các logic phụ thuộc cấp độ hợp nhất ở những hệ thống khác trong
+trận đấu.
+
+% ------- 4. Biện luận giải pháp -------
+\subsubsection{Biện luận giải pháp}
+
+\textbf{Thiết kế dữ liệu hướng \lstinline{ScriptableObject}.}
+Toàn bộ chỉ số đơn vị (máu, sát thương, tốc độ bắn, chi phí, thời gian hồi chiêu,
+danh sách nguyên liệu hợp nhất) được đặt trong đối tượng \lstinline{PlantCardScriptableObject},
+tách biệt hoàn toàn khỏi mã logic. Mô hình \textit{data-driven design} này cho phép
+nhà thiết kế trò chơi bổ sung đơn vị mới, điều chỉnh chỉ số, hoặc định nghĩa công
+thức hợp nhất mới mà không cần chỉnh sửa và biên dịch lại bất kỳ tệp C\# nào, giảm
+thiểu rủi ro phát sinh lỗi hồi quy.
+
+\textbf{Đảm bảo tính giao hoán trong tra cứu công thức.}
+Chiến lược sắp xếp từ điển trước khi so khớp đảm bảo rằng tổ hợp $\{A, B\}$ và
+$\{B, A\}$ luôn cho ra cùng khóa sau khi sắp xếp, loại bỏ hoàn toàn sự phụ thuộc vào
+thứ tự đầu vào của người dùng. Độ phức tạp tìm kiếm là $O(n \cdot m)$ với $n$ là số
+lượng công thức và $m$ là số nguyên liệu tối đa mỗi công thức; trong phạm vi trò chơi
+hiện tại, cả $n$ lẫn $m$ đều rất nhỏ, nên hiệu năng không phải là mối lo ngại.
+
+\textbf{Tính đối xứng kiến trúc giữa hai phe.}
+Thiết kế cặp đôi \lstinline{PlantCardController}/\\ \lstinline{PlantCardManager} và
+\lstinline{ZombieCardController}/\lstinline{ZombieCardManager} đảm bảo hai phe chia sẻ cùng
+luồng xử lý (kiểm tra hồi chiêu $\to$ khởi tạo ghost $\to$ kiểm tra tài nguyên $\to$
+đặt đơn vị) mà chỉ khác nhau ở nguồn tài nguyên và bộ \lstinline{ScriptableObject}.
+Tính đối xứng này rút ngắn thời gian kiểm tra cân bằng trò chơi, vì bất kỳ thay đổi
+luật nào cũng có thể áp dụng song song cho cả hai phe một cách nhất quán.
+
+% ============================================================
+\subsection{Hệ thống Sự kiện: Gacha Buff và Thời tiết (Event Systems)}
+% ============================================================
+
+% ------- 1. Đặt vấn đề -------
+\subsubsection{Đặt vấn đề}
+
+Các sự kiện ngẫu nhiên giữa trận --- Gacha Buff và Thời tiết --- đặt ra ba yêu cầu
+kỹ thuật có mức độ ràng buộc cao về mặt cục bộ.
+
+\textit{Thứ nhất}, các sự kiện phải kích hoạt đúng tại các mốc thời gian tỷ lệ với
+thời lượng trận đấu. Do thời lượng trận là tham số cấu hình được (không cố định ở 720
+giây), cơ chế lên lịch phải được chuẩn hóa để các mốc sự kiện tự động co giãn đồng
+đều khi thời lượng thay đổi, đảm bảo nhịp điệu tổng thể của trận đấu được bảo toàn.
+
+\textit{Thứ hai}, kết quả ngẫu nhiên của mỗi phiên Gacha hay sự kiện thời tiết phải
+được xác định tại một điểm duy nhất, sau đó phân phối đến tất cả thành phần phụ thuộc
+--- giao diện hiển thị chi phí thẻ, hệ thống AI, tính toán chiến đấu --- theo cùng
+một kết quả mà không tồn tại khoảng thời gian trung gian không nhất quán. Nếu nhiều
+thành phần độc lập tự lấy kết quả ngẫu nhiên, trạng thái trò chơi có thể phân kỳ.
+
+\textit{Thứ ba}, trong giai đoạn Gacha, đồng hồ trận đấu phải được tạm dừng để đảm
+bảo tính công bằng: người chơi không bị mất thời gian chiến đấu thực trong khi đang
+thực hiện lựa chọn buff.
+
+\textit{Lưu ý:} Cơ chế phân phối kết quả ngẫu nhiên sang máy của người chơi đối thủ
+trong chế độ PvP được xử lý bởi lớp mạng, được mô tả riêng trong chương về Hệ thống
+Mạng.
+
+% ------- 2. Kiến trúc tổng thể -------
+\subsubsection{Kiến trúc tổng thể}
+
+Hình~\ref{fig:event_local_seq} mô tả luồng cục bộ của hai loại sự kiện: phiên Gacha
+Buff đầy đủ từ khi \lstinline{TimeManager} kích hoạt đến khi buff được áp dụng vào hệ
+thống \lstinline{Balance}, và sự kiện Thời tiết từ khi\\ \lstinline{WeatherHandle} chọn ngẫu
+nhiên loại thời tiết đến khi hiệu ứng được đặt lại.
+
+\begin{figure}[htbp]
+    \centering
+     \includegraphics[width=0.9\linewidth]{Images/Chapter 4/4.1/event_local_seq.png}
+    \caption{Sơ đồ tuần tự cục bộ hệ thống sự kiện Gacha Buff và Thời tiết.}
+    \label{fig:event_local_seq}
+\end{figure}
+
+% ------- 3. Chi tiết hiện thực -------
+\subsubsection{Chi tiết hiện thực}
+
+\textbf{Bộ lên lịch sự kiện với chuẩn hóa thời gian.}
+\lstinline{TimeManager} là thành phần trung tâm điều phối tất cả sự kiện có thời hạn trong %hello
+trận đấu. Trong phương thức \lstinline{Awake()}, hệ số chuẩn hóa thời gian được tính
+theo công thức:
+$$\lstinline{TimeScale} = \frac{\lstinline{duration}}{\lstinline{BaseDuration}}
+  = \frac{\lstinline{duration}}{720}$$
+
+Từ đó, ba mốc kích hoạt Gacha được xác định dựa trên các tỷ lệ cố định:
+$$t_{\text{gacha},i} = \text{round}\!\left(\lstinline{duration} \times r_i\right),
+  \quad r \in \{0.75,\; 0.50,\; 0.25\}$$
+tương ứng với ba phần tư, nửa, và một phần tư tổng thời lượng trận. Bên cạnh Gacha,
+\lstinline{TimeManager} còn lên lịch các mốc mở lăng mộ zombie
+(\lstinline{GraveRatios} = $\{2/3,\; 1/3\}$) và bổ sung tài nguyên Brain
+(\lstinline{BrainRatios} = $\{5/6,\; 7/12,\; 5/12\}$) theo cơ chế tương tự. Tất cả sự
+kiện được thu thập vào danh sách \lstinline{\_timedEvents} và sắp xếp theo thứ tự giảm
+dần của \lstinline{triggerSecond}. Mỗi giây, phương thức \lstinline{OnSecondChanged()} duyệt
+danh sách từ chỉ số \lstinline{\_eventIndex} hiện tại và kích hoạt tất cả sự kiện có
+ngưỡng vừa bị vượt qua, đảm bảo không sự kiện nào bị bỏ sót kể cả khi có trễ khung
+hình.
+
+\textbf{Hệ thống Gacha Buff.}
+Khi đến mốc Gacha, \lstinline{TimeManager} kích hoạt\\ \lstinline{GachaManager.TriggerGacha()}.
+\lstinline{GachaManager} tạo ra ba chỉ số buff không trùng lặp từ kho buff dành riêng cho
+vai của người chơi (cây hoặc zombie), sau đó hiển thị giao diện Gacha và tạm dừng đồng
+hồ trận. Sau khi người chơi xác nhận lựa chọn, \lstinline{GachaManager} áp dụng buff vào
+hệ thống \lstinline{Balance}, kích hoạt sự kiện \lstinline{Balance.OnPlantChanged} hoặc
+\lstinline{Balance.OnZombieCostChanged}. Tất cả các thành phần đăng ký sự kiện này (hiển
+thị chi phí thẻ, module AI, v.v.) tự cập nhật đồng thời mà không cần
+\lstinline{GachaManager} biết về sự tồn tại của chúng. Ngoài ra, cơ chế \textit{reload}
+cho phép người chơi đổi tập buff không mong muốn với chi phí tài nguyên tăng lũy tiến
+theo số lần đổi $n$:
+$$C_{\text{reload},n} = C_{\text{base}} \times 2^n$$
+tạo ra quyết định chiến lược về mức độ đầu tư tài nguyên vào việc tìm kiếm buff phù
+hợp.
+
+\textbf{Hệ thống Thời tiết.}
+\lstinline{WeatherHandle} xử lý năm loại hiện tượng thời tiết, mỗi loại tác động lên các
+hệ số nhân trong \lstinline{Balance} theo cách khác nhau:
+
+\begin{itemize}
+    \item \textbf{Gió từ trái (\lstinline{LeftWindParticleSystem}):} Với cường độ
+    $c \in \{0.15,\; 0.30,\; 0.50\}$ được chọn ngẫu nhiên, tốc độ di chuyển của zombie
+    tăng $\times\!(1 + c/2)$ trong khi tốc độ bắn của cây giảm $\times\!(1 - c)$.
+
+    \item \textbf{Gió từ phải (\lstinline{RightWindParticleSystem}):} Tác động đảo chiều
+    so với gió trái: cây được lợi thế $\times\!(1 + c)$ và zombie bị bất lợi
+    $\times\!(1 - c/2)$.
+
+    \item \textbf{Mưa (\lstinline{RainParticleSystem}):} Hệ số sát thương của zombie giảm
+    xuống $\times\,0.9$, nghiêng lợi thế về phía phe cây.
+
+    \item \textbf{Tuyết (\lstinline{SnowParticleSystem}):} Tốc độ di chuyển của cả hai
+    phe đồng loạt giảm xuống $\times\,0.7$, làm chậm nhịp độ chiến đấu toàn cục.
+
+    \item \textbf{Mây (\lstinline{CloudParticleSystem}):} Tốc độ sinh tài nguyên Sun bị
+    giảm qua\\ \lstinline{Balance.DecreaseProduction()} và trạng thái sinh năng lượng mặt
+    trời chuyển sang \lstinline{sunSpawnStates.Debuff}, tác động trực tiếp đến khả năng
+    triển khai đơn vị của phe cây.
+\end{itemize}
+
+Thời gian tồn tại của mỗi hiện tượng được lấy ngẫu nhiên trong khoảng $[t_{\min},
+t_{\max}]$ rồi nhân với \lstinline{TimeScale} để đồng bộ với tốc độ trận:
+$$T_{\text{weather}} = \text{Random}(t_{\min},\; t_{\max}) \times \lstinline{TimeScale}$$
+Khi hết thời gian, \lstinline{WeatherHandle.ResetEffect()} khôi phục tất cả hệ số về giá
+trị mặc định $1.0$.
+
+% ------- 4. Biện luận giải pháp -------
+\subsubsection{Biện luận giải pháp}
+
+\textbf{Bộ lên lịch dựa trên danh sách có thứ tự.}
+Thay vì kiểm tra từng ngưỡng sự kiện bằng nhiều câu lệnh \lstinline{if} trong
+\lstinline{Update()}, \lstinline{TimeManager} xây dựng một danh sách \lstinline{\_timedEvents}
+sắp xếp giảm dần và duy trì con trỏ \lstinline{\_eventIndex}. Mỗi giây, vòng duyệt chỉ
+cần tiến con trỏ cho đến khi gặp sự kiện có ngưỡng chưa đến hạn, sau đó dừng lại. Độ
+phức tạp thực tế là $O(k)$ với $k$ là số sự kiện đến hạn trong giây đó (thường bằng
+không hoặc một), thay vì $O(n)$ với $n$ là tổng số sự kiện. Hơn nữa, khi cần bổ sung
+loại sự kiện mới, chỉ cần thêm phần tử vào danh sách mà không cần chỉnh sửa vòng duyệt.
+
+\textbf{Quản lý RNG tập trung.}
+\lstinline{GachaManager} là điểm duy nhất thực hiện lấy mẫu ngẫu nhiên cho mỗi phiên
+Gacha. Thiết kế này tuân theo nguyên tắc \textit{single source of truth}: toàn bộ logic
+ràng buộc của trò chơi (``đúng 3 buff, không trùng lặp, lấy từ kho của đúng vai'')
+được thực thi tại một nơi duy nhất. Nếu mỗi thành phần tự thực hiện lấy mẫu ngẫu nhiên
+độc lập, các ràng buộc này sẽ phải được tái hiện thực ở nhiều chỗ, tăng nguy cơ không
+nhất quán khi logic trò chơi thay đổi.
+
+\textbf{Kiến trúc hướng sự kiện cho lan truyền buff.}
+Việc truyền thay đổi buff qua sự kiện C\# (\lstinline{Balance.OnPlantChanged},
+\lstinline{Balance.OnZombieCostChanged}) thay vì gọi trực tiếp từng thành phần tạo ra sự
+phân tách mối quan tâm (\textit{separation of concerns}) rõ ràng: \lstinline{GachaManager}
+chỉ cần gọi một hàm duy nhất trên \lstinline{Balance}, trong khi tất cả các bên quan tâm
+--- giao diện hiển thị chi phí thẻ, module AI, hệ thống âm thanh --- tự đăng ký và
+phản ứng độc lập. Kiến trúc này giảm thiểu sự kết ghép chặt chẽ (\textit{tight
+coupling}) và cho phép bổ sung người quan sát mới mà không cần chỉnh sửa
+\lstinline{GachaManager}, tuân thủ nguyên tắc \textit{Open/Closed Principle}.
+
+\textbf{Cơ chế chuẩn hóa \lstinline{TimeScale}.}
+Hệ số $\lstinline{TimeScale} = \lstinline{duration} / 720$ giải quyết một bài toán thiết kế
+trò chơi quan trọng: thời lượng trận có thể cấu hình được, nhưng tất cả các mốc sự
+kiện, thời gian hồi chiêu thẻ, và thời gian tồn tại hiện tượng thời tiết đều tỷ lệ
+thuận với thời lượng thực tế qua một hệ số duy nhất. Điều này đảm bảo nhịp điệu tổng
+thể của trận đấu --- tỷ lệ thời gian xảy ra Gacha đầu tiên, mức độ ảnh hưởng tích lũy
+của thời tiết --- được bảo toàn bất kể người chơi chọn trận ngắn hay dài.
+
+
+
+\section{Hiện thực mạng}
+
+Dựa trên kiến trúc State Authority đã lựa chọn, nhóm hiện thực mạng theo hướng tập trung quyền quyết định trạng thái tại host, còn client chỉ gửi yêu cầu và chờ kết quả được phát lại. Cách tổ chức này phù hợp với đặc điểm của game PvP 1v1, nơi mọi thay đổi quan trọng như vào phòng, sẵn sàng, vào trận, đặt Plant, triệu hồi Zombie hay cập nhật tài nguyên đều cần được đồng bộ nhất quán giữa hai phía. Nếu mỗi máy tự xử lý một phần logic mạng, trạng thái rất dễ lệch nhau; vì vậy, toàn bộ hiện thực được triển khai theo nguyên tắc một phía quyết định, các phía còn lại tuân theo.
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{Images/Chapter 3b/hienthucmang/flowchartPvP.png} 
+    \caption{PvP Network Flow (Host-Authority Model)}
+    \label{fig:PvP Network Flow (Host-Authority Model)}
+\end{figure}
+
+\subsection{Quản lý vòng đời phiên chơi}
+
+Trong giai đoạn đầu của vòng đời trận đấu, hệ thống phải xử lý việc tham gia phòng và chuyển từ menu sang sảnh chờ. Điểm khó ở đây không phải là kết nối đơn thuần, mà là việc người chơi có thể thao tác quá nhanh trước khi kết nối hoàn tất. Nếu không xử lý tốt, các yêu cầu như tạo phòng hoặc tham gia phòng sẽ bị bỏ qua, khiến giao diện có cảm giác không phản hồi. Để khắc phục, hệ thống lưu lại ý định thao tác của người chơi và chỉ thực thi khi kết nối tới lobby đã sẵn sàng. Nhờ vậy, người chơi chỉ cần nhấn một lần, còn hệ thống sẽ tự hoàn tất thao tác đúng thời điểm. Cách này làm cho luồng kết nối mượt hơn và tránh được những lỗi do người chơi thao tác sớm.
+
+Sau khi vào phòng thành công, hai phía tiếp tục được đưa đến sảnh chờ. Tại đây, vấn đề quan trọng hơn xuất hiện: hai máy có thể tải scene với tốc độ rất khác nhau. Nếu một phía đã sẵn sàng còn phía kia vẫn đang tải, việc bắt đầu gameplay ngay sẽ dẫn đến tình trạng một bên đã phát sinh hành động trong khi bên còn lại chưa có đủ đối tượng để nhận hoặc hiển thị. Đây là nguyên nhân quen thuộc gây ra lỗi khởi tạo và desync trong nhiều game mạng. Vì vậy, hệ thống bổ sung một bước trung gian là scene-ready. Mỗi phía sau khi tải xong scene sẽ báo lại cho host; chỉ khi cả hai phía đều đã sẵn sàng, host mới cho phép bước vào gameplay chính thức. Việc đặt host ở vị trí quyết định ở bước này là cần thiết, vì nó tạo ra một mốc chung cho cả hai máy thay vì để mỗi máy tự đoán thời điểm bắt đầu.
+
+Khi trận đấu bắt đầu, toàn bộ hành động gameplay được điều phối theo một luồng thống nhất: phía không giữ quyền quyết định sẽ gửi yêu cầu, host kiểm tra hợp lệ, rồi host phát kết quả lại cho tất cả. Nếu chỉ cho client gửi lệnh trực tiếp và tự cập nhật trạng thái tại máy của mình, hai phía rất dễ hiểu khác nhau về cùng một hành động. Chẳng hạn, một cây có thể được coi là đã đặt thành công ở một phía nhưng lại chưa tồn tại ở phía còn lại nếu yêu cầu không được xác nhận rõ ràng. Bởi vậy, mỗi thao tác trong trận đều cần đi qua một bước kiểm tra của host trước khi trở thành trạng thái chính thức.
+
+\subsection{Luồng RPC và mẫu Request-Process-Broadcast}
+
+Trong thực tế triển khai, yêu cầu từ client không được xem như kết quả cuối cùng mà chỉ là một ý định cần được xác nhận. Điều này đặc biệt quan trọng với các thao tác có ảnh hưởng trực tiếp đến trạng thái trận đấu, chẳng hạn như đặt một cây lên bảng. Nếu hệ thống cho phép client tự kết luận rằng thao tác đã thành công, trong khi host chưa kiểm tra hoặc chưa xác nhận, tình trạng lệch trạng thái sẽ rất dễ xảy ra. Vì vậy, hệ thống triển khai một luồng ba bước gồm request, process và broadcast. Request là phần client gửi ý định; process là phần host xác thực và quyết định; broadcast là phần host phát kết quả đã được chốt cho cả hai phía.
+
+Điểm đáng chú ý của cách làm này nằm ở chỗ nó buộc mọi thay đổi quan trọng phải đi qua một nguồn chân lý duy nhất. Host không chỉ là nơi tiếp nhận tín hiệu, mà còn là nơi kiểm tra xem hành động đó có hợp lệ hay không. Một vị trí đặt cây có thể hợp lệ trên máy của người chơi này nhưng lại không hợp lệ trên trạng thái chung của trận đấu, vì nó đã bị một hành động khác chiếm mất trước đó. Cũng tương tự, một tài nguyên tưởng như đủ ở client có thể không còn đủ ở host nếu có sự kiện tiêu hao xảy ra trước đó. Việc xác thực tại host giúp loại bỏ những hiểu nhầm như vậy và giữ cho trạng thái cuối cùng luôn thống nhất.
+
+Khi một cây được đặt thành công, host không dừng lại ở việc tạo cây tại máy của mình mà còn phát broadcast để hai phía cùng nhận được thông tin giống nhau. Điều này có ý nghĩa rất lớn trong việc đồng bộ hiển thị, vì cả hai bên phải nhìn thấy cùng một loại cây, ở cùng một vị trí, với cùng một định danh để các thao tác về sau như xóa, nâng cấp hay ghép cây đều có thể tiếp tục bám theo đúng đối tượng đó. Nếu không có cơ chế broadcast rõ ràng, mỗi phía có thể hiểu khác nhau về cùng một unit, và mọi thao tác sau đó sẽ ngày càng lệch.
+
+\subsection{Tổ chức các Sync Manager chuyên biệt}
+
+Để tránh việc toàn bộ logic mạng bị dồn vào một khối duy nhất, nhóm tách hiện thực thành nhiều Sync Manager (module quản lý đồng bộ). Cách tổ chức này phản ánh đúng tính chất của gameplay: Plant, Zombie, buff, bộ bài, tài nguyên và thời gian là những nhóm dữ liệu khác nhau, có nhịp cập nhật khác nhau và có vòng đời khác nhau. Nếu gom tất cả vào một lớp, mã nguồn sẽ trở nên nặng nề, khó đọc và khó sửa, đặc biệt khi cần theo dõi một lỗi nhỏ trong một nhóm dữ liệu cụ thể. Việc chia nhỏ giúp mỗi thành phần có phạm vi trách nhiệm rõ ràng và tạo điều kiện để bảo trì lâu dài.
+
+PlantNetworkSync là ví dụ điển hình cho cách tổ chức này. Đây không chỉ là lớp dùng để sinh cây, mà còn là nơi host theo dõi toàn bộ vòng đời của Plant, từ lúc xuất hiện, được cập nhật chỉ số, cho đến khi bị xóa hoặc ghép. Việc giữ lại danh sách theo dõi riêng cho từng cây là cần thiết vì host phải có khả năng truy xuất nhanh khi một hành động mới cần tác động vào đúng cây đó. Nếu không có cơ chế theo dõi như vậy, host sẽ phải quét qua toàn bộ scene mỗi khi cần cập nhật một cây cụ thể, vừa tốn hiệu năng vừa khó đảm bảo tính chính xác.
+
+Với Zombie, cách xử lý cũng tương tự về nguyên tắc nhưng khác về nhịp độ. Zombie di chuyển liên tục nên nếu truyền mọi thay đổi vị trí với tần suất quá cao, băng thông sẽ nhanh chóng bị quá tải. Vì vậy, hệ thống chỉ gửi những mốc cập nhật cần thiết theo chu kỳ, còn phía client sẽ làm mịn chuyển động bằng nội suy để giữ cảm giác tự nhiên. Đây là một lựa chọn hợp lý vì nó cân bằng giữa tính chính xác của trạng thái và chi phí truyền tải. Những hiệu ứng hình ảnh đơn thuần như animation, particle hay âm thanh lại có thể được xử lý cục bộ vì chúng không làm thay đổi logic cốt lõi. Nhờ đó, mạng chỉ phải gánh các dữ liệu thật sự cần đồng bộ.
+
+BuffSync được đặt ở nhóm riêng vì buff có bản chất khác với unit thông thường. Buff không di chuyển, không va chạm, nhưng lại thay đổi trực tiếp luật chơi hoặc chỉ số của nhiều đối tượng cùng lúc. Nếu buff bị trộn chung với Plant hay Zombie, rất dễ sinh ra các xung đột trạng thái khó kiểm soát, trong khi thực tế buff cần một luồng rất rõ: host xác định loại buff nào được chọn, phía nào được hưởng buff. Khi tách riêng, buff có thể được đồng bộ như một trạng thái độc lập thay vì bị phụ thuộc vào vòng đời của unit.
+
+Đồng bộ bộ bài được xử lý riêng qua DeckStateSync, nhưng cần lưu ý rằng đây chỉ là nơi lưu trữ trạng thái quân bài của mỗi người chơi, chứ không phải là cơ chế quản lý deck mechanics trong gameplay. Chức năng chính của nó là hỗ trợ tình huống late-join: nếu một người chơi vào phòng sau khi đối thủ đã bắt đầu chọn bài, người chơi vào muộn có thể ngay lập tức thấy deck hiện tại của đối thủ thông qua việc đọc trạng thái đã lưu. Hệ thống sử dụng polling (kiểm tra mỗi 0.2 giây) để phát hiện thay đổi trong trạng thái, thay vì dựa vào các lần broadcast RPC riêng lẻ. Điều này giúp người chơi hiển thị đúng deck của đối thủ từ khi vào scene, tránh trạng thái lệch trong giai đoạn chuẩn bị trận.
+
+Các nhóm dữ liệu như tài nguyên và thời gian cũng được xử lý theo cùng một nguyên tắc. Tài nguyên phải thuộc quyền kiểm soát của host để tránh việc client tự ý thay đổi rồi làm sai luật chơi. Thời gian trận đấu cũng phải đồng bộ theo một nguồn chung, vì chỉ cần hai máy lệch mốc thời gian là các sự kiện theo thời gian như kích hoạt buff hay kết thúc trận sẽ không còn trùng khớp. Khi nhìn tổng thể, có thể thấy cách chia Sync Manager không chỉ để mã nguồn rõ ràng hơn, mà thực chất là để đảm bảo mỗi nhóm trạng thái đều có đúng cơ chế kiểm soát phù hợp với bản chất của nó.
+
+Ngoài các manager chính nêu trên, nhóm còn giữ một manager điều phối tổng để các yêu cầu từ gameplay không bị rải trực tiếp xuống từng nhóm dữ liệu. Cách này giúp UI, AI hoặc các hệ thống con khác chỉ cần gọi một đầu mối chung, thay vì phải tự biết chính xác thao tác nào thuộc Plant, thao tác nào thuộc Zombie, buff hay tài nguyên. Nếu không có lớp điều phối này, luồng gọi sẽ bị phân mảnh, và mỗi nơi trong mã nguồn lại phải tự quyết định mình nên gửi yêu cầu đến đâu.
+
+
+Nếu tách thành ít Sync Manager hơn so với hiện tại, các nhóm dữ liệu sẽ bị dồn lại và mất đi tính độc lập cần thiết. Chẳng hạn, Plant và Zombie có cùng bản chất là unit, nhưng vòng đời của chúng không giống nhau: Plant gắn với ô lưới, ghép và stat, còn Zombie gắn với di chuyển, va chạm và tấn công liên tục. Buff lại là một lớp trạng thái khác, chủ yếu tác động lên luật hoặc chỉ số, còn bộ bài là một cấu trúc quản lý nhịp rút và sử dụng lá. Tài nguyên và thời gian lại là hai loại trạng thái toàn cục hoàn toàn khác. Việc tách riêng như hiện tại giúp mỗi phần bám sát đúng nhịp thay đổi của trận đấu.
+
+Ngược lại, nếu tách thành nhiều module hơn nữa, ví dụ chia Plant thành quá nhiều lớp nhỏ hoặc tách từng hiệu ứng riêng thành một manager riêng, hệ thống sẽ bị phân mảnh. Khi đó, một hành động đơn giản như đặt cây có thể phải đi qua quá nhiều điểm trung gian, khiến việc đọc luồng xử lý trở nên khó hơn. Vì vậy, nhóm giữ mức phân chia hiện tại ở mức cân bằng giữa tính module và tính liền mạch của luồng gameplay.
+
+
+\subsection{Tối ưu hóa và xử lý các trường hợp biên}
+
+Một hệ thống mạng thời gian thực không chỉ cần đúng về mặt logic mà còn phải đủ nhẹ để vận hành ổn định trong suốt trận đấu. Nếu cứ gửi cập nhật liên tục cho mọi thay đổi, đặc biệt là với các đối tượng di chuyển như Zombie, lượng dữ liệu sẽ tăng rất nhanh và dễ gây nghẽn mạng. Vì vậy, hệ thống không chọn cách đồng bộ dày đặc theo từng frame, mà chỉ phát các mốc cần thiết theo chu kỳ. Cách làm này làm giảm khối lượng truyền tải mà vẫn giữ được độ chính xác đủ dùng cho trải nghiệm người chơi. Phía client sau đó dùng nội suy để lấp khoảng trống giữa các mốc cập nhật, nhờ đó chuyển động vẫn mượt mà mà không cần bơm quá nhiều gói tin.
+
+Bên cạnh đó, nhóm cũng chủ động không đưa những hiệu ứng chỉ mang tính trình diễn lên mạng. Những animation, particle hay âm thanh chỉ dùng để tăng cảm giác phản hồi cho người chơi thì không cần phải broadcast. Việc giữ chúng ở mức cục bộ giúp mạng chỉ tập trung vào những thông tin quan trọng như vị trí, chỉ số, tài nguyên hoặc trạng thái sống chết của unit. Đây là cách giảm tải hiệu quả vì nó loại bỏ dữ liệu thừa mà không làm ảnh hưởng đến tính nhất quán của gameplay.
+
+Trong trường hợp hiếm khi một broadcast bị trễ hoặc một người chơi tham gia muộn, hệ thống cần một cơ chế để tránh lệch trạng thái kéo dài. Vì vậy, ngoài luồng sự kiện chính, nhóm luôn đặt mục tiêu rằng trạng thái cuối cùng phải có thể được tái tạo lại từ thông tin hiện có trên host. Điều này đặc biệt quan trọng với những phần như Plant, Zombie, buff và tài nguyên, nơi chỉ cần một phía thiếu thông tin là kết quả hiển thị sẽ khác ngay. Dù phạm vi của đề tài không đi sâu vào các cơ chế phục hồi phức tạp, cách tổ chức hiện tại vẫn đủ để đảm bảo trận đấu 1v1 hoạt động ổn định trong điều kiện bình thường.
+
+\subsection{Kết luận}
+
+Hiện thực mạng của nhóm được xây dựng dựa trên nguyên tắc State Authority, trong đó host giữ quyền quyết định trạng thái, và các client gửi yêu cầu qua RPC rồi nhận kết quả đã được xác nhận. Luồng request-process-broadcast giúp các hành động quan trọng luôn đi qua một nguồn chân lý duy nhất, còn việc chia thành nhiều Sync Manager giúp mỗi nhóm dữ liệu có cơ chế kiểm soát riêng phù hợp với đặc điểm của nó. Nhờ cách tổ chức này, hệ thống vừa giữ được tính nhất quán trong gameplay, vừa tránh được việc mã nguồn bị dàn trải hoặc khó bảo trì. Với phạm vi PvP 1v1 của đề tài, đây là hướng hiện thực cân bằng giữa độ chặt chẽ của đồng bộ mạng và tính khả thi khi triển khai thực tế.
+
+
+
+\section{Hiện thực AI}
+Phần hiện thực AI của đồ án được xây dựng theo hướng tách biệt giữa môi trường huấn luyện, logic mô phỏng trận đấu và mô hình học tăng cường. Cách tổ chức này giúp hệ thống vừa giữ được cấu trúc tương tác cơ bản của Reinforcement Learning, vừa không làm trộn lẫn thuật toán huấn luyện với các chi tiết gameplay cụ thể. Agent nhận observation từ môi trường, chọn action dựa trên Q-Network và action mask, sau đó môi trường cập nhật trạng thái trận đấu, trả về reward và observation mới.
+
+Cách tiếp cận này có sự tương đồng với hướng hiện  thực của Blondiaux và cộng sự trong Plants vs. Zombies, nơi nhóm tác giả xây dựng một game engine mô phỏng PvZ và liên kết nó với môi trường OpenAI Gym để huấn luyện agent bằng các phương pháp DQN/DDQN~\cite{blondiaux2021pvzrl}. Tuy nhiên, trong đồ án này, môi trường được mở rộng theo hướng đối kháng hai phe, bao gồm cả Plant agent và Zombie agent, đồng thời bổ sung thêm các cơ chế đặc thù như grave, merge, weather, tài nguyên riêng cho từng phe và nhiều kịch bản huấn luyện khác nhau.
+\subsection{Hiện thực môi trường huấn luyện và cơ chế tương tác với agent}
+\subsubsection{Môi trường huấn luyện}
+Môi trường huấn luyện được hiện thực chủ yếu thông qua hai lớp \lstinline{PVZEnv} và \lstinline{Scene}. Trong đó, \lstinline{PVZEnv} đóng vai trò là lớp giao tiếp với agent theo chuẩn Gymnasium, tạo observation, tạo action mask và trả kết quả về cho quá trình huấn luyện. Ngược lại, \lstinline{Scene} lưu trữ và cập nhật trạng thái runtime của trận đấu, bao gồm plant, zombie, grave, projectile, base, grid, tài nguyên, weather và các bộ đếm reward.
+
+Việc tách \lstinline{PVZEnv} và \lstinline{Scene} giúp tránh dồn toàn bộ logic game vào một lớp môi trường duy nhất. \lstinline{PVZEnv} chỉ điều phối luồng tương tác học tăng cường, còn logic mô phỏng chi tiết được xử lý trong \lstinline{Scene} và các lớp gameplay liên quan. Tuy nhiên, cách tách này cũng tạo ra sự phụ thuộc nhất định: các hàm như \lstinline{_get_obs()}, \lstinline{mask_available_actions()} và phần tính reward trong \lstinline{PVZEnv} vẫn phải đọc trạng thái nội bộ từ \lstinline{Scene}. Vì vậy, khi thay đổi cấu trúc lưu trữ hoặc logic cập nhật trong \lstinline{Scene}, các hàm trên cần được kiểm tra lại để tránh làm sai lệch trạng thái mà agent quan sát được.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.975\linewidth]{Images/Diagram/class_diagram_env.png}
+    \caption{Class diagram tổng quan của phần hiện thực môi trường.}
+    \label{fig:env-class-diagram}
+\end{figure}
+
+Hình~\ref{fig:env-class-diagram} mô tả cách các lớp chính trong mã nguồn phối hợp với nhau. Sơ đồ này dùng để tóm tắt cấu trúc hiện thực của môi trường. Trong đó, \lstinline{PVZEnv} giữ tham chiếu đến \lstinline{Scene}, còn \lstinline{Scene} quản lý các nhóm đối tượng gameplay như \lstinline{Plant}, \lstinline{Zombie}, \lstinline{Grave}, \lstinline{Projectile}, \lstinline{Base} và \lstinline{Grid}.
+
+Ở đầu mỗi episode, hàm \lstinline{reset()} tạo lại toàn bộ \lstinline{Scene}, đặt lại bộ đếm frame, trạng thái \lstinline{pending_merge}, reward tích lũy và các biến thống kê. Việc reset toàn bộ scene là cần thiết để đảm bảo mỗi episode bắt đầu từ một trạng thái nhất quán, không bị ảnh hưởng bởi zombie, projectile, cooldown hoặc reward còn sót lại từ episode trước.
+
+Observation được tạo bởi hàm \lstinline{_get_obs()} bằng cách đọc trạng thái hiện tại từ \lstinline{Scene} và mã hóa thành một vector số. Vector này gồm các nhóm thông tin chính như lưới plant, lưới zombie, grave mask, máu base, tài nguyên, trạng thái merge, trạng thái card và weather. Việc mã hóa observation dưới dạng vector đặc trưng được tham khảo từ cách Blondiaux và cộng sự biểu diễn môi trường PvZ cho agent RL, trong đó trạng thái bao gồm thông tin về lưới plant, tài nguyên sun, trạng thái khả dụng của plant và tổng HP zombie trên từng ô lưới ~\cite{blondiaux2021pvzrl}. Trên cơ sở đó, đồ án mở rộng observation để phản ánh đầy đủ hơn bối cảnh hai phe, bao gồm plant grid, zombie grid, grave mask, tài nguyên, base HP, thời gian, thời tiết và vector khả dụng của hành động.
+
+Bên cạnh observation, môi trường còn hiện thực \lstinline{mask_available_actions()} để loại bỏ các action không hợp lệ tại trạng thái hiện tại. Cơ chế này cần thiết vì action space được định nghĩa cố định, trong khi nhiều action chỉ hợp lệ khi thỏa các điều kiện nhất định. Blondiaux và cộng sự cũng xem illegal actions là một thách thức quan trọng trong môi trường PvZ RL, do agent có thể chọn các hành động như đặt plant lên ô đã bị chiếm, hành động khi không đủ tài nguyên hoặc khi plant còn cooldown~\cite{blondiaux2021pvzrl}. Trong đồ án này, các ràng buộc tương tự được mã hóa trực tiếp vào action mask để agent chỉ tối ưu trên các hành động có thể thực thi.
+
+Sau khi nhận observation và action mask, agent chọn một action hợp lệ rồi truyền action đó trở lại môi trường thông qua hàm \lstinline{step(action)}. Tại đây, action vẫn chỉ là một chỉ số rời rạc trong action space, nên môi trường cần một bước trung gian để chuyển chỉ số này thành hành vi cụ thể trong game. Bước trung gian đó được hiện thực trong hàm \lstinline{_take_action()}. Hàm này giải mã action thành loại thao tác tương ứng, chẳng hạn \lstinline{noop}, đặt plant thường, hoặc chọn nguồn/đích trong cơ chế merge.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\linewidth]{Images/Diagram/action_handle.png}
+    \caption{Sequence diagram mô tả quá trình xử lý action của agent.}
+    \label{fig:env_action}
+\end{figure}
+
+Luồng xử lý action của PVZEnv được thể hiện trong Hình~\ref{fig:env_action}. Trước khi \lstinline{step(action)} được gọi, action mask đã được dùng để giới hạn tập action hợp lệ mà agent có thể chọn. Sau đó, action được truyền vào \lstinline{PVZEnv} dưới dạng một chỉ số rời rạc trong action space. Vì chỉ số này chưa trực tiếp tương ứng với hành vi gameplay cụ thể, môi trường sử dụng hàm \lstinline{_take_action()} để giải mã và áp dụng action lên trạng thái hiện tại của \lstinline{Scene}. Nếu action là \lstinline{noop}, môi trường không thay đổi bố trí plant. Nếu action là đặt plant thường, môi trường kiểm tra các điều kiện hợp lệ như tài nguyên, cooldown, ô trống và grave trước khi thêm plant vào scene. Nếu action liên quan đến plant nâng cấp, môi trường xử lý thông qua cơ chế hai bước bằng biến \lstinline{pending_merge}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\linewidth]{Images/Diagram/env_scene.png}
+    \caption{Sequence diagram mô tả quá trình mô phỏng một frame trong \lstinline{Scene.step()}.}
+    \label{fig:env_scene}
+\end{figure}
+
+Hình~\ref{fig:env_scene} mô tả quá trình mô phỏng một frame bên trong \lstinline{Scene.step()}. Sau khi action đã được áp dụng, \lstinline{PVZEnv} gọi \lstinline{Scene.step()} để mô phỏng một frame tiếp theo của trận đấu. Bên trong \lstinline{Scene.step()}, các nhóm đối tượng gameplay được cập nhật lần lượt. Plant có thể sinh tài nguyên hoặc tấn công, zombie có thể di chuyển hoặc đánh plant, grave có thể sinh zombie hoặc brain, projectile xử lý di chuyển và va chạm, còn base nhận sát thương và sinh zombie hoặc brain. Ngoài ra, scene cũng cập nhật các sự kiện định kỳ như sinh tài nguyên, spawn zombie hoặc grave, xóa object đã chết và cập nhật trạng thái grid.
+
+Việc mô phỏng môi trường theo frame và sử dụng frame rate thấp trong giai đoạn huấn luyện được lựa chọn nhằm giảm chi phí tính toán và tăng tốc quá trình thu thập trải nghiệm. Cách làm này tương đồng với Blondiaux và cộng sự, khi nhóm tác giả sử dụng frame rate 2 FPS cho môi trường PvZ RL để tăng tốc huấn luyện mà vẫn giữ được nhịp ra quyết định hợp lý so với hành vi người chơi~\cite{blondiaux2021pvzrl}. Trong đồ án này, \lstinline{Scene.step()} đóng vai trò mô phỏng một đơn vị thời gian rời rạc của trận đấu, phù hợp với cách agent quan sát, hành động và nhận phản hồi theo từng bước.
+
+Sau khi \lstinline{Scene.step()} kết thúc, \lstinline{PVZEnv} tổng hợp reward, kiểm tra điều kiện kết thúc episode và tạo observation mới. Reward gồm cả tín hiệu kết quả và các thành phần trung gian như tiêu diệt zombie, gây sát thương, bảo vệ base hoặc penalty khi trạng thái phòng thủ xấu đi. Việc dùng reward trung gian giúp giảm tình trạng reward quá thưa, nhưng cũng cần được điều chỉnh cẩn thận để tránh agent học các hành vi lệch mục tiêu.
+
+Cuối cùng, môi trường trả về \lstinline{obs}, \lstinline{reward}, \lstinline{terminated}, \lstinline{truncated} và \lstinline{info}. Trong đó, \lstinline{terminated} biểu thị trận đấu kết thúc theo logic game, còn \lstinline{truncated} biểu thị episode bị dừng do đạt giới hạn frame. Đồng thời, action mask mới cũng được tạo lại để agent sử dụng ở bước kế tiếp. Tóm lại, luồng hiện thực chính của môi trường là:
+\[
+obs_t, mask_t
+\rightarrow
+action_t
+\rightarrow
+\lstinline{_take_action()}
+\rightarrow
+\lstinline{Scene.step()}
+\rightarrow
+reward_t, obs_{t+1}, mask_{t+1}.
+\]
+\subsubsection{Các biến thể môi trường và cơ chế tạo kịch bản huấn luyện
+}
+% Đổi sang bảng tóm tắt
+Trong hiện thực, hệ thống sử dụng các lớp con kế thừa từ lớp cha để tạo hành vi tấn công cho zombie. Lớp cha cung cấp các hàm chung như xác định phase hiện tại, tìm lane yếu nhất, tìm hai lane yếu nhất, chọn loại zombie theo trọng số và thực hiện spawn zombie hoặc grave nếu đủ brain. Các spawner tương ứng với các kịch bản kế thừa từ lớp này để thay đổi chiến thuật sinh zombie.
+\small
+\renewcommand{\arraystretch}{1.25}
+\setlength{\tabcolsep}{4pt}
+\setlength{\LTleft}{0pt}
+\setlength{\LTright}{0pt}
+
+\begin{longtable}{|
+    >{\RaggedRight\arraybackslash}p{0.17\textwidth}|
+    >{\RaggedRight\arraybackslash}p{0.39\textwidth}|
+    >{\RaggedRight\arraybackslash}p{0.36\textwidth}|
+}
+\caption{Các kịch bản huấn luyện Plant}
+\label{tab:plant-training-scenarios} \\
+
+\hline
+\textbf{Kịch bản}
+& \textbf{Cơ chế hoạt động}
+& \textbf{Mục đích huấn luyện / đánh giá} \\
+\hline
+\endfirsthead
+
+\hline
+\textbf{Kịch bản}
+& \textbf{Cơ chế hoạt động}
+& \textbf{Mục đích huấn luyện / đánh giá} \\
+\hline
+\endhead
+
+\hline
+\endfoot
+
+\hline
+\endlastfoot
+
+\lstinline{empty}
+& Mặc dù tên là \lstinline{empty}, môi trường này không có nghĩa là không có zombie. Đây là kịch bản có áp lực đơn giản hơn, thường ưu tiên sinh zombie ở lane giữa nếu lane đó chưa có zombie, sau đó chuyển sang lane yếu nhất của đội hình plant.
+& Tạo điều kiện cho agent học các hành vi nền tảng như đặt \lstinline{sunflower}, xây dựng tuyến phòng thủ ban đầu và phản ứng với zombie trong điều kiện áp lực thấp. \\
+\hline
+
+\lstinline{split}
+& Ở mỗi lần cập nhật chiến thuật, spawner tìm hai lane yếu nhất của plant và sinh zombie luân phiên hoặc ngẫu nhiên trên hai lane này. Trong một số giai đoạn đầu, spawner có thể tăng xác suất sinh \lstinline{pole} để tạo áp lực vượt phòng thủ.
+& Buộc agent phải phân bổ tài nguyên trên nhiều lane, thay vì chỉ tập trung phòng thủ ở một điểm duy nhất. \\
+\hline
+
+\lstinline{focus}
+& Spawner liên tục xác định lane yếu nhất hiện tại và tập trung sinh zombie vào lane đó. Ở phase khó hơn, kịch bản này có thể sinh các đơn vị mạnh như \lstinline{garg} hoặc \lstinline{grave3} với xác suất cao hơn.
+& Kiểm tra khả năng nhận biết lane nguy hiểm và phản ứng nhanh trước nguy cơ bị xuyên thủng cục bộ. \\
+\hline
+
+\lstinline{mix}
+& Thay vì cố định một kiểu tấn công, spawner chọn giữa ba chiến thuật \lstinline{empty}, \lstinline{split} và \lstinline{focus} theo xác suất phụ thuộc vào phase hiện tại. Ở phase đầu, xác suất chọn chiến thuật đơn giản cao hơn; về sau, xác suất chọn \lstinline{split} hoặc \lstinline{focus} tăng lên. Ngoài ra, spawner có thể thay đổi chiến thuật dựa trên trạng thái thực tế của sân đấu.
+& Tạo môi trường có tính thích nghi cao hơn các kịch bản đơn lẻ, giúp agent học cách đối phó với nhiều kiểu áp lực khác nhau trong cùng một quá trình huấn luyện. \\
+\hline
+
+\texttt{\seqsplit{high\_pressure}}
+& Tạo áp lực mạnh hơn bằng cách tăng cường các đợt tấn công vào nhiều lane và đưa các zombie nguy hiểm vào sớm hơn.
+& Kiểm tra khả năng sống sót của agent khi lượng threat tăng nhanh và yêu cầu phòng thủ phải được xây dựng kịp thời. \\
+\hline
+
+\lstinline{starvation}
+& Khác với các kịch bản chỉ thay đổi spawner, \lstinline{starvation} thay đổi trực tiếp điều kiện tài nguyên. Scene chỉ bắt đầu với 25 sun thay vì 50 sun, đồng thời bộ đếm sinh sun tự nhiên bị kéo dài khoảng 2.5 lần.
+& Buộc agent học cách quản lý kinh tế trong điều kiện thiếu tài nguyên, ưu tiên \lstinline{sunflower} hoặc các hành động phòng thủ có hiệu quả cao hơn thay vì đặt plant dàn trải. \\
+\hline
+
+\lstinline{asymmetric}
+& Tạo áp lực lệch giữa các lane, thường tập trung phần lớn zombie vào một hoặc hai lane trọng điểm.
+& Mô phỏng tình huống một số lane bị đe dọa nặng trong khi các lane khác vẫn chưa hoàn toàn an toàn. Agent cần học cách ưu tiên lane nguy hiểm mà không bỏ qua toàn bộ phần còn lại của sân đấu. \\
+\hline
+
+\texttt{\seqsplit{mix\_hardcore}}
+& Đây là kịch bản khó nhất. Khác với \lstinline{mix}, lớp này không chỉ trộn ba chiến thuật cơ bản mà còn chọn ngẫu nhiên một kịch bản ở đầu mỗi episode. Các kịch bản bao gồm \lstinline{empty}, \lstinline{split}, \lstinline{focus}, \lstinline{mix}, \lstinline{high_pressure}, \lstinline{starvation} và \lstinline{asymmetric}. Với mỗi episode, môi trường có thể thay đổi cả spawner, lượng sun ban đầu và tốc độ sinh sun tự nhiên.
+& Đóng vai trò như benchmark đánh giá khả năng tổng quát của agent trên nhiều dạng áp lực khác nhau. \\
+
+\end{longtable}
+\normalsize
+
+Các lớp môi trường được ánh xạ thông qua một bảng trung gian. Khi huấn luyện multi-phase, hệ thống chỉ cần truyền tên phase, sẽ có hàm trả về lớp môi trường tương ứng. Cách tổ chức này giúp quy trình huấn luyện có thể chuyển đổi kịch bản mà không cần thay đổi thuật toán DDQN, replay buffer hay Q-Network.
+
+Tóm lại, các biến thể môi trường trong hiện thực được xây dựng bằng cơ chế kế thừa từ một lớp cơ sở và khác nhau ở chiến lược sinh zombie hoặc điều kiện tài nguyên. Cách làm này giúp tái sử dụng toàn bộ logic gameplay chung, đồng thời tạo được nhiều phân phối trạng thái khác nhau cho quá trình huấn luyện. Các kịch bản đơn giản giúp agent học hành vi nền tảng, các kịch bản split/focus giúp rèn kỹ năng phân bổ và phản ứng theo lane, còn các kịch bản hardcore giúp kiểm tra khả năng chịu áp lực và khái quát hóa của chính sách.
+\subsection{Hiện thực dữ liệu kinh nghiệm}
+Trong quá trình huấn luyện DDQN, các trải nghiệm mà agent thu được sau mỗi bước tương tác với môi trường không được dùng để cập nhật mô hình ngay theo đúng thứ tự thời gian. Thay vào đó, những trải nghiệm này được lưu vào Replay Buffer và được lấy mẫu lại theo từng mini-batch trong quá trình huấn luyện. Cách làm này giúp giảm sự phụ thuộc giữa các trạng thái liên tiếp, vì trong game, các frame gần nhau thường có mức độ tương đồng cao. Nếu mô hình học trực tiếp theo thứ tự xuất hiện của dữ liệu, quá trình cập nhật có thể bị lệch theo một chuỗi tình huống ngắn thay vì học được chính sách tổng quát hơn.
+
+Việc sử dụng replay memory và mini-batch update là thành phần quan trọng trong các mô hình thuộc họ DQN/DDQN. Trong môi trường PvZ RL, Blondiaux và cộng sự cũng sử dụng replay memory kết hợp với chiến lược chọn hành động $\epsilon$-greedy để huấn luyện agent ~\cite{blondiaux2021pvzrl}. Điều này phù hợp với đặc điểm của PvZ, nơi trạng thái liên tiếp có tính tương quan cao và reward thường không xuất hiện ngay sau hành động.
+
+So với replay memory cơ bản, nhóm quyết định mở rộng dữ liệu được lưu trong mỗi transition. Cụ thể, một transition không chỉ gồm trạng thái, hành động, phần thưởng và trạng thái kế tiếp, mà còn lưu thêm thông tin kết thúc episode và action mask ở cả hai thời điểm trước và sau khi thực hiện hành động:
+\[
+(obs_{t}, a_{t}, r_{t}, obs_{t+1}, d_t, m_t, m_{t+1})
+\]
+Trong đó, $obs_t$ là observation tại thời điểm agent chọn hành động, $a_t$ là action id được thực hiện, $r_t$ là reward nhận được, $obs_{t+1}$ là observation sau khi môi trường cập nhật, và $d_t$ cho biết episode đã kết thúc hay chưa. Hai thành phần $m_t$ và $m_{t+1}$ lần lượt là action mask của trạng thái hiện tại và trạng thái kế tiếp.
+
+Việc lưu thêm action mask là một cải tiến quan trọng vì trong môi trường Plants vs. Zombies, tập hành động hợp lệ thay đổi liên tục theo trạng thái game, phụ thuộc vào tài nguyên, cooldown, vị trí trống trên grid và các ràng buộc khác. Nếu Replay Buffer chỉ lưu observation mà không lưu mask, khi huấn luyện lại từ transition cũ, hệ thống phải tái dựng tập hành động hợp lệ từ observation. Cách này vừa tốn thêm xử lý, vừa dễ phát sinh sai lệch nếu observation không chứa đủ mọi thông tin cần thiết để khôi phục chính xác mask tại thời điểm transition được tạo ra. Bằng cách lưu trực tiếp $m_t$ và $m_{t+1}$, buffer giữ lại đúng bối cảnh hành động của agent tại thời điểm trải nghiệm được thu thập.
+
+Cải tiến này cũng giúp quá trình cập nhật DDQN nhất quán hơn với luật của môi trường. Khi model học lại từ một transition cũ, mask của trạng thái kế tiếp đã có sẵn để bước tính target chỉ xét những hành động thực sự hợp lệ. Nhờ đó, hệ thống tránh được trường hợp mô hình đánh giá cao một hành động có Q-value lớn nhưng trên thực tế không thể thực hiện trong game. Đây là điểm mở rộng quan trọng so với cách xử lý illegal actions cơ bản trong các môi trường PvZ RL trước đó ~\cite{blondiaux2021pvzrl}.
+
+Bên cạnh việc mở rộng nội dung transition, Replay Buffer của hệ thống còn được cải tiến theo hướng Prioritized Experience Replay. Thay vì lấy mẫu từ tất cả các transition, buffer ưu tiên lấy lại những trải nghiệm mà mô hình còn dự đoán sai nhiều. Mức độ sai lệch này được đo bằng TD-error:
+\[
+\delta_i = y_i - Q_{\text{online}}(s_i, a_i)
+\]
+Trong đó, $y_i$ là giá trị mục tiêu của transition i, còn $Q_{\text{online}}(s_i, a_i)$ là giá trị Q hiện tại mà online network dự đoán cho hành động đã thực hiện. Nếu $|\delta_i|$ lớn, điều đó cho thấy mô hình vẫn chưa học tốt tình huống này, nên transition đó cần có xác suất được chọn cao hơn.
+
+Mỗi transition được gán một priority $p_i$. Xác suất lấy mẫu transition i được tính theo công thức:
+\[
+P(i) =
+\frac{p_i^\alpha}
+{\sum_j p_j^\alpha}
+\]
+Trong đó, $\alpha$ điều khiển mức độ ưu tiên. Khi $\alpha$ = 0, việc lấy mẫu tuân theo phân phối đều; khi $\alpha$ lớn hơn, các transition có priority cao sẽ được chọn thường xuyên hơn. Sau mỗi lần cập nhật network, priority của các transition trong mini-batch được cập nhật lại dựa trên TD-error mới:
+\[
+p_i \leftarrow |\delta_i| + \varepsilon
+\]
+Hằng số nhỏ $\varepsilon$ được thêm vào để đảm bảo không có transition nào có priority bằng 0. Nhờ đó, những tình huống khó vẫn được ưu tiên học lại, còn các transition khác vẫn có cơ hội được lấy mẫu.
+
+Tuy nhiên, lấy mẫu theo priority làm thay đổi phân phối dữ liệu so với phân phối ban đầu trong môi trường. Để giảm sai lệch này, hệ thống sử dụng importance-sampling weight cho mỗi transition được lấy mẫu:
+\[
+w_i =
+\left(
+\frac{1}{N \cdot P(i)}
+\right)^\beta
+\]
+Trong đó, N là số lượng transition hiện có trong buffer, P(i) là xác suất lấy mẫu của transition i, và $\beta$ điều khiển mức độ hiệu chỉnh. Các trọng số này được dùng khi tính loss, giúp giảm ảnh hưởng của việc một số transition được lấy mẫu thường xuyên hơn những transition khác.
+
+Các cải tiến này phù hợp với đặc thù của bài toán Plants vs. Zombies, nơi action space lớn, số hành động hợp lệ thay đổi liên tục và reward thường có độ trễ so với hành động. Việc lưu mask giúp tránh cập nhật sai trên các hành động không thể thực hiện, trong khi Prioritized Experience Replay giúp tận dụng tốt hơn những transition có giá trị học cao. Nhờ đó, Replay Buffer góp phần làm quá trình huấn luyện ổn định hơn, giảm lãng phí dữ liệu và giúp Q-Network học hiệu quả hơn từ các tình huống quan trọng trong trận đấu.
+\subsection{Hiện thực mô hình Q-Network}
+\subsubsection{Biểu diễn observation đầu vào cho Q-Network}
+Trong bài toán Plants vs. Zombies, không gian trạng thái và không gian hành động đều có kích thước lớn do trạng thái trận đấu phụ thuộc đồng thời vào bố cục trên sân, tài nguyên, HP của base, thời tiết và tiến trình thời gian. Vì vậy, hệ thống không thể sử dụng Q-table truyền thống để lưu trực tiếp giá trị $Q(s,a)$ cho từng cặp trạng thái — hành động. Thay vào đó, Q-Network được dùng như một mô hình xấp xỉ hàm Q, nhận observation từ môi trường và trả về Q-value cho toàn bộ action space.
+
+Khó khăn chính nằm ở chỗ observation của môi trường không phải một vector đồng nhất. Một phần observation biểu diễn trạng thái không gian trên sân, chẳng hạn plant grid, zombie grid và grave grid; phần còn lại biểu diễn các thông tin toàn cục như tài nguyên, HP base, thời tiết, cooldown hoặc action availability. Nếu đưa toàn bộ observation vào một MLP phẳng, mô hình vẫn có thể học, nhưng sẽ khó khai thác trực tiếp cấu trúc theo lane và theo vị trí. Ví dụ, cùng một giá trị zombie HP nhưng xuất hiện gần nhà plant hay gần vùng spawn zombie sẽ mang ý nghĩa chiến thuật rất khác nhau.
+
+Từ đó, phần hiện thực Q-Network được xây dựng theo hướng tách observation thành hai nhóm đặc trưng (Hình~\ref{fig:observation}). Nhóm đặc trưng không gian được reshape theo cấu trúc ($N\_LANES$, $LANE\_LENGTH$) để giữ lại quan hệ theo lane và theo vị trí. Nhóm đặc trưng toàn cục được giữ dưới dạng vector scalar và được chuẩn hóa trước khi đưa vào mạng, nhằm hạn chế việc các giá trị có biên độ lớn lấn át những thông tin khác. Sau khi hai nhóm này được mã hóa, các đặc trưng được ghép lại và đưa qua các tầng phía sau để sinh vector Q-value.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\linewidth]{Images/Diagram/observation.png}
+    \caption{Diagram mô tả quy trình tạo observation.}
+    \label{fig:observation}
+\end{figure}
+Cách tổ chức này phù hợp hơn so với MLP phẳng thuần túy vì nó phản ánh đúng bản chất của observation trong môi trường. Các thành phần trên grid mô tả thế trận cục bộ của từng lane, trong khi các scalar mô tả điều kiện ra quyết định ở mức toàn cục. Nhờ tách riêng hai loại thông tin này, mạng không phải tự học toàn bộ cấu trúc không gian chỉ từ thứ tự phần tử trong vector, mà có thể khai thác trực tiếp cách môi trường được tổ chức.
+
+Trong hiện thực của nhóm, Plant Q-Network và Zombie Q-Network cùng tuân theo nguyên tắc trên: nhận observation dạng vector phẳng, tách thành các nhóm đặc trưng, chuẩn hóa những giá trị cần thiết, rồi sinh Q-value cho toàn bộ action space. Action mask không được tích hợp như một tầng riêng bên trong mạng, mà được áp dụng ở bước chọn hành động và bước tính target Q-value để loại bỏ các hành động không hợp lệ.
+
+Việc lựa chọn DDQN cũng phù hợp với các thử nghiệm trước đó trên môi trường PvZ RL. Blondiaux và cộng sự đã so sánh nhiều hướng tiếp cận, bao gồm policy gradient, actor-critic, DQN và DDQN; trong đó các phương pháp off-policy như DQN/DDQN cho thấy sự phù hợp tốt hơn với môi trường PvZ có không gian trạng thái và hành động lớn~\cite{blondiaux2021pvzrl}. Trong đồ án này, DDQN được tiếp tục điều chỉnh để phù hợp hơn với bài toán hai phe và cấu trúc gameplay riêng của hệ thống.
+
+Tuy nhiên, hai mạng không dùng cùng một kiến trúc chi tiết vì vai trò của Plant và Zombie khác nhau. Plant agent cần đánh giá thế trận phòng thủ, vị trí đặt cây, khả năng nâng cấp và việc phân bổ tài nguyên. Zombie agent lại tập trung vào lựa chọn lane tấn công, spawn zombie, đặt grave và gây áp lực lên base. Do đó, phần chung của hai Q-Network nằm ở quy trình xử lý observation và sinh Q-value, còn kiến trúc mã hóa cụ thể được điều chỉnh theo đặc điểm ra quyết định của từng agent.
+\subsubsection{Hiện thực Plant Q-Network cho bài toán phòng thủ}
+Plant agent phải ra quyết định trong bối cảnh phòng thủ, nơi mỗi hành động không chỉ phụ thuộc vào loại plant và lượng sun hiện có, mà còn phụ thuộc vào vị trí zombie, mức độ an toàn của từng lane, trạng thái grave và tiến trình trận đấu. Ngoài các hành động đặt plant, action space của Plant còn bao gồm các hành động như merge hoặc không làm gì. Vì vậy, Plant Q-Network cần một bộ trích xuất đặc trưng đủ mạnh để đọc được bố cục hiện tại trên sân, đồng thời vẫn kết hợp được với các thông tin toàn cục như sun, pending merge, weather và plant availability.
+
+Một cách hiện thực đơn giản là đưa toàn bộ observation vào MLP phẳng. Phương án này nhẹ và dễ huấn luyện, nhưng chưa phù hợp với đặc thù của bài toán. Trong Plants vs. Zombies, ý nghĩa của một đối tượng phụ thuộc rất nhiều vào vị trí của nó trên lane. Chẳng hạn, zombie ở gần nhà plant nguy hiểm hơn zombie mới xuất hiện ở vùng spawn; tương tự, một plant đặt ở vị trí chặn đường có vai trò khác với plant nằm ở phía sau. Nếu dùng MLP phẳng, mô hình phải tự học các quan hệ không gian này chỉ từ thứ tự của các phần tử trong vector.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\linewidth]{Images/Diagram/Plant Q-Network.png}
+    \caption{Kiến trúc Plant Q-Network}
+    \label{fig:PlantQNetwork}
+\end{figure}
+Một cách hiện thực khác được thể hiện trong Hình ~\ref{fig:PlantQNetwork}: Plant Q-Network được mã hóa đặc trưng nhiều tầng. Trước hết, plant grid được đưa qua lớp embedding thay vì xem $plant\_id$ như một giá trị số liên tục. Cách này giúp mạng học biểu diễn riêng cho từng loại plant và tránh hiểu nhầm rằng các $plant\_id$ có quan hệ thứ tự về mặt số học. Sau đó, embedding của plant được ghép với zombie grid và grave mask để tạo thành tensor không gian, rồi đưa qua CNN nhằm trích xuất các mẫu cục bộ trên sân, chẳng hạn zombie đang áp sát plant, grave xuất hiện trên một lane, hoặc một vùng phòng thủ đang bị phá vỡ.
+
+Sau CNN, đặc trưng không gian được xử lý tiếp bằng attention theo lane. Ở bước này, mỗi lane được xem như một đơn vị thông tin đã được tổng hợp từ grid. Cơ chế attention giúp mô hình so sánh mức độ nguy hiểm giữa các lane, thay vì chỉ xử lý từng lane một cách độc lập. Điều này phù hợp với vai trò của Plant agent, vì agent thường phải quyết định nên ưu tiên tài nguyên cho lane nào trong khi vẫn giữ được sự cân bằng phòng thủ trên toàn sân.
+
+Sau khi mã hóa grid, mô hình ghép đặc trưng không gian với các đặc trưng toàn cục. Vector kết quả được đưa vào dueling head để sinh Q-value. Dueling head tách việc ước lượng Q-value thành hai nhánh: nhánh giá trị trạng thái $V(s)$ và nhánh lợi thế hành động $A(s,a)$:
+\[
+Q(s,a)
+=
+V(s)
++
+\left(
+A(s,a)
+-
+\frac{1}{|\mathcal{A}|}
+\sum_{a' \in \mathcal{A}} A(s,a')
+\right)
+\]
+Trong đó, $V(s)$ biểu diễn mức độ tốt hoặc xấu của trạng thái hiện tại trên tổng thể, còn $A(s,a)$ biểu diễn mức độ ưu tiên tương đối của hành động $a$ so với các hành động khác.
+
+Kiến trúc này được lựa chọn vì nó phù hợp với đặc điểm ra quyết định của Plant agent. Embedding xử lý đúng bản chất rời rạc của loại plant; CNN khai thác các quan hệ cục bộ trên grid; attention theo lane giúp mô hình đánh giá lane nào đang chịu áp lực lớn hơn; còn các scalar bổ sung điều kiện ra quyết định ở mức toàn cục. Nhờ đó, mạng không chỉ nhìn thấy từng ô riêng lẻ, mà còn hình thành được biểu diễn tổng quát hơn về thế trận phòng thủ.
+
+Dueling head cũng phù hợp với action space lớn của Plant. Trong nhiều trạng thái, trước hết mô hình cần biết thế trận hiện tại đang thuận lợi hay nguy hiểm, sau đó mới phân biệt hành động nào nên được ưu tiên. Ví dụ, khi các lane vẫn an toàn nhưng tài nguyên chưa đủ để đặt một plant quan trọng, nhiều hành động có thể có giá trị gần nhau. Khi đó, nhánh $V(s)$ học chất lượng chung của trạng thái, còn nhánh $A(s,a)$ tập trung học sự khác biệt giữa các hành động.
+
+Tóm lại, Plant Q-Network được hiện thực chuyên biệt hơn cho bài toán Plants vs. Zombies so với DDQN cơ bản. Thay vì chỉ sử dụng MLP phẳng, mô hình kết hợp embedding, CNN, attention theo lane, scalar features và dueling head để tận dụng tốt hơn cấu trúc của môi trường và phù hợp hơn đối với vai trò phòng thủ của phe Plant.
+\subsubsection{Hiện thực Zombie Q-Network cho bài toán tấn công}
+Zombie agent có vai trò khác với Plant agent. Thay vì xây dựng hệ thống phòng thủ, Zombie agent cần quyết định khi nào nên spawn zombie, spawn loại zombie nào, đặt grave ở đâu và gây áp lực lên lane nào. Vì vậy, yêu cầu chính của Zombie Q-Network là đánh giá được mức độ thuận lợi của từng lane, đồng thời kết hợp với các thông tin toàn cục như brain, HP base, thời tiết và tiến trình trận đấu để ra quyết định.
+
+Một phương án là dùng lại kiến trúc của Plant Q-Network, bao gồm embedding, CNN, attention theo lane và dueling head. Cách này có khả năng biểu diễn mạnh, nhưng không thật sự cần thiết đối với Zombie agent. Plant agent phải xử lý nhiều quyết định phòng thủ phức tạp như đặt plant, merge, cân bằng tài nguyên và duy trì nhiều vùng phòng thủ trên sân. Ngược lại, Zombie agent chủ yếu lựa chọn hướng tấn công và loại hành động để tạo ra áp lực trên từng lane. Do đó, việc sử dụng lại toàn bộ kiến trúc của Plant có thể làm mô hình Zombie nặng hơn mà lợi ích thu được không tương xứng.
+
+Trong hiện thực, Zombie Q-Network sử dụng các encoder LaneMLP riêng cho từng nhóm grid (Hình ~\ref{fig:ZombieQNetwork}). LaneMLP là một MLP nhỏ dùng để mã hóa thông tin của từng lane. Mỗi lane được xem như một vector một chiều có độ dài bằng $LANE\_LENGTH$, trong đó các phần tử mô tả trạng thái của các ô trên lane đó. LaneMLP nhận vector này làm đầu vào và trả về một vector đặc trưng, biểu diễn tình trạng tổng quát của lane tương ứng.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\linewidth]{Images/Diagram/Zombie Q-Network.png}
+    \caption{Kiến trúc Zombie Q-Network}
+    \label{fig:ZombieQNetwork}
+\end{figure}
+Cụ thể, plant grid, zombie grid và grave grid được tách riêng, chuẩn hóa và reshape về dạng $(N\_LANES, LANE\_LENGTH)$. Ba nhóm này lần lượt được đưa qua plant lane encoder, zombie lane encoder và grave lane encoder. Plant lane encoder giúp mô hình nhận biết mức độ phòng thủ của từng lane; zombie lane encoder biểu diễn áp lực tấn công hiện có; còn grave lane encoder mô tả sự hỗ trợ từ các grave trên sân.
+
+Sau khi mã hóa từng lane, các đặc trưng thu được được ghép với đặc trưng toàn cục như HP base, brain, chrono, weather, weather remaining, avail spawn và avail grave. Vector hợp nhất này được đưa qua các tầng fully-connected để sinh Q-value cho toàn bộ action space của Zombie. Khác với Plant Q-Network, Zombie Q-Network không sử dụng dueling head trong hiện thực hiện tại mà dùng MLP trực tiếp để giữ kiến trúc gọn hơn và dễ huấn luyện hơn.
+
+Trong quá trình chọn hành động, Zombie Q-Network vẫn trả về Q-value cho tất cả các hành động. Tuy nhiên, các hành động không hợp lệ được loại bỏ bằng action mask trước khi lấy argmax. Nhờ vậy, mạng vẫn giữ đầu ra cố định theo action space, trong khi agent chỉ chọn trong tập hành động hợp lệ tại trạng thái hiện tại.
+
+Ngoài ra, LaneMLP là lựa chọn hợp lý cho Zombie Q-Network vì nó bám sát cách Zombie agent ra quyết định. Thay vì phải học toàn bộ quan hệ không gian bằng một kiến trúc nặng như CNN-attention, mô hình tập trung vào mã hóa từng lane rồi so sánh các lane thông qua các tầng fully-connected phía sau. Cách tổ chức này vẫn giữ được cấu trúc quan trọng nhất của bài toán Zombie, tức là cấu trúc theo lane, đồng thời giảm chi phí huấn luyện so với việc dùng lại toàn bộ kiến trúc của Plant Q-Network.
+
+Tóm lại, Plant Q-Network và Zombie Q-Network cùng phục vụ mục tiêu xấp xỉ hàm $Q(s,a)$ trong DDQN, nhưng được hiện thực khác nhau để phù hợp với vai trò của từng agent. Plant Q-Network dùng kiến trúc giàu biểu diễn hơn vì bài toán phòng thủ phụ thuộc mạnh vào quan hệ không gian phức tạp. Zombie Q-Network dùng LaneMLP và MLP để mã hóa trạng thái theo lane một cách gọn hơn, phù hợp với bài toán lựa chọn hướng tấn công, spawn zombie và đặt grave.
+\subsection{Hiện thực quy trình huấn luyện và đánh giá}
+Quá trình huấn luyện không chỉ đơn thuần là cho agent chơi nhiều episode rồi cập nhật mạng, mà được chia thành nhiều giai đoạn rõ ràng: khởi tạo dữ liệu ban đầu cho Replay Buffer, tương tác với môi trường theo từng episode, cập nhật Q-Network bằng mini-batch, huấn luyện qua nhiều phase có độ khó tăng dần, và đánh giá định kỳ để lưu lại checkpoint tốt nhất.
+
+Cách tổ chức này giúp tách biệt hai quá trình: thu thập kinh nghiệm từ môi trường và cập nhật mô hình từ dữ liệu đã lưu. Đây là điểm quan trọng trong các thuật toán off-policy như DDQN, vì mô hình không nhất thiết chỉ học từ transition mới nhất, mà có thể học lại từ nhiều tình huống đã gặp trước đó.
+\subsubsection{Burn-in Replay Buffer}
+Trước khi bắt đầu cập nhật Q-Network, Replay Buffer cần có một lượng dữ liệu ban đầu đủ lớn. Nếu huấn luyện ngay khi buffer còn quá ít transition, các mini-batch đầu tiên sẽ có độ đa dạng thấp và dễ bị lệch theo một vài tình huống ngẫu nhiên ở đầu quá trình train. Điều này đặc biệt bất lợi trong môi trường Plants vs. Zombies, vì các trạng thái liên tiếp trong cùng một episode thường tương đối giống nhau, còn reward có thể xuất hiện trễ so với hành động.
+
+Trong giai đoạn burn-in Replay Buffer, agent tương tác với môi trường để thu thập trước một số lượng transition ban đầu, nhưng chưa dùng chúng để cập nhật trọng số mạng. Các transition được tạo ra từ quá trình tương tác này vẫn bao gồm đầy đủ observation, action, reward, next observation, trạng thái kết thúc của episode và action mask. Nhờ đó, khi quá trình huấn luyện chính thức bắt đầu, Replay Buffer đã chứa đủ dữ liệu để lấy mẫu mini-batch có tính đa dạng hơn.
+
+Giai đoạn burn-in cũng có tác dụng hỗ trợ exploration ban đầu. Khi agent chưa học được chính sách tốt, dữ liệu ban đầu thường được tạo ra bằng hành động ngẫu nhiên hoặc bán ngẫu nhiên có xét action mask. Điều này giúp buffer chứa nhiều kiểu tình huống khác nhau, thay vì chỉ phản ánh một chính sách yếu và chưa ổn định ở giai đoạn đầu.
+\subsubsection{Vòng lặp huấn luyện theo episode}
+Sau khi Replay Buffer đã có dữ liệu ban đầu, hệ thống bước vào vòng lặp huấn luyện chính. Mỗi episode tương ứng với một lần mô phỏng trận đấu từ trạng thái khởi tạo đến khi đạt điều kiện kết thúc hoặc giới hạn thời gian. Ở đầu mỗi episode, môi trường được reset về trạng thái ban đầu của kịch bản hiện tại; sau đó agent liên tục quan sát trạng thái, chọn hành động, nhận phản hồi và lưu transition vào buffer.
+
+Tại mỗi bước thời gian t, môi trường tạo observation $s_t$ và action mask $m_t$. Q-Network ước lượng Q-value cho toàn bộ action space, nhưng agent chỉ được chọn trong tập hành động hợp lệ theo mask. Trong quá trình train, việc chọn hành động thường kết hợp giữa khai thác và khám phá thông qua chiến lược $\epsilon$-greedy:
+\[
+a_t =
+\begin{cases}
+\text{random valid action}, 
+& \text{với xác suất } \varepsilon, \\[4pt]
+\displaystyle \arg\max_{a_i:\,m_i(s_t)=1} Q(s_t, a_i),
+& \text{với xác suất } 1-\varepsilon.
+\end{cases}
+\]
+Cơ chế này giúp agent vừa có thể khai thác những gì đã học được, vừa tiếp tục thử nghiệm các hành động khác để tránh bị kẹt trong một chính sách kém. Giá trị $\epsilon$ thường được đặt cao hơn ở giai đoạn đầu để tăng exploration, sau đó giảm dần để agent tập trung hơn vào chính sách đã học.
+
+Sau khi action được chọn, môi trường thực thi hành động, cập nhật diễn biến trận đấu và trả về reward, observation kế tiếp, trạng thái kết thúc episode và action mask mới. Transition thu được được lưu vào Replay Buffer. Khi buffer đã đủ dữ liệu, hệ thống lấy mẫu một mini-batch để cập nhật Q-Network. Quá trình cập nhật không diễn ra ở mọi frame một cách bắt buộc, mà được điều khiển bởi tần suất update nhằm cân bằng giữa chi phí tính toán và tốc độ học. Trong mỗi bước update, online network chọn hành động tốt nhất ở trạng thái kế tiếp, target network đánh giá hành động đó, và tạo giá trị mục tiêu cho DDQN loss.
+
+Sau khi tính loss, hệ thống thực hiện lan truyền ngược và cập nhật trọng số của online network thông qua optimizer. Nếu Replay Buffer sử dụng cơ chế Prioritized Experience Replay, TD-error mới của các transition trong mini-batch được dùng để cập nhật lại priority của chúng. Nhờ đó, những transition mà model dự đoán sai nhiều sẽ tiếp tục có xác suất được chọn cao hơn trong các bước update sau.
+
+Song song với quá trình cập nhật online network, hệ thống kiểm tra chu kỳ đồng bộ target network. Khi số bước huấn luyện đạt đến tần suất đồng bộ, trọng số của target network sẽ được sao chép từ online network. Như vậy, target network không được cập nhật ở mọi bước gradient, mà chỉ được làm mới định kỳ trong suốt quá trình train.
+
+Quy trình này được lặp lại cho đến khi episode kết thúc. Sau mỗi episode, hệ thống ghi nhận các chỉ số như tổng reward, số frame sống sót, kết quả thắng/thua hoặc các thống kê phụ khác để phục vụ đánh giá quá trình huấn luyện.
+\subsubsection{Multi-phase training}
+Một điểm quan trọng trong quy trình huấn luyện của hệ thống là agent không được train ngay trên kịch bản khó nhất. Thay vào đó, quá trình huấn luyện được chia thành nhiều phase, mỗi phase tương ứng với một biến thể môi trường hoặc một kiểu áp lực khác nhau. Cách tổ chức này đóng vai trò như một dạng curriculum learning, trong đó agent được tiếp xúc dần với các tình huống từ đơn giản đến phức tạp.
+
+Ở các phase đầu, môi trường thường tạo ra những tình huống dễ kiểm soát hơn để agent học các hành vi nền tảng như sử dụng tài nguyên, đặt plant đúng vị trí, nhận biết lane nguy hiểm và bảo vệ base. Khi agent đã có chính sách ban đầu tốt hơn, các phase sau tăng dần độ khó bằng cách tạo áp lực trên nhiều lane, tập trung tấn công lane yếu, hạn chế tài nguyên hoặc kết hợp nhiều kiểu tấn công khác nhau.
+
+Cách huấn luyện nhiều phase có hai lợi ích chính. Thứ nhất, nó giúp ổn định quá trình học. Nếu agent mới khởi tạo phải đối mặt ngay với các kịch bản quá khó, phần lớn episode có thể kết thúc bằng thất bại sớm, khiến Replay Buffer chứa nhiều transition giá trị thấp. Thứ hai, multi-phase training giúp giảm nguy cơ overfit vào một kiểu tấn công duy nhất. Khi được trải nghiệm nhiều dạng áp lực, agent có cơ hội học chính sách tổng quát hơn, thay vì chỉ tối ưu cho một môi trường cụ thể.
+
+Trong quá trình chuyển phase, hệ thống không cần xây dựng lại toàn bộ thuật toán huấn luyện. Các thành phần như Q-Network, Replay Buffer, DDQN update, action mask và cơ chế checkpoint vẫn được giữ thống nhất. Điểm thay đổi chủ yếu nằm ở kịch bản được dùng để sinh dữ liệu. Nhờ đó, agent có thể tiếp tục kế thừa tri thức đã học từ phase trước, đồng thời thích nghi với các tình huống mới ở phase sau.
+
+Multi-phase training cũng tạo điều kiện thuận lợi cho việc phân tích kết quả. Thay vì chỉ biết model tốt hay kém trên toàn bộ quá trình, người phát triển có thể quan sát agent tiến bộ như thế nào qua từng nhóm kịch bản. Nếu model yếu ở một phase cụ thể, chẳng hạn phase thiếu tài nguyên hoặc phase áp lực nhiều lane, điều đó cho thấy chính sách vẫn còn hạn chế ở kỹ năng tương ứng và có thể cần điều chỉnh reward, observation hoặc cấu hình môi trường.
+
+\subsubsection{Evaluation và checkpoint}
+Trong Reinforcement Learning, loss huấn luyện không phải lúc nào cũng phản ánh trực tiếp chất lượng của agent. Một model có loss giảm đều vẫn có thể học chính sách kém nếu reward shaping chưa phù hợp, nếu agent khai thác một hành vi không mong muốn, hoặc nếu model chỉ tốt trên các tình huống đã gặp nhưng không tổng quát tốt sang kịch bản khác. Vì vậy, hệ thống cần đánh giá agent định kỳ bằng cách cho model chơi trong môi trường và đo các chỉ số thực nghiệm.
+
+Trong quá trình evaluation, thay vì xem xét từng episode riêng lẻ, hệ thống chạy nhiều episode để đánh giá và thu thập các thống kê tổng hợp như reward trung bình, tỷ lệ thắng, thời gian sống sót, điểm số, trạng thái base hoặc các chỉ số phụ khác. Các metric này phản ánh trực tiếp hơn chất lượng chính sách so với loss tối ưu.
+
+Sau mỗi lần evaluation, hệ thống so sánh kết quả hiện tại với kết quả tốt nhất đã ghi nhận trước đó. Nếu model đạt thành tích tốt hơn theo tiêu chí lựa chọn, checkpoint sẽ được lưu lại. Checkpoint tốt nhất không được chọn theo loss mà theo metric đánh giá thực nghiệm. Trong hiện thực, hệ thống ưu tiên tỷ lệ thắng; khi tỷ lệ thắng tương đương, các chỉ số phụ như thời gian sống sót hoặc reward trung bình được dùng để phân biệt. Cách này phù hợp với RL vì loss chỉ đo sai số Bellman, không trực tiếp phản ánh chất lượng chiến thuật.
+
+Checkpoint thường bao gồm trọng số của Q-Network và các thông tin cấu hình cần thiết để có thể khôi phục hoặc sử dụng lại model sau này. Việc lưu checkpoint tốt nhất giúp tránh phụ thuộc vào model ở episode cuối cùng, vì trong RL, hiệu năng có thể dao động mạnh trong quá trình huấn luyện.
+
+Bên cạnh evaluation trong phase hiện tại, hệ thống có thể sử dụng đánh giá trên nhiều kịch bản khác nhau để kiểm tra khả năng tổng quát. Điều này đặc biệt quan trọng khi dùng multi-phase training: một model có thể rất tốt ở phase hiện tại nhưng lại kém ở các phase trước hoặc các kịch bản khác. Vì vậy, việc đánh giá rộng hơn giúp chọn ra checkpoint không chỉ tối ưu cục bộ cho một môi trường mà còn có khả năng hoạt động ổn định hơn trên nhiều dạng tình huống.
+
+Tổng kết, quy trình huấn luyện và đánh giá được xây dựng để đảm bảo agent học một cách ổn định, có kiểm soát và có khả năng tổng quát. Burn-in giúp Replay Buffer có dữ liệu ban đầu đủ đa dạng; vòng lặp huấn luyện theo episode giúp agent liên tục tương tác và cập nhật chính sách; multi-phase training giúp tăng dần độ khó và mở rộng phân phối tình huống; còn evaluation và checkpoint giúp theo dõi chất lượng chính sách và lưu lại model tốt nhất. Các thành phần này kết hợp với nhau để biến thuật toán DDQN từ một công thức học tăng cường thành một quy trình huấn luyện hoàn chỉnh có thể áp dụng cho môi trường game phức tạp.

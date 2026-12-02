@@ -82,10 +82,7 @@ namespace ChronowalkGame.Game.Stage
 
             if (WasPressed(interactKey))
             {
-                Vector2Int direction = Player.Instance != null
-                    ? DirectionUtils.ToVector(Player.Instance.Facing)
-                    : Vector2Int.up;
-                stage.TrySubmitAction(ActionType.Interact, direction);
+                stage.TrySubmitAction(ActionType.Interact, Vector2Int.zero);
             }
 
             if (Mouse.current.scroll.y.ReadValue() != 0)

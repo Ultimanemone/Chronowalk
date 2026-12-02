@@ -1,0 +1,367 @@
+\chapter{Kết quả hiện thực}
+\section{Giới thiệu trò chơi}
+Trò chơi được phát triển dựa trên ý tưởng cốt lõi từ \textit{Plants vs. Zombies}, xoay quanh cơ chế phòng thủ theo làn (lane-based defense) kết hợp với quản lý tài nguyên theo thời gian thực. Người chơi tham gia vào cuộc đối đầu giữa hai phe: thực vật (Plants) với lối chơi phòng thủ, xây dựng và duy trì hệ thống chiến thuật, và zombie (Zombies) với lối chơi tấn công, gây áp lực và phá vỡ phòng tuyến của đối phương.
+
+Bên cạnh việc kế thừa vòng lặp gameplay quen thuộc, trò chơi mở rộng sang môi trường đa người chơi thời gian thực (real-time multiplayer), cho phép hai người chơi đối đầu trực tiếp trong chế độ PvP. Đồng thời, trò chơi cũng cung cấp chế độ PvE, nơi người chơi đối đầu với agent được xây dựng bằng mô hình học tăng cường (Reinforcement Learning), mang lại trải nghiệm linh hoạt và có khả năng thích nghi theo diễn biến trận đấu.
+
+Mỗi trận đấu diễn ra trên nhiều làn đường, yêu cầu người chơi vừa quản lý tài nguyên, vừa đưa ra các quyết định chiến thuật theo thời gian thực. Ngoài ra, trò chơi còn tích hợp các cơ chế mở rộng như ghép đơn vị trong trận, hiệu ứng môi trường và các yếu tố nâng cấp ngẫu nhiên, góp phần tăng tính đa dạng và chiều sâu cho mỗi ván đấu. Phong cách đồ họa trực quan, dễ tiếp cận cùng nhịp độ trận đấu nhanh giúp trò chơi phù hợp với nhiều đối tượng người chơi.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{Images/Chapter 4a/introduction/mainmenu.png} 
+    \caption{Màn hình chính của game}
+    \label{fig:mainmenu)}
+\end{figure}
+
+\section{Gameplay}
+Gameplay của trò chơi xoay quanh vòng lặp chính gồm: \textbf{chuẩn bị trước trận}, \textbf{quản lý tài nguyên trong trận}, và \textbf{triển khai chiến thuật theo thời gian thực}.
+
+Trước mỗi trận đấu, người chơi lựa chọn bộ bài (deck) bao gồm các đơn vị và kỹ năng phù hợp với chiến thuật mong muốn. Trong trận, người chơi sử dụng tài nguyên (ví dụ: ``sun'' cho Plants hay ``brain'' cho Zombies) để triệu hồi đơn vị lên các làn đường. Mỗi đơn vị có vai trò và khả năng riêng, từ phòng thủ, gây sát thương đến hỗ trợ, tạo nên các tương tác chiến thuật đa dạng.
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.65\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Images/Chapter 4a/gameplay/deck.png}
+        \caption{Bộ bài phía Plants}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.25\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Images/Chapter 4a/gameplay/resourcePlant.png}
+        \caption{Tài nguyên phía Plants}
+    \end{minipage}
+\end{figure}
+
+Người chơi cần liên tục đưa ra quyết định như: đặt đơn vị ở làn nào, thời điểm sử dụng tài nguyên, có nên ghép hoặc nâng cấp đơn vị hay không. Những quyết định này ảnh hưởng trực tiếp đến khả năng kiểm soát thế trận và tạo lợi thế trước đối thủ.
+
+\begin{itemize}
+    \item \textbf{Chiến thuật theo làn:} Phân bổ lực lượng hợp lý trên nhiều làn để vừa phòng thủ vừa gây áp lực.
+    \item \textbf{Quản lý tài nguyên:} Cân nhắc giữa sử dụng ngay hoặc tích lũy để tối ưu sức mạnh về sau.
+    \item \textbf{Xây dựng bộ bài:} Quyết định phong cách chơi và hướng phát triển chiến thuật trong trận.
+    \item \textbf{Thích nghi với trận đấu:} Một số tính năng mới được phát triển so với trò chơi gốc như hợp nhất các đơn vị, thời tiết, chọn nâng cấp theo thời gian.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.3\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Images/Chapter 4a/gameplay/merge.png}
+        \caption{Hợp nhất đơn vị}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.6\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Images/Chapter 4a/gameplay/weather.png}
+        \caption{Hệ thống thời tiết}
+    \end{minipage}
+    \begin{minipage}{0.6\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Images/Chapter 4a/gameplay/buff.png}
+        \caption{Chọn nâng cấp}
+    \end{minipage}
+\end{figure}
+
+Ở chế độ PvE, người chơi đối đầu với agent có khả năng thích nghi, tạo ra những tình huống đa dạng trong mỗi trận đấu. Trong khi đó, PvP tập trung vào yếu tố đối kháng trực tiếp, yêu cầu người chơi phản ứng nhanh và điều chỉnh chiến thuật liên tục dựa trên hành vi của đối phương.
+
+Tổng thể, gameplay hướng đến việc cân bằng giữa tính dễ tiếp cận và chiều sâu chiến thuật, mang lại trải nghiệm vừa trực quan vừa có tính thử thách qua từng trận đấu.
+\section{Chế độ PvP}
+
+Kết quả hiện thực chế độ PvP của project được thể hiện bằng việc hoàn thiện một vòng đời trận đấu đối kháng 1v1 khép kín, bao gồm các bước: vào phòng, sẵn sàng, khởi tạo trận, vận hành gameplay và kết thúc. Ở phiên bản hiện tại, hệ thống PvP hướng tới mục tiêu ``có thể chơi được từ đầu đến cuối'' và đồng bộ được các chức năng cốt lõi giữa hai bên \textit{Plant} và \textit{Zombie}.
+
+\subsection{Giai đoạn khởi tạo Lobby}
+
+Trên giao diện menu, người chơi có thể tạo phòng hoặc tham gia phòng theo mã/tên. Sau khi kết nối thành công:
+\begin{itemize}
+    \item \textbf{Màn hình Lobby:} Hiển thị thông tin phòng và trạng thái hiện tại của hai người chơi.
+    \item \textbf{Cơ chế Ready-check:} Đảm bảo trận đấu chỉ bắt đầu khi có đủ 02 người chơi và cả hai phía cùng xác nhận sẵn sàng.
+    \item \textbf{Đồng bộ khởi tạo:} Hệ thống thực hiện thống nhất các thông tin quan trọng như vai trò (\textit{Plant/Zombie}) và các dữ liệu nền tảng trước khi chuyển sang giai đoạn chuẩn bị.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.35\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Images/Chapter 4a/pvp/chooseroom.png}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.6\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Images/Chapter 4a/pvp/joinroom.png}
+    \end{minipage}
+
+    \vspace{0.5cm}
+
+    \begin{minipage}{0.6\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Images/Chapter 4a/pvp/inlobby.png}
+    \end{minipage}
+
+    \caption{Quy trình tham gia Lobby}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Images/Chapter 4a/pvp/chooserole.png}
+    \end{minipage}
+    \vspace{0.5cm}
+    \begin{minipage}{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Images/Chapter 4a/pvp/choosemap.png}
+    \end{minipage}
+
+    \caption{Chọn vai trò và bản đồ}
+\end{figure}
+
+\subsection{Đồng bộ Gameplay trong trận đấu}
+
+Sau giai đoạn \textit{Lobby}, người chơi thực hiện giai đoạn chọn bộ bài. Thông tin này được đồng bộ để đảm bảo mỗi phía có thể sử dụng lựa chọn cá nhân, đồng thời phía đối diện nhận đúng dữ liệu để hiển thị và đối chiếu. 
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Images/Chapter 4a/pvp/createdeck.png}
+    \end{minipage}
+    \caption{Xây bộ bài trước trận}
+\end{figure}
+
+Khi vào trận chính, các nhóm đồng bộ gameplay hoạt động theo nguyên tắc \textit{Authority} (quyền quyết định) để duy trì trạng thái nhất quán:
+\begin{itemize}
+    \item \textbf{Tương tác đối với thực thể trong trò chơi:} 
+    \begin{itemize}
+        \item \textit{Plant}: Đồng bộ các thao tác đặt, loại bỏ và ghép cây.
+        \item \textit{Zombie}: Đồng bộ quá trình triệu hồi, di chuyển, nhận sát thương và trạng thái tử vong.
+    \end{itemize}
+    
+    \begin{figure}[H]
+    \centering
+    \begin{minipage}{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Images/Chapter 4a/pvp/syncunit.png}
+        \caption{Đồng bộ đặt hoa}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Images/Chapter 4a/pvp/syncmerge.png}
+        \caption{Hợp nhất plant trong trận}
+    \end{minipage}
+    \end{figure}
+    
+    \item \textbf{Tài nguyên và Thời gian:} Cập nhật thống nhất các mốc thời gian trận đấu, sự kiện và tài nguyên của cả hai phía.
+    \item \textbf{Yếu tố ngẫu nhiên và Môi trường:} Các sự kiện như \textit{buff, merge} và thay đổi thời tiết được điều phối từ một nguồn quyết định chung là host.
+    
+    \begin{figure}[H]
+    \centering
+    \begin{minipage}{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Images/Chapter 4a/pvp/syncweather.png}
+        \caption{Đồng bộ thời tiết}
+    \end{minipage}
+    \begin{minipage}{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Images/Chapter 4a/pvp/syncbuff.png}
+        \caption{Đồng bộ nâng cấp}
+    \end{minipage}
+\end{figure}
+
+\end{itemize}
+
+Kết thúc trận đấu cũng được thực hiện theo một cơ chế thống nhất, đảm bảo cả hai người chơi cùng nhận được trạng thái kết thúc và kết quả thắng/thua đồng bộ tại một thời điểm.
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.85\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Images/Chapter 4a/pvp/endgame.png}
+    \end{minipage}
+    \caption{Trận đấu kết thúc}
+\end{figure}
+
+\subsection{Tổng kết kết quả đạt được}
+
+Nhìn chung, chế độ PvP đã đạt được các mục tiêu then chốt sau:
+\begin{enumerate}
+    \item Hoàn thiện luồng chơi đầy đủ: \textit{Lobby} $\rightarrow$ Vào trận $\rightarrow$ Kết thúc.
+    \item Phân vai \textit{Plant/Zombie} và đồng bộ chính xác thông tin khởi tạo ván đấu.
+    \item Đồng bộ hóa thành công các nhóm chức năng gameplay cốt lõi.
+    % \item Xử lý các sự cố kết nối ở mức độ phù hợp, đảm bảo tính ổn định cho trải nghiệm đối kháng 1v1.
+\end{enumerate}
+% ============================================================
+\section{Chế độ PvE}
+% ============================================================
+
+Chế độ PvE là chế độ dành cho người chơi đơn, trong đó người chơi đối đầu trực
+tiếp với một tác nhân trí tuệ nhân tạo (AI) được huấn luyện bằng thuật toán Học Tăng
+cường DDQN (Double Deep Q-Network). Mô hình đã huấn luyện được xuất sang định dạng
+ONNX và tích hợp vào Unity thông qua thư viện Unity Sentis để thực hiện suy luận
+theo thời gian thực trong phiên chơi. Toàn bộ vòng đời của một phiên chơi PvE ---
+từ thiết lập ban đầu, xuyên suốt quá trình tác nhân AI hành động, cho đến khi kết
+thúc trận --- được tích hợp thành một luồng chức năng liền mạch.
+
+% -----------------------------------------------------------
+\subsection{Khởi tạo và Thiết lập PvE}
+% -----------------------------------------------------------
+
+Luồng khởi tạo chế độ PvE bắt đầu từ màn hình chính (\textit{Main Menu}), nơi người
+chơi chọn tùy chọn ``Chơi PvE''. Hành động này điều hướng sang màn hình thiết lập
+phòng PvE (\texttt{RoomPvE}), trong đó người chơi được yêu cầu xác nhận phe tham
+chiến trước khi bước vào giai đoạn tuyển chọn bộ bài.
+
+\textbf{Màn hình lựa chọn phe (Role Selection).}
+Giao diện lựa chọn phe trình bày hai tùy chọn: \textit{Plant} --- vai phòng thủ trồng
+cây chặn đứng làn sóng zombie --- và \textit{Zombie} --- vai tấn công chỉ huy đội
+quân xuyên phá phòng tuyến đối thủ. Để hướng dẫn người chơi một cách trực quan, hệ
+thống phản hồi thị giác ba cấp độ được áp dụng: nút chưa được chọn hiển thị ở mức độ
+mờ thấp (\textit{unselected state}); khi con trỏ di chuyển qua, nút sáng lên ở mức độ
+trung bình (\textit{hover state}); khi người chơi xác nhận lựa chọn, nút hiển thị
+hoàn toàn rõ nét và được đánh dấu (\textit{selected state}). Nút ``Bắt đầu'' chỉ
+được kích hoạt sau khi một phe đã được lựa chọn hợp lệ, ngăn chặn hệ thống khởi tạo
+trận đấu trong trạng thái thiếu dữ liệu đầu vào. Sau khi xác nhận, vai trò được ghi
+nhận vào biến toàn cục \texttt{ROLEPLAYER.PlayerRole} và \texttt{LoadingSceneManager}
+đặt cờ \texttt{TypeGame = PvE} trước khi chuyển cảnh sang màn hình Tuyển chọn Bộ bài.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\textwidth]{Images/PvE_Setup_RoleSelection.png}
+    \caption{Màn hình lựa chọn phe trong chế độ PvE: người chơi xác nhận vai trò
+    Plant hoặc Zombie trước khi tiến vào giai đoạn Tuyển chọn Bộ bài.}
+    \label{fig:pve_role_selection}
+\end{figure}
+
+
+% -----------------------------------------------------------
+\subsection{Tích hợp Tác nhân AI và Quá trình Suy luận}
+% -----------------------------------------------------------
+
+\textbf{Phát hiện chế độ và khởi tạo mô hình ONNX.}
+Khi \texttt{PvEGameScene} được tải, \texttt{GameManager} phát hiện rằng không có phiên
+Photon Fusion nào đang hoạt động (thông qua\\ \texttt{FusionNetworkManager.IsInSession()}
+trả về \texttt{false}) và suy ra đây là phiên PvE cục bộ. Hệ thống sau đó khởi tạo
+tác nhân AI cho phe mà người chơi \textit{không} lựa chọn: nếu người chơi chọn Plant,
+\texttt{ZombieModel} được nạp; nếu người chơi chọn Zombie, \texttt{PlantModel} được
+nạp. Mỗi mô hình tương ứng với một tệp ONNX riêng biệt --- \texttt{PlantModel.onnx} và
+\lstinline{ZombieModel.onnx} --- được nạp vào Unity Sentis thông qua
+\texttt{ModelLoader.Load(modelAsset)}, sau đó một \texttt{Worker} được khởi tạo với
+phần cứng GPU (\texttt{BackendType.GPUCompute}) để thực hiện suy luận. Thông báo xác
+nhận được ghi vào console Unity khi quá trình khởi tạo hoàn tất thành công.
+
+\textbf{Vòng suy luận theo thời gian thực.}
+Trong suốt trận đấu, tác nhân AI hoạt động theo một vòng lặp suy luận định kỳ được
+điều phối bởi coroutine \texttt{Co\_PlantAI()} hoặc \texttt{Co\_ZombieAI()}. Ở mỗi
+bước suy luận, ba giai đoạn được thực hiện tuần tự:
+
+\begin{enumerate}
+    \item \textbf{Thu thập quan sát (\texttt{CollectObservation()}):} Trạng thái hiện
+    tại của trận đấu được mã hóa thành một vector số thực phẳng (\textit{flat float
+    array}) và nạp vào tensor đầu vào của mô hình. Với \texttt{PlantModel}, vector quan
+    sát có kích thước $170$ phần tử, được bố cục như sau: $50$ giá trị mã hóa lưới cây
+    (\texttt{plant\_grid}); $50$ giá trị tổng HP zombie theo ô (\texttt{zombie\_grid});
+    $50$ giá trị mặt nạ mộ (\texttt{grave\_mask}); $5$ giá trị HP trụ sở từng làn
+    (\texttt{base\_hp}); $1$ giá trị Sun hiện tại; $1$ giá trị trạng thái chờ hợp nhất
+    (\texttt{pending\_merge}); $7$ giá trị thẻ khả dụng; và $6$ giá trị thời tiết
+    (5~one-hot + 1~giá trị thời gian còn lại đã chuẩn hóa). Với \texttt{ZombieModel},
+    vector có kích thước $172$ phần tử, bổ sung thêm Brain, thời gian trôi qua, và
+    trạng thái khả dụng của từng loại mộ.
+
+    \item \textbf{Xây dựng mặt nạ hành động (\texttt{BuildActionMask()}):} Trước khi
+    tra cứu Q-value, một mảng bool kích thước $|\mathcal{A}|$ được tính toán để đánh
+    dấu các hành động hợp lệ. Với \texttt{PlantModel}, không gian hành động gồm $316$
+    phần tử ($1$~no-op $+$ $9 \times 5 \times 7 = 315$~hành động đặt/hợp nhất cây);
+    với \texttt{ZombieModel}, gồm $196$ phần tử ($1$~no-op $+$ $30$~spawn $+$
+    $30$~merge $+$ $135$~đặt mộ). Các hành động bị che là những hành động vi phạm ràng
+    buộc cứng: ô đã có cây, không đủ tài nguyên Sun/Brain, thẻ đang hồi chiêu, hoặc
+    vi phạm điều kiện tiền thân của hành động hợp nhất.
+
+    \item \textbf{Chọn hành động tối ưu (\texttt{GetBestAction()}):} Vector Q-value đầu
+    ra được truy xuất từ tensor kết quả, sau đó hành động có Q-value cao nhất trong
+    tập hành động hợp lệ (mask = true) được chọn và chuyển giao cho
+    \texttt{PlantAIPlacer} hoặc \texttt{ZombieAIPlacer} để thực thi vật lý trên bản đồ.
+\end{enumerate}
+
+Hình~\ref{fig:pve_inference_log} minh họa đầu ra console của Unity trong một phiên
+PvE đang chạy, cho thấy thông điệp khởi tạo Sentis và kết quả suy luận theo từng bước
+của tác nhân.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\textwidth]{Images/PvE_Inference_ConsoleLogs.png}
+    \caption{Nhật ký console Unity trong phiên PvE: xác nhận khởi tạo Unity Sentis
+    thành công, kích thước đầu vào của từng mô hình, và hành động được tác nhân lựa
+    chọn theo từng bước suy luận.}
+    \label{fig:pve_inference_log}
+\end{figure}
+
+% -----------------------------------------------------------
+\subsection{Hành vi Thực tế của Tác nhân}
+% -----------------------------------------------------------
+
+Trong quá trình vận hành, tác nhân AI thể hiện các hành vi nhất quán với mục tiêu thiết
+kế và phản ánh rõ ràng chính sách được học trong giai đoạn huấn luyện theo giáo trình
+(\textit{curriculum learning}).
+
+\textbf{Tôn trọng mặt nạ hành động như ràng buộc cứng.}
+Tác nhân không bao giờ cố gắng đặt cây vào ô đã có cây khác, không thực hiện hợp nhất
+khi chưa có đơn vị tiền thân phù hợp tại ô nguồn, và không chi tiêu tài nguyên vượt
+quá số dư hiện có. Những ràng buộc này được thực thi ở cấp mặt nạ hành động
+(\textit{action masking}) trước khi Q-value được tra cứu --- nghĩa là chúng là các
+ràng buộc cứng về mặt kiến trúc, không phụ thuộc vào tín hiệu phần thưởng hay khả
+năng tổng quát hóa của mạng nơ-ron. Điều này đảm bảo tác nhân không bao giờ gây ra
+trạng thái lỗi trò chơi dù trong bất kỳ tình huống quan sát nào.
+
+\textbf{Phân bổ tài nguyên có chiến lược của phe Plant.}
+\texttt{PlantModel} thể hiện hành vi ưu tiên đặt hoa Sunflower trong giai đoạn đầu
+trận nhằm tăng tốc tích lũy tài nguyên Sun, sau đó dần chuyển dịch sang các cây tấn
+công (Peashooter, Repeater) khi áp lực zombie tăng cao. Hành vi này nổi lên tự nhiên
+từ giai đoạn huấn luyện tài nguyên khan hiếm (\texttt{ResourceStarvationPVZEnv}) mà
+không được lập trình cứng --- mạng học được mối tương quan giữa đầu tư sớm vào sản
+xuất Sun và khả năng phòng thủ bền vững về sau. Ngoài ra, khi quan sát thấy HP trụ sở
+một làn cụ thể đang giảm nhanh (mã hóa trong \texttt{base\_hp}), tác nhân có xu hướng
+ưu tiên tăng cường phòng thủ tại làn đó trước.
+
+\textbf{Phản ứng với điều kiện thời tiết.}
+Vector thời tiết trong quan sát (5 giá trị mã hóa one-hot loại thời tiết và 1 giá trị thời
+gian còn lại đã chuẩn hóa) cho phép tác nhân điều chỉnh chiến lược theo điều kiện môi
+trường thay đổi. Trong điều kiện Mây (\textit{Cloud} --- trạng thái \texttt{Debuff} của
+sinh Sun), tác nhân Plant quan sát được có xu hướng trì hoãn việc đặt cây có chi phí
+cao và chờ đợi tài nguyên phục hồi, phản ánh tín hiệu được học từ pha huấn luyện khan
+hiếm tài nguyên. Tương tự, trong điều kiện Gió đối nghịch làm giảm hiệu quả bắn của
+cây, tác nhân có xu hướng tăng cường đặt WallNut để bù đắp bằng khả năng cản đường.
+
+\textbf{Khai thác hệ thống mộ của phe Zombie.}
+\texttt{ZombieModel} sử dụng cơ chế đặt mộ (\textit{graves}) như một công cụ tạo áp
+lực gián tiếp: mộ được đặt vào các ô sâu trong làn đường có ít hoặc không có cây
+phòng thủ, để từ đó sinh ra zombie ngay trong tầm phòng thủ của đối thủ. Phạm vi cột
+được phép đặt mộ (\texttt{SlotAllow}) mở rộng theo thời gian trận đấu với tốc độ
+một cột mỗi $150$ giây; tác nhân tận dụng điều này để leo thang chiều sâu xâm nhập
+khi trận đấu kéo dài, đặt mộ cấp cao hơn (Grave2, Grave3) tại các vị trí tối ưu khi
+tài nguyên Brain cho phép. Hành vi leo thang cấp mộ này xuất hiện nhất quán trong các
+phiên chạy thực tế và phù hợp với đặc tính chính sách được quan sát trong môi trường
+huấn luyện.
+
+\textbf{Thực thi hợp nhất đơn vị hai bước.}
+Khi \texttt{PlantModel} quyết định thực hiện hành động hợp nhất, hành động được phân
+rã thành hai bước tuần tự được quản lý bởi máy trạng thái nội bộ
+(\texttt{pendingMergeKind}, \texttt{pendingMergeSrcRow}, \texttt{pendingMergeSrcCol}):
+bước đầu tiên xác định ô nguồn chứa cây tiền thân; bước thứ hai xác định ô đích nhận
+cây hợp nhất mới. \texttt{PlantAIPlacer.TryPlaceMergedPlant()} xác nhận cả hai ô đều
+hợp lệ trước khi thực thi, đảm bảo hành động hợp nhất luôn nhất quán với trạng thái
+quan sát được.
+
+% -----------------------------------------------------------
+\subsection{Kết thúc Trận đấu}
+% -----------------------------------------------------------
+
+Điều kiện kết thúc trận đấu trong chế độ PvE hoàn toàn giống với chế độ PvP: đồng hồ
+đếm ngược về không đồng nghĩa với phe Plant chiến thắng, trong khi zombie xuyên phá
+thành công tất cả làn đường đồng nghĩa với phe Zombie chiến thắng. Khi một trong hai
+điều kiện được thỏa mãn, \texttt{GameManager} đặt \texttt{GameOver = true} và
+\texttt{TimeManager} dừng bộ đếm. Hệ thống hiển thị màn hình Chiến thắng
+(\texttt{VictoryUI}) hoặc Thất bại (\texttt{GameOverUI}) tùy theo kết quả, kèm nút
+điều hướng quay về màn hình chính. Giao diện kết thúc trận đấu này được dùng chung
+với chế độ PvP và đã được trình bày ở phần trước; do đó không được lặp lại ở đây.
+Khi người chơi xác nhận thoát, toàn bộ trạng thái trận đấu được giải phóng và
+\texttt{MainMenuScene} được nạp lại, đưa hệ thống trở về trạng thái ban đầu sẵn sàng
+cho phiên chơi tiếp theo.

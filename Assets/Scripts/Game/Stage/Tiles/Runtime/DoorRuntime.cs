@@ -5,7 +5,6 @@ namespace ChronowalkGame.Game.Stage.Tiles.Runtime
 {
     public class DoorRuntime : MonoBehaviour,
         IActorBlocker,
-        IInteractable,
         IObjectEntryRule,
         IStateful
     {
@@ -17,9 +16,9 @@ namespace ChronowalkGame.Game.Stage.Tiles.Runtime
             return !IsOpen;
         }
 
-        public void Interact(Transform actor)
+        public void Toggle()
         {
-            IsOpen = true;
+            IsOpen = !IsOpen;
         }
 
         public object CaptureRoomState()

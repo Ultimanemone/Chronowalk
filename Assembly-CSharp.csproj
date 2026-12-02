@@ -62,16 +62,17 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets\Scripts\Game\Data\DirectionUtils.cs" />
+    <Compile Include="Assets\Scripts\Game\Stage\Objects\Definitions\LeverDefinition.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Tiles\Definitions\Conveyor.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Objects\Runtime\StageObjectRuntime.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Contracts\IStageTurnSystem.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Tiles\Definitions\Door.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Tiles\Definitions\StageTileDefinition.cs" />
+    <Compile Include="Assets\Scripts\Game\Stage\StageProgression.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Objects\Definitions\RoomObjectType.cs" />
     <Compile Include="Assets\Scripts\Game\Player\ActorAnimation.cs" />
     <Compile Include="Assets\Scripts\Game\Player\Ghost.cs" />
     <Compile Include="Assets\TutorialInfo\Scripts\Readme.cs" />
-    <Compile Include="Assets\Scripts\UI\PauseMenuController.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\StageInputManager.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Objects\Runtime\BoxRuntime.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Tiles\Runtime\TrapRuntime.cs" />
@@ -79,13 +80,18 @@
     <Compile Include="Assets\Scripts\Game\Player\Player.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\RoomActionResolver.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Objects\Definitions\StageObjectDefinition.cs" />
+    <Compile Include="Assets\Scripts\Game\Stage\Objects\Runtime\LeverRuntime.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Data\LevelData.cs" />
     <Compile Include="Assets\Scripts\Game\Data\Direction.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Data\StageElement.cs" />
     <Compile Include="Assets\Scripts\Utils\MonoSingleton.cs" />
+    <Compile Include="Assets\Scripts\UI\StageUIController.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\StageManager.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Objects\Definitions\Turret.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Contracts\IInteractable.cs" />
+    <Compile Include="Assets\Scripts\Game\Stage\Data\LeverData.cs" />
+    <Compile Include="Assets\Scripts\Game\Stage\Tutorials\TutorialDefinition.cs" />
+    <Compile Include="Assets\Scripts\Core\GameSettings.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Contracts\IObjectEntryRule.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Data\ObjectData.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Contracts\ILaserBLocker.cs" />
@@ -93,8 +99,8 @@
     <Compile Include="Assets\Scripts\Game\Stage\Tiles\Definitions\Wall.cs" />
     <Compile Include="Assets\Scripts\Game\Player\PlayerAction.cs" />
     <Compile Include="Assets\Scripts\UI\PlayerCamera.cs" />
-    <Compile Include="Assets\Scripts\Game\Stage\LoopActionLog.cs" />
     <Compile Include="Assets\Scripts\UI\TitleMenuController.cs" />
+    <Compile Include="Assets\Scripts\Game\Stage\LoopActionLog.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Contracts\IDirectional.cs" />
     <Compile Include="Assets\Scripts\Core\GameManager.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Tiles\Definitions\Interactable.cs" />
@@ -115,6 +121,7 @@
     <Compile Include="Assets\Scripts\Game\Stage\Contracts\IStateful.cs" />
     <Compile Include="Assets\Scripts\Core\Managers.cs" />
     <Compile Include="Assets\Scripts\Utils\Logger\LogType.cs" />
+    <Compile Include="Assets\Scripts\Game\Stage\Data\TutorialData.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\TextMesh Pro\Shaders\TMPro.cginc" />

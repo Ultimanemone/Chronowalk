@@ -1,0 +1,8 @@
+\babel@toc {english}{}\relax 
+\contentsline {figure}{\numberline {1}{\ignorespaces Conceptual gameplay cycle for the time-loop mechanic.}}{1}{figure.caption.8}%
+\contentsline {figure}{\numberline {2}{\ignorespaces Use-case diagram for the player and ChronoWalk stage}}{11}{figure.caption.10}%
+\contentsline {figure}{\numberline {3}{\ignorespaces Gameplay class diagram for the stage and room systems}}{11}{figure.caption.11}%
+\contentsline {figure}{\numberline {4}{\ignorespaces Stage state-transition diagram}}{12}{figure.caption.12}%
+\contentsline {figure}{\numberline {5}{\ignorespaces Activity diagram for resolving one gameplay turn}}{12}{figure.caption.13}%
+\contentsline {figure}{\numberline {6}{\ignorespaces Sequence diagram for player action and ghost replay}}{12}{figure.caption.14}%
+\contentsline {figure}{\numberline {7}{\ignorespaces Sequence diagram for loop reset and room-state restoration}}{13}{figure.caption.15}%

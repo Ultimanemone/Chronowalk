@@ -1,6 +1,7 @@
 using System.Collections;
 using ChronowalkGame.Game.Data;
 using ChronowalkGame.Game.Stage;
+using ChronowalkGame.Game.Stage.Objects.Runtime;
 using UnityEngine;
 
 namespace ChronowalkGame.Game.PlayerEntities
@@ -62,11 +63,32 @@ namespace ChronowalkGame.Game.PlayerEntities
                 yield break;
 
             PlayerAction action = actionLog.Actions[turnIndex];
-            if (!RoomActionResolver.ApplyAction(action, transform, grid, SetFacing, out Vector3 destination))
+            if (!RoomActionResolver.ApplyAction(
+                    action,
+                    transform,
+                    grid,
+                    SetFacing,
+                    out Vector3 destination,
+                    out var pushedObjects))
                 yield break;
 
             if (action.Type == ActionType.Move)
+            {
+                for (int i = pushedObjects.Count - 1; i >= 0; i--)
+                {
+                    StageObjectRuntime pushedObject = pushedObjects[i];
+                    Vector2Int targetCell = grid.WorldToCell(pushedObject.ObjectGameObject.transform.position) +
+                                            action.Direction;
+                    StartCoroutine(pushedObject.AnimatePushTo(targetCell, grid));
+                }
+
                 yield return actorAnimation.MoveTo(destination, facing);
+                for (int i = 0; i < pushedObjects.Count; i++)
+                {
+                    while (pushedObjects[i].IsMoving)
+                        yield return null;
+                }
+            }
 
             actorAnimation.SetIdle(facing);
         }

@@ -1,0 +1,64 @@
+\babel@toc {vietnamese}{}\relax 
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {3.1}{\ignorespaces Sơ đồ Use-case cho Chọn chế độ và Thiết lập}}{31}{figure.caption.6}%
+\contentsline {figure}{\numberline {3.2}{\ignorespaces Sơ đồ Use-case cho Online Lobby}}{31}{figure.caption.7}%
+\contentsline {figure}{\numberline {3.3}{\ignorespaces Sơ đồ Use-case cho Vòng đời trận đấu}}{32}{figure.caption.8}%
+\contentsline {figure}{\numberline {3.4}{\ignorespaces Sơ đồ Use-case cho Đặt đối tượng}}{32}{figure.caption.9}%
+\contentsline {figure}{\numberline {3.5}{\ignorespaces Sơ đồ Class}}{34}{figure.caption.10}%
+\contentsline {figure}{\numberline {3.6}{\ignorespaces Sơ đồ Activity 1}}{35}{figure.caption.11}%
+\contentsline {figure}{\numberline {3.7}{\ignorespaces Sơ đồ Activity 2}}{36}{figure.caption.12}%
+\contentsline {figure}{\numberline {3.8}{\ignorespaces Sơ đồ Sequence Vòng đời Game}}{37}{figure.caption.13}%
+\contentsline {figure}{\numberline {3.9}{\ignorespaces Sơ đồ Sequence Các tương tác trong Game}}{38}{figure.caption.14}%
+\contentsline {figure}{\numberline {3.10}{\ignorespaces Baseline AI}}{44}{figure.caption.16}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Sơ đồ thành phần kiến trúc tổng thể của trò chơi.}}{49}{figure.caption.17}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces Sơ đồ tuần tự cục bộ hệ thống tuyển chọn đơn vị (Drafting System).}}{51}{figure.caption.18}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces Sơ đồ lớp hệ thống sinh và hợp nhất đơn vị (Spawning \& Merging).}}{54}{figure.caption.19}%
+\contentsline {figure}{\numberline {4.4}{\ignorespaces Sơ đồ tuần tự cục bộ hệ thống sự kiện Gacha Buff và Thời tiết.}}{58}{figure.caption.20}%
+\contentsline {figure}{\numberline {4.5}{\ignorespaces PvP Network Flow (Host-Authority Model)}}{60}{figure.caption.21}%
+\contentsline {figure}{\numberline {4.6}{\ignorespaces Class diagram tổng quan của phần hiện thực môi trường.}}{66}{figure.caption.22}%
+\contentsline {figure}{\numberline {4.7}{\ignorespaces Sequence diagram mô tả quá trình xử lý action của agent.}}{68}{figure.caption.23}%
+\contentsline {figure}{\numberline {4.8}{\ignorespaces Sequence diagram mô tả quá trình mô phỏng một frame trong \lstinline {Scene.step()}.}}{69}{figure.caption.24}%
+\contentsline {figure}{\numberline {4.9}{\ignorespaces Diagram mô tả quy trình tạo observation.}}{74}{figure.caption.25}%
+\contentsline {figure}{\numberline {4.10}{\ignorespaces Kiến trúc Plant Q-Network}}{76}{figure.caption.26}%
+\contentsline {figure}{\numberline {4.11}{\ignorespaces Kiến trúc Zombie Q-Network}}{78}{figure.caption.27}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {5.1}{\ignorespaces Màn hình chính của game}}{83}{figure.caption.28}%
+\contentsline {figure}{\numberline {5.2}{\ignorespaces Bộ bài phía Plants}}{84}{figure.caption.29}%
+\contentsline {figure}{\numberline {5.3}{\ignorespaces Tài nguyên phía Plants}}{84}{figure.caption.29}%
+\contentsline {figure}{\numberline {5.4}{\ignorespaces Hợp nhất đơn vị}}{85}{figure.caption.30}%
+\contentsline {figure}{\numberline {5.5}{\ignorespaces Hệ thống thời tiết}}{85}{figure.caption.30}%
+\contentsline {figure}{\numberline {5.6}{\ignorespaces Chọn nâng cấp}}{85}{figure.caption.30}%
+\contentsline {figure}{\numberline {5.7}{\ignorespaces Quy trình tham gia Lobby}}{86}{figure.caption.31}%
+\contentsline {figure}{\numberline {5.8}{\ignorespaces Chọn vai trò và bản đồ}}{86}{figure.caption.32}%
+\contentsline {figure}{\numberline {5.9}{\ignorespaces Xây bộ bài trước trận}}{87}{figure.caption.33}%
+\contentsline {figure}{\numberline {5.10}{\ignorespaces Đồng bộ đặt hoa}}{87}{figure.caption.34}%
+\contentsline {figure}{\numberline {5.11}{\ignorespaces Hợp nhất plant trong trận}}{87}{figure.caption.34}%
+\contentsline {figure}{\numberline {5.12}{\ignorespaces Đồng bộ thời tiết}}{88}{figure.caption.35}%
+\contentsline {figure}{\numberline {5.13}{\ignorespaces Đồng bộ nâng cấp}}{88}{figure.caption.35}%
+\contentsline {figure}{\numberline {5.14}{\ignorespaces Trận đấu kết thúc}}{88}{figure.caption.36}%
+\contentsline {figure}{\numberline {5.15}{\ignorespaces Màn hình lựa chọn phe trong chế độ PvE: người chơi xác nhận vai trò Plant hoặc Zombie trước khi tiến vào giai đoạn Tuyển chọn Bộ bài.}}{89}{figure.caption.37}%
+\contentsline {figure}{\numberline {5.16}{\ignorespaces Nhật ký console Unity trong phiên PvE: xác nhận khởi tạo Unity Sentis thành công, kích thước đầu vào của từng mô hình, và hành động được tác nhân lựa chọn theo từng bước suy luận.}}{91}{figure.caption.38}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {6.1}{\ignorespaces Màn hình tổng kết Unity Test Runner: tổng hợp kết quả tất cả ca kiểm thử Edit Mode (trái) và Play Mode (phải), thể hiện tỷ lệ Pass/Fail theo từng bộ kiểm thử.}}{105}{figure.caption.39}%
+\contentsline {figure}{\numberline {6.2}{\ignorespaces Spawn nhiều object plant và zombie}}{106}{figure.caption.40}%
+\contentsline {figure}{\numberline {6.3}{\ignorespaces Biểu đồ so sánh chỉ số FPS của 2 phía Host và Clone (Host bên trái) suốt trận đấu}}{106}{figure.caption.41}%
+\contentsline {figure}{\numberline {6.4}{\ignorespaces Mô phỏng disconnect}}{107}{figure.caption.42}%
+\contentsline {figure}{\numberline {6.5}{\ignorespaces Biểu đồ so sánh RTT giữa Host và Client qua 5 phiên đo}}{107}{figure.caption.43}%
+\contentsline {figure}{\numberline {6.6}{\ignorespaces Biểu đồ so sánh FPS giữa Host và Client qua 5 phiên đo}}{108}{figure.caption.44}%
+\contentsline {figure}{\numberline {6.7}{\ignorespaces Reward trung bình và độ dài episode trong quá trình huấn luyện curriculum}}{109}{figure.caption.45}%
+\contentsline {figure}{\numberline {6.8}{\ignorespaces Win rate và reward khi đánh giá mô hình trong quá trình huấn luyện}}{110}{figure.caption.46}%
+\contentsline {figure}{\numberline {6.9}{\ignorespaces Training loss và sự suy giảm epsilon trong quá trình huấn luyện}}{111}{figure.caption.47}%
+\contentsline {figure}{\numberline {6.10}{\ignorespaces Sự thay đổi phân bố hành động của agent qua các pha curriculum}}{112}{figure.caption.48}%
+\contentsline {figure}{\numberline {6.11}{\ignorespaces Kết quả phase evaluation và global evaluation trên các mode split và mix}}{114}{figure.caption.49}%
+\contentsline {figure}{\numberline {6.12}{\ignorespaces Kết quả phase evaluation và global evaluation của Zombie agent trên các mode empty và final}}{115}{figure.caption.50}%
+\contentsline {figure}{\numberline {6.13}{\ignorespaces Unity Profiler khi start game}}{117}{figure.caption.52}%
+\contentsline {figure}{\numberline {6.14}{\ignorespaces Unity Profiler khi ở màn hình chính}}{118}{figure.caption.53}%
+\contentsline {figure}{\numberline {6.15}{\ignorespaces Unity Profiler khi bắt đầu trận đấu}}{119}{figure.caption.54}%
+\contentsline {figure}{\numberline {6.16}{\ignorespaces Unity Profiler khi spawn unit}}{119}{figure.caption.55}%
+\contentsline {figure}{\numberline {6.17}{\ignorespaces Unity Profiler khi hai phe giao chiến}}{120}{figure.caption.56}%
+\contentsline {figure}{\numberline {6.18}{\ignorespaces Unity Profiler khi trận đấu kết thúc}}{121}{figure.caption.57}%
+\contentsline {figure}{\numberline {6.19}{\ignorespaces Kiểm thử trên hai nền tảng macOS (bên trái), Windows (bên phải)}}{121}{figure.caption.58}%
+\addvspace {10\p@ }

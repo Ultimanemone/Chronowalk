@@ -1,0 +1,147 @@
+\babel@toc {vietnamese}{}\relax 
+\contentsline {chapter}{\numberline {1}TỔNG QUAN}{1}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Lý do chọn đề tài}{1}{section.1.1}%
+\contentsline {section}{\numberline {1.2}Mục tiêu đề tài}{3}{section.1.2}%
+\contentsline {section}{\numberline {1.3}Phạm vi đề tài}{3}{section.1.3}%
+\contentsline {section}{\numberline {1.4}Cấu trúc đề tài}{4}{section.1.4}%
+\contentsline {chapter}{\numberline {2}KIẾN THỨC NỀN TẢNG}{6}{chapter.2}%
+\contentsline {section}{\numberline {2.1}Giới thiệu về game Plants vs. Zombies}{6}{section.2.1}%
+\contentsline {section}{\numberline {2.2}Công nghệ sử dụng}{7}{section.2.2}%
+\contentsline {subsection}{\numberline {2.2.1}Unity Engine}{7}{subsection.2.2.1}%
+\contentsline {subsubsection}{\numberline {2.2.1.1}Object Lifecycle Management}{7}{subsubsection.2.2.1.1}%
+\contentsline {subsubsection}{\numberline {2.2.1.2}GameObject và Component}{8}{subsubsection.2.2.1.2}%
+\contentsline {subsubsection}{\numberline {2.2.1.3}PlayerPrefs}{10}{subsubsection.2.2.1.3}%
+\contentsline {subsubsection}{\numberline {2.2.1.4}Scriptable Object}{11}{subsubsection.2.2.1.4}%
+\contentsline {subsubsection}{\numberline {2.2.1.5}Coroutine}{11}{subsubsection.2.2.1.5}%
+\contentsline {subsection}{\numberline {2.2.2}Photon Fusion}{12}{subsection.2.2.2}%
+\contentsline {subsubsection}{\numberline {2.2.2.1}DOTween Animation Library}{13}{subsubsection.2.2.2.1}%
+\contentsline {section}{\numberline {2.3}Kiến trúc}{14}{section.2.3}%
+\contentsline {subsection}{\numberline {2.3.1}Component-based Architecture}{14}{subsection.2.3.1}%
+\contentsline {subsubsection}{\numberline {2.3.1.1}Ưu điểm (Pros)}{15}{subsubsection.2.3.1.1}%
+\contentsline {subsubsection}{\numberline {2.3.1.2}Nhược điểm và Hạn chế (Cons)}{16}{subsubsection.2.3.1.2}%
+\contentsline {subsubsection}{\numberline {2.3.1.3}Áp dụng trong project}{16}{subsubsection.2.3.1.3}%
+\contentsline {subsection}{\numberline {2.3.2}Inheritance Hierarchy (Hệ thống kế thừa phân cấp)}{18}{subsection.2.3.2}%
+\contentsline {section}{\numberline {2.4}Design Pattern}{18}{section.2.4}%
+\contentsline {subsection}{\numberline {2.4.1}Singleton Pattern}{18}{subsection.2.4.1}%
+\contentsline {subsection}{\numberline {2.4.2}Observer Pattern}{19}{subsection.2.4.2}%
+\contentsline {subsection}{\numberline {2.4.3}Object Pool Pattern}{20}{subsection.2.4.3}%
+\contentsline {subsection}{\numberline {2.4.4}Strategy Pattern}{21}{subsection.2.4.4}%
+\contentsline {section}{\numberline {2.5}Networking}{21}{section.2.5}%
+\contentsline {subsection}{\numberline {2.5.1}Mô hình Client-Server}{21}{subsection.2.5.1}%
+\contentsline {subsection}{\numberline {2.5.2}Cơ chế đồng bộ dữ liệu mạng}{22}{subsection.2.5.2}%
+\contentsline {subsection}{\numberline {2.5.3}Remote Procedure Call (RPC)}{22}{subsection.2.5.3}%
+\contentsline {chapter}{\numberline {3}PHƯƠNG PHÁP VÀ THIẾT KẾ}{24}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Mô tả bài toán}{24}{section.3.1}%
+\contentsline {section}{\numberline {3.2}Thiết kế gameplay}{25}{section.3.2}%
+\contentsline {subsection}{\numberline {3.2.1}Tổng quan hệ thống và mục tiêu thiết kế}{25}{subsection.3.2.1}%
+\contentsline {subsection}{\numberline {3.2.2}Cơ chế chọn Unit}{25}{subsection.3.2.2}%
+\contentsline {subsection}{\numberline {3.2.3}Thiết kế Gameplay đối kháng}{26}{subsection.3.2.3}%
+\contentsline {subsection}{\numberline {3.2.4}Thiết lập Mục tiêu}{27}{subsection.3.2.4}%
+\contentsline {subsection}{\numberline {3.2.5}Các cơ chế đặc biệt}{28}{subsection.3.2.5}%
+\contentsline {subsubsection}{\numberline {3.2.5.1}Cơ chế chọn Nâng cấp (Gacha buff)}{28}{subsubsection.3.2.5.1}%
+\contentsline {subsubsection}{\numberline {3.2.5.2}Cơ chế Kết hợp Unit}{28}{subsubsection.3.2.5.2}%
+\contentsline {subsubsection}{\numberline {3.2.5.3}Cơ chế thời tiết}{29}{subsubsection.3.2.5.3}%
+\contentsline {section}{\numberline {3.3}Thiết kế hệ thống}{30}{section.3.3}%
+\contentsline {subsection}{\numberline {3.3.1}Sơ đồ Use-case}{30}{subsection.3.3.1}%
+\contentsline {subsection}{\numberline {3.3.2}Sơ đồ Class}{33}{subsection.3.3.2}%
+\contentsline {subsection}{\numberline {3.3.3}Sơ đồ Activity}{35}{subsection.3.3.3}%
+\contentsline {subsection}{\numberline {3.3.4}Sơ đồ Sequence}{36}{subsection.3.3.4}%
+\contentsline {section}{\numberline {3.4}Thiết kế đồng bộ mạng}{38}{section.3.4}%
+\contentsline {subsection}{\numberline {3.4.1}Lựa chọn công nghệ mạng}{38}{subsection.3.4.1}%
+\contentsline {subsection}{\numberline {3.4.2}Kiến trúc State Authority}{39}{subsection.3.4.2}%
+\contentsline {subsection}{\numberline {3.4.3}Cấu trúc hệ thống: Singleton Sync Managers}{39}{subsection.3.4.3}%
+\contentsline {subsection}{\numberline {3.4.4}Pattern Request-Process-Broadcast}{40}{subsection.3.4.4}%
+\contentsline {subsection}{\numberline {3.4.5}Vòng đời phiên chơi}{40}{subsection.3.4.5}%
+\contentsline {subsection}{\numberline {3.4.6}Tóm lại}{40}{subsection.3.4.6}%
+\contentsline {section}{\numberline {3.5}Thiết kế người chơi máy}{41}{section.3.5}%
+\contentsline {subsection}{\numberline {3.5.1}Xác định bài toán}{41}{subsection.3.5.1}%
+\contentsline {subsection}{\numberline {3.5.2}Lựa chọn và áp dụng mô hình}{41}{subsection.3.5.2}%
+\contentsline {subsection}{\numberline {3.5.3}Xác định đầu vào và đầu ra của mô hình}{42}{subsection.3.5.3}%
+\contentsline {subsection}{\numberline {3.5.4}Xây dựng mô hình}{43}{subsection.3.5.4}%
+\contentsline {subsubsection}{\numberline {3.5.4.1}Mạng Q online}{43}{subsubsection.3.5.4.1}%
+\contentsline {subsubsection}{\numberline {3.5.4.2}Mạng Q mục tiêu}{44}{subsubsection.3.5.4.2}%
+\contentsline {subsubsection}{\numberline {3.5.4.3}Action Masking}{44}{subsubsection.3.5.4.3}%
+\contentsline {subsubsection}{\numberline {3.5.4.4}Chính sách chọn hành động}{45}{subsubsection.3.5.4.4}%
+\contentsline {subsubsection}{\numberline {3.5.4.5}Replay Memory (Experience Replay)}{45}{subsubsection.3.5.4.5}%
+\contentsline {subsubsection}{\numberline {3.5.4.6}Hàm mất mát (Loss) và cập nhật tham số}{45}{subsubsection.3.5.4.6}%
+\contentsline {subsection}{\numberline {3.5.5}Chỉ số đánh giá}{47}{subsection.3.5.5}%
+\contentsline {chapter}{\numberline {4}Hiện thực trò chơi}{48}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Hiện thực các chức năng cốt lõi}{48}{section.4.1}%
+\contentsline {subsection}{\numberline {4.1.1}Tổng quan kiến trúc các chức năng cốt lõi}{48}{subsection.4.1.1}%
+\contentsline {subsection}{\numberline {4.1.2}Hệ thống Tuyển chọn Đơn vị (Drafting System)}{50}{subsection.4.1.2}%
+\contentsline {subsubsection}{\numberline {4.1.2.1}Đặt vấn đề}{50}{subsubsection.4.1.2.1}%
+\contentsline {subsubsection}{\numberline {4.1.2.2}Kiến trúc tổng thể}{51}{subsubsection.4.1.2.2}%
+\contentsline {subsubsection}{\numberline {4.1.2.3}Chi tiết hiện thực}{51}{subsubsection.4.1.2.3}%
+\contentsline {subsubsection}{\numberline {4.1.2.4}Biện luận giải pháp}{52}{subsubsection.4.1.2.4}%
+\contentsline {subsection}{\numberline {4.1.3}Cơ chế Sinh và Hợp nhất Đơn vị (Spawning \& Merging)}{53}{subsection.4.1.3}%
+\contentsline {subsubsection}{\numberline {4.1.3.1}Đặt vấn đề}{53}{subsubsection.4.1.3.1}%
+\contentsline {subsubsection}{\numberline {4.1.3.2}Kiến trúc tổng thể}{53}{subsubsection.4.1.3.2}%
+\contentsline {subsubsection}{\numberline {4.1.3.3}Chi tiết hiện thực}{53}{subsubsection.4.1.3.3}%
+\contentsline {subsubsection}{\numberline {4.1.3.4}Biện luận giải pháp}{56}{subsubsection.4.1.3.4}%
+\contentsline {subsection}{\numberline {4.1.4}Hệ thống Sự kiện: Gacha Buff và Thời tiết (Event Systems)}{56}{subsection.4.1.4}%
+\contentsline {subsubsection}{\numberline {4.1.4.1}Đặt vấn đề}{56}{subsubsection.4.1.4.1}%
+\contentsline {subsubsection}{\numberline {4.1.4.2}Kiến trúc tổng thể}{57}{subsubsection.4.1.4.2}%
+\contentsline {subsubsection}{\numberline {4.1.4.3}Chi tiết hiện thực}{57}{subsubsection.4.1.4.3}%
+\contentsline {subsubsection}{\numberline {4.1.4.4}Biện luận giải pháp}{59}{subsubsection.4.1.4.4}%
+\contentsline {section}{\numberline {4.2}Hiện thực mạng}{60}{section.4.2}%
+\contentsline {subsection}{\numberline {4.2.1}Quản lý vòng đời phiên chơi}{61}{subsection.4.2.1}%
+\contentsline {subsection}{\numberline {4.2.2}Luồng RPC và mẫu Request-Process-Broadcast}{61}{subsection.4.2.2}%
+\contentsline {subsection}{\numberline {4.2.3}Tổ chức các Sync Manager chuyên biệt}{62}{subsection.4.2.3}%
+\contentsline {subsection}{\numberline {4.2.4}Tối ưu hóa và xử lý các trường hợp biên}{63}{subsection.4.2.4}%
+\contentsline {subsection}{\numberline {4.2.5}Kết luận}{64}{subsection.4.2.5}%
+\contentsline {section}{\numberline {4.3}Hiện thực AI}{64}{section.4.3}%
+\contentsline {subsection}{\numberline {4.3.1}Hiện thực môi trường huấn luyện và cơ chế tương tác với agent}{64}{subsection.4.3.1}%
+\contentsline {subsubsection}{\numberline {4.3.1.1}Môi trường huấn luyện}{64}{subsubsection.4.3.1.1}%
+\contentsline {subsubsection}{\numberline {4.3.1.2}Các biến thể môi trường và cơ chế tạo kịch bản huấn luyện }{70}{subsubsection.4.3.1.2}%
+\contentsline {subsection}{\numberline {4.3.2}Hiện thực dữ liệu kinh nghiệm}{71}{subsection.4.3.2}%
+\contentsline {subsection}{\numberline {4.3.3}Hiện thực mô hình Q-Network}{73}{subsection.4.3.3}%
+\contentsline {subsubsection}{\numberline {4.3.3.1}Biểu diễn observation đầu vào cho Q-Network}{73}{subsubsection.4.3.3.1}%
+\contentsline {subsubsection}{\numberline {4.3.3.2}Hiện thực Plant Q-Network cho bài toán phòng thủ}{75}{subsubsection.4.3.3.2}%
+\contentsline {subsubsection}{\numberline {4.3.3.3}Hiện thực Zombie Q-Network cho bài toán tấn công}{77}{subsubsection.4.3.3.3}%
+\contentsline {subsection}{\numberline {4.3.4}Hiện thực quy trình huấn luyện và đánh giá}{79}{subsection.4.3.4}%
+\contentsline {subsubsection}{\numberline {4.3.4.1}Burn-in Replay Buffer}{79}{subsubsection.4.3.4.1}%
+\contentsline {subsubsection}{\numberline {4.3.4.2}Vòng lặp huấn luyện theo episode}{79}{subsubsection.4.3.4.2}%
+\contentsline {subsubsection}{\numberline {4.3.4.3}Multi-phase training}{80}{subsubsection.4.3.4.3}%
+\contentsline {subsubsection}{\numberline {4.3.4.4}Evaluation và checkpoint}{81}{subsubsection.4.3.4.4}%
+\contentsline {chapter}{\numberline {5}Kết quả hiện thực}{83}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Giới thiệu trò chơi}{83}{section.5.1}%
+\contentsline {section}{\numberline {5.2}Gameplay}{84}{section.5.2}%
+\contentsline {section}{\numberline {5.3}Chế độ PvP}{85}{section.5.3}%
+\contentsline {subsection}{\numberline {5.3.1}Giai đoạn khởi tạo Lobby}{85}{subsection.5.3.1}%
+\contentsline {subsection}{\numberline {5.3.2}Đồng bộ Gameplay trong trận đấu}{86}{subsection.5.3.2}%
+\contentsline {subsection}{\numberline {5.3.3}Tổng kết kết quả đạt được}{88}{subsection.5.3.3}%
+\contentsline {section}{\numberline {5.4}Chế độ PvE}{88}{section.5.4}%
+\contentsline {subsection}{\numberline {5.4.1}Khởi tạo và Thiết lập PvE}{89}{subsection.5.4.1}%
+\contentsline {subsection}{\numberline {5.4.2}Tích hợp Tác nhân AI và Quá trình Suy luận}{89}{subsection.5.4.2}%
+\contentsline {subsection}{\numberline {5.4.3}Hành vi Thực tế của Tác nhân}{91}{subsection.5.4.3}%
+\contentsline {subsection}{\numberline {5.4.4}Kết thúc Trận đấu}{92}{subsection.5.4.4}%
+\contentsline {chapter}{\numberline {6}Kiểm thử và đánh giá}{93}{chapter.6}%
+\contentsline {section}{\numberline {6.1}Kiểm thử mức đơn vị (Unit Test)}{93}{section.6.1}%
+\contentsline {subsection}{\numberline {6.1.1}Mục tiêu và Môi trường kiểm thử}{93}{subsection.6.1.1}%
+\contentsline {subsection}{\numberline {6.1.2}Các kịch bản kiểm thử cốt lõi}{94}{subsection.6.1.2}%
+\contentsline {subsection}{\numberline {6.1.3}Đánh giá Độ bao phủ và Kết luận}{104}{subsection.6.1.3}%
+\contentsline {section}{\numberline {6.2}Đánh giá mạng}{106}{section.6.2}%
+\contentsline {subsection}{\numberline {6.2.1}Kịch bản kiểm thử}{106}{subsection.6.2.1}%
+\contentsline {subsubsection}{\numberline {6.2.1.1}Mục tiêu kiểm thử}{106}{subsubsection.6.2.1.1}%
+\contentsline {subsubsection}{\numberline {6.2.1.2}Các kịch bản chi tiết}{106}{subsubsection.6.2.1.2}%
+\contentsline {subsection}{\numberline {6.2.2}Phân tích và Đánh giá Hiệu năng Mạng}{107}{subsection.6.2.2}%
+\contentsline {subsubsection}{\numberline {6.2.2.1}Đánh giá Độ trễ Mạng (RTT)}{107}{subsubsection.6.2.2.1}%
+\contentsline {subsubsection}{\numberline {6.2.2.2}Đánh giá Hiệu suất Khung hình (FPS)}{108}{subsubsection.6.2.2.2}%
+\contentsline {subsubsection}{\numberline {6.2.2.3}Phân tích Tương quan và Nguyên nhân Nút thắt (Bottleneck)}{108}{subsubsection.6.2.2.3}%
+\contentsline {section}{\numberline {6.3}Đánh giá mô hình AI}{109}{section.6.3}%
+\contentsline {subsection}{\numberline {6.3.1}Plant Agent}{109}{subsection.6.3.1}%
+\contentsline {subsubsection}{\numberline {6.3.1.1}Đánh giá reward và độ dài episode trong quá trình huấn luyện}{109}{subsubsection.6.3.1.1}%
+\contentsline {subsubsection}{\numberline {6.3.1.2}Đánh giá win rate và reward khi kiểm thử}{110}{subsubsection.6.3.1.2}%
+\contentsline {subsubsection}{\numberline {6.3.1.3}Đánh giá training loss và quá trình khám phá}{111}{subsubsection.6.3.1.3}%
+\contentsline {subsubsection}{\numberline {6.3.1.4}Đánh giá sự thay đổi chính sách thông qua phân bố hành động}{112}{subsubsection.6.3.1.4}%
+\contentsline {subsection}{\numberline {6.3.2}Zombie agent}{113}{subsection.6.3.2}%
+\contentsline {subsubsection}{\numberline {6.3.2.1}Đánh giá trên các mode split và mix}{114}{subsubsection.6.3.2.1}%
+\contentsline {subsubsection}{\numberline {6.3.2.2}Đánh giá trên các mode empty và final}{115}{subsubsection.6.3.2.2}%
+\contentsline {subsubsection}{\numberline {6.3.2.3}Kiểm thử trên tập test}{116}{subsubsection.6.3.2.3}%
+\contentsline {section}{\numberline {6.4}Compatibility Testing}{117}{section.6.4}%
+\contentsline {subsection}{\numberline {6.4.1}Phân tích hiệu năng bằng Unity Profiler}{117}{subsection.6.4.1}%
+\contentsline {subsection}{\numberline {6.4.2}Kiểm thử tương thích hệ điều hành}{121}{subsection.6.4.2}%
+\contentsline {chapter}{\numberline {7}TỔNG KẾT}{123}{chapter.7}%
+\contentsline {section}{\numberline {7.1}Kết luận}{123}{section.7.1}%
+\contentsline {section}{\numberline {7.2}Các hạn chế}{124}{section.7.2}%
+\contentsline {section}{\numberline {7.3}Hướng phát triển tương lai}{125}{section.7.3}%

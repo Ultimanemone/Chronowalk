@@ -26,7 +26,6 @@ namespace ChronowalkGame.Game.Stage.Tiles.Runtime
                 return;
 
             isFilled = true;
-            box.RemoveFromRoom();
         }
 
         public object CaptureRoomState()

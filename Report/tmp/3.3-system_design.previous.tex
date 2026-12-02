@@ -1,0 +1,160 @@
+
+\subsection{System Design}
+\noindent This section presents the system design through the same diagram-led structure used in the reference report. Each model is introduced alongside the implementation details it summarizes. The figures are intentionally blank placeholders for diagrams to be added later.
+
+\subsubsection{Use-Case Diagram and Interface Flow}
+
+\noindent The use-case diagram will provide an overview of the player's interactions with the title menu, level selection, stage controls, pause and completion interfaces, and gameplay actions described below.
+\begin{figure}[htbp]
+\centering
+\vspace{4cm}
+\caption{Use-case diagram for the player, menus, and stage}
+\label{fig:stage-use-case}
+\end{figure}
+
+\paragraph{Movement and Gameplay Input Actions}
+The stage input manager uses Unity Input System references for movement, waiting, interaction, ending a loop, removing a loop, restarting a loop, restarting a level, and zoom. A movement vector is reduced to its dominant cardinal axis before submission. Wait submits a directionless command. Interact submits a directionless command and is accepted only when the player occupies a cell containing a linked lever. The zoom action reference is serialized but the current update path uses the mouse wheel to call the camera zoom method.
+
+Keyboard fallbacks provide R to restart the current loop, Ctrl+R to restart the level, D to remove the latest completed loop, and E to end the current loop. The input manager returns without processing gameplay commands while the game manager reports a pause state. These controls cover both recorded character commands and direct history-management operations.
+
+\paragraph{Loop Controls and Level Restart Controls}
+The loop controls have four distinct effects. End Loop commits the current accepted actions as a new history. Restart Loop discards only the current attempt and restores the room while keeping prior histories. Delete Latest Loop discards the current attempt, removes the newest completed history and ghost, and restores the room; it is available only while awaiting an action and when at least one completed history exists. Restart Level cancels an active resolution when applicable, clears the current attempt and all completed histories, and restores the initial room.
+
+These operations are exposed by \texttt{StageManager} and routed from the input manager. Completed ghosts remain active during an ordinary loop reset and current-loop restart, are reduced by one when Delete Latest Loop succeeds, and are all removed by Restart Level. The next attempt therefore has a predictable set of replay actors for each control.
+
+\paragraph{Title Menu and Level-Selection Interface}
+The title-menu controller switches between the main menu and a level-selection interface. It reads an ordered \texttt{StageProgression} asset and loads the selected \texttt{LevelData} into the configured stage scene. The game manager carries that selection across the scene transition, where \texttt{StageManager} consumes it. Invalid indices, missing level assets, a missing progression asset, or an empty scene name are reported rather than silently loading a different level.
+
+The progression asset supports ordered stage lookup and finding the next stage after the current one. It does not store saved completion or unlock flags, so level selection is driven by the configured list rather than persistent player progress. The menu also exposes a return to the main menu and a quit command.
+
+\paragraph{Pause, Stage Completion, and Return-to-Title Flow}
+The stage UI controller owns the pause menu root, stage-complete root, next-stage button, and progression reference. Escape toggles pause while the completion screen is not active. The controller listens to the stage manager's state event and shows the completion interface when the stage reaches \texttt{Completed}. The next-stage button is enabled only when the progression asset has a valid following level.
+
+From the stage UI, the player can resume, load the next stage, return to the main menu, or open the level selector. Scene loading clears the pause flag. The controller uses \texttt{GameManager.SetPaused}, which changes the paused flag but does not set the time scale to zero; new input is gated, but a turn coroutine already in progress is not frozen. This is the current pause behavior represented by the source.
+
+\paragraph{Camera Control and Stage Presentation}
+The player camera follows the player through a smoothed position update with configurable offset, orientation, and distance. Its zoom method clamps the camera distance to a fixed range. The pixelation camera recalculates its target-texture dimensions from screen resolution, view size, and the configured pixels-per-unit value, then updates the camera aspect ratio. Missing camera or render-texture references produce warnings.
+
+Room visuals depend on the sprites, materials, and prefabs assigned to the stage-element definitions and the scene. The stage loader can create a basic GameObject when no prefab is assigned, and the editor preview can fall back to a sprite GameObject or empty object. Those fallbacks support data inspection and runtime setup but do not replace finished visual assets. The presentation of the player, ghosts, tiles, objects, hazards, and changed states must therefore be supplied by the configured assets and animator states.
+
+\subsubsection{Data Model and Level Authoring}
+
+\paragraph{LevelData Asset and Level Configuration}
+A stage is authored as a Unity \texttt{LevelData} ScriptableObject. Its data includes minimum width and height, stamina, world origin, player start cell, initial facing direction, tile and object placements, lever placements, and world-space tutorial placements. The asset validation callback clamps its dimensions and stamina to at least one and initializes missing placement lists. The serialized stamina field retains values from the former \texttt{TurnLimit} field through Unity's \texttt{FormerlySerializedAs} migration attribute. Grid bounds extend beyond the configured rectangle as needed to include the start cell and all four placement collections.
+
+At stage startup, \texttt{StageManager} first consumes a level passed by the game manager, if one is pending; otherwise it uses the level asset assigned in the scene. It validates the asset before creating runtime room objects. This separates reusable room content from scene management: multiple \texttt{LevelData} assets can be loaded through the same stage scene without changing its scene hierarchy.
+
+\paragraph{ObjectData Placement Records}
+Each \texttt{ObjectData} entry stores a stage-element definition, a cell coordinate, a direction, a \texttt{HasDirection} value, and a \texttt{CanBePushed} value. A tile definition describes a tile type and shared visual or prefab references; an object definition describes a room-object type and whether it blocks laser beams. Per-placement values distinguish two instances of the same definition, such as lasers facing different directions or one box being movable while another is fixed.
+
+Tile and object records are validated independently. A floor or hazard tile may occupy the same coordinate as a room object, but the data cannot contain two tiles or two objects in that one layer at the same coordinate. The record-based model keeps level geometry, object setup, and the shared element definition separate, which allows a designer to reuse definitions across multiple rooms.
+
+\paragraph{Cell-to-World and World-to-Cell Mapping}
+The level origin and integer coordinates define a consistent transform between authoring and play. A cell at coordinate \((x,y)\) is placed at the center \((x+0.5,y+0.5)\) relative to the origin. The inverse mapping subtracts the origin and floors local horizontal and vertical coordinates. Movement destinations use these cell centers and preserve the actor's depth coordinate for visual layering.
+
+The same conversion is used to check whether an actor stands on a trap or exit, whether a room object occupies a cell, and whether a laser reaches an actor. Grid bounds are calculated from the configured dimensions and extended for negative or outlying placements. This keeps authoring coordinates and runtime collision queries aligned.
+
+\paragraph{Level Validation and Runtime Initialization}
+Level validation checks that the level asset exists, its dimensions and stamina are positive, the tile, lever, and tutorial lists are present, and each placement has a supported definition. Duplicate tile and object cells are rejected within their respective layers. Lever placements must have unique lever cells and refer to a cell containing a door tile. Tutorial placements must have unique tutorial cells and a definition containing a prefab or sprite. The start-cell rule permits overlap only with a corridor tile. The validator does not test reachability, puzzle solvability, the existence of an exit, or the completeness of visual references.
+
+Following validation, the manager clears previous runtime objects, histories, stamina, and action data, initializes the grid bounds and origin, and instantiates each placement under a room root. Tile instances are registered in the tile maps and configured for door or trap behavior. Object instances enter the room-object list and receive generic blocking and push behavior, with box or laser components initialized for those types. Lever placements are instantiated and registered by cell after their linked door runtime is resolved. Tutorial placements are instantiated at their grid locations and configured for world-space display. The player is placed at the configured start, the initial room snapshot is captured, ghosts are spawned from completed histories, and the stage enters \texttt{AwaitingAction}.
+
+\paragraph{Scene-View Level Editing Workflow}
+The editor window is opened from \texttt{Chronowalk/Level Editor}. It can create a new level asset under \texttt{Assets/Levels}, assign an existing asset, or open one for editing. The window exposes minimum dimensions, stamina, world origin, player start, and starting direction. Its palette is organized into three placement layers: Tiles, Objects, and Lever/Tutorial. Lever and tutorial data remain distinct even though they share the editor layer.
+
+The Scene view supports placing and erasing elements in the active layer and selecting existing placements for editing. A tile and object may share a cell, and lever or tutorial placements use their own lists and can also coexist with either layer. Selecting a lever exposes its linked door cell; selecting a tutorial exposes its tutorial definition. Preview GameObjects are temporary editor objects; the saved level layout remains in the ScriptableObject. The editor can expand the bounds to include placements outside the initial dimensions and warns when the player start overlaps a non-corridor tile.
+
+\paragraph{Placement Direction, Pushability, Preview, and Saving}
+Object placements expose direction settings, the \texttt{HasDirection} flag, and the per-instance pushable flag. Boxes default to an undirected placement in the editor; other object types may use direction. Placement rotation is applied by the runtime loader for tiles and for objects whose direction flag is set. Lever placement records additionally store the linked door coordinate.
+
+For preview, the editor instantiates the referenced prefab when one is assigned, otherwise it can create a sprite GameObject from the definition's sprite or a basic object when neither visual reference exists. The preview is temporary and removed when the editor window closes or play mode begins. Saving marks the ScriptableObject dirty and calls Unity's asset-save operation. This workflow supports iterative room construction but does not include a solver or a comprehensive check for missing exits, unreachable goals, or absent prefab components.
+
+\paragraph{World-Space Tutorial Placements}
+Tutorials are authored as separate \texttt{TutorialDefinition} assets and stored in a dedicated list on \texttt{LevelData}. Each placement has a grid cell; its definition can provide a prefab or a sprite. At runtime, the stage manager instantiates the tutorial at the corresponding cell with a camera-facing depth offset. When its prefab contains a Canvas, the definition configures the Canvas for World Space, assigns the main camera when available, and applies its configured scale and orientation. The depth offset and world-canvas scale are editor-configurable values on the tutorial definition.
+
+Tutorials share the Lever/Tutorial editor layer, but they are not stored as lever records and do not participate in action resolution. The editor distinguishes the two placement types and lets the user select the intended entry when both occupy the same cell. The current demo and test level assets have empty tutorial lists, so the system supports authored world-space guidance but those assets do not currently display tutorial placements.
+
+\subsubsection{Runtime Architecture and Process Diagrams}
+
+\paragraph{Bootstrap and Scene Management}
+A runtime bootstrap method checks for a scene named \texttt{Bootstrap} before the first scene loads. If it is not already present, the method loads it additively. The bootstrap scene contains the game manager that coordinates scene transitions and retains the pending \texttt{LevelData} selection. When a title-menu selection is made, the game manager records the selected asset and loads the configured stage scene; the stage manager consumes that asset during initialization.
+
+The title controller uses \texttt{DemoStage} as its default gameplay scene name, while the stage UI returns to \texttt{DemoTitle} and can request either the main menu or stage selector. The game manager clears its pause flag and restores the normal time scale when a scene is loaded. Scene navigation and level data are therefore separate: one scene can host several configured stages.
+
+\paragraph{StageManager and Stage Gameplay States}
+\texttt{StageManager} owns the stage lifecycle: validating and initializing a level, accepting commands, resolving the action timeline, charging stamina, recording attempts, spawning ghosts, restoring room state, checking hazards, and announcing completion. The declared states are \texttt{NotInitialized}, \texttt{AwaitingAction}, \texttt{ResolvingTurn}, \texttt{TransitioningLoop}, \texttt{Resetting}, \texttt{Completed}, and \texttt{Error}. Replayable actions are accepted in \texttt{AwaitingAction}; invalid input, blocked movement, a dead player, or a stage in another state is rejected. Invalid level setup places the manager in \texttt{Error}.
+
+Normal play moves from \texttt{AwaitingAction} to \texttt{ResolvingTurn} and then either returns to \texttt{AwaitingAction}, completes the stage, or enters \texttt{Resetting} after loop finalization. Move and valid Interact actions each consume one stamina; Wait and loop controls consume none. When stamina reaches zero, the current action index finishes resolving before the attempt is committed. The enum includes \texttt{TransitioningLoop}, but the current stage flow does not assign that state. Stage-state, stamina, and loop-count events are available to interface components. A blank state-transition diagram is provided below.
+
+\paragraph{GridManager and Room Runtime Objects}
+\texttt{GridManager} owns the current bounds and origin, maps tile definitions and tile GameObjects by cell, and stores room objects separately. Its queries answer whether cells are inside bounds, whether actors can move, whether objects can enter, which tile occupies a cell, and whether a cell is hazardous or reached by a laser. Runtime components add rules through contracts such as \texttt{IActorBlocker}, \texttt{IObjectEntryRule}, and \texttt{ILaserBLocker}.
+
+Actor movement and object movement use different checks. Actor walkability considers the boundary, tile movement rules, and room-object occupancy, while a box resting on a trap permits actors to pass through its cell. Object entry considers tile permissions, object-entry rules, other objects, and living actor occupancy. This separation allows a closed door to restrict actors and pushed objects, a validated chain to move as a unit, and a trapped box to become non-pushable without blocking movement.
+
+\noindent The class diagram will summarize the relationships among the stage manager, grid, action resolver, player and ghost actors, and stateful room components described in this section.
+\begin{figure}[htbp]
+\centering
+\vspace{4cm}
+\caption{Class diagram of the stage manager, grid, actors, and room objects}
+\label{fig:gameplay-class}
+\end{figure}
+
+\noindent The state-transition diagram summarizes the stage states described above.
+\begin{figure}[htbp]
+\centering
+\vspace{4cm}
+\caption{State-transition diagram for the stage lifecycle}
+\label{fig:stage-state}
+\end{figure}
+
+\noindent The activity diagram will show the main stage workflow: initialization, action acceptance and resolution, loop finalization or reset, and stage completion. These transitions are governed by the stage states and validation rules described in this section.
+\begin{figure}[htbp]
+\centering
+\vspace{4cm}
+\caption{Activity diagram for stage initialization and gameplay flow}
+\label{fig:stage-activity}
+\end{figure}
+
+\paragraph{RoomActionResolver and Action Validation}
+The stage manager validates the stage state, pause state, player life, replayability, stamina availability, and action-specific requirements before it starts action resolution. Movement requires a cardinal direction and a legal destination; when a pushable object occupies that destination, the resolver validates the entire chain and each resulting destination before movement begins. Object destinations occupied by the living player or a living ghost are rejected. Interact is accepted only when the actor occupies a cell containing a registered linked lever. Wait is a directionless replayable command and does not consume stamina.
+
+\texttt{RoomActionResolver} applies the accepted command for both player and ghost actors. It checks movement and pushing against the grid manager, invokes the linked lever when applying an Interact command, and returns the actor's movement destination and pushed-object chain for animation. Invalid interaction is rejected before recording and does not advance the action index. The resolver determines action effects; \texttt{StageManager} determines the order in which actors and turn systems act and when the action sequence ends.
+
+\paragraph{PlayerAction and LoopActionLog Data Structures}
+A \texttt{PlayerAction} stores an action type and direction. \texttt{Move}, \texttt{Wait}, and valid \texttt{Interact} commands are replayable; the interaction is directionless and operates a linked lever at the actor's current cell. \texttt{EndLoop} is handled as loop control and is not included in the ghost sequence. Restart Loop, Delete Latest Loop, and Restart Level are direct stage-manager operations rather than entries in \texttt{PlayerAction}. They respectively discard the current attempt while preserving earlier histories, discard it and remove the newest history, or clear every history. Stamina cost is not encoded in the action record: the stage manager charges one point for each accepted move or valid interaction, while waits cost none.
+
+A \texttt{LoopActionLog} copies the accepted commands at the time a loop is committed and exposes them as a read-only list. It preserves both the order and the timing of waits and interactions relative to moves. The log stores player intent rather than transform positions or animation frames, so a ghost re-applies commands under the same room rules instead of following a saved visual path.
+
+\paragraph{Ghost Replay Synchronization}
+Before accepting a player turn, the manager checks that every ghost is ready for the current turn index. A ghost's next index must match the player's turn index; a mismatch moves the stage to \texttt{Error} rather than allowing the histories to drift. After the player resolves, each ghost consumes its corresponding action and advances its index. Ghosts with shorter action lists remain present but issue no further commands.
+
+This index-based sequence lets histories of different lengths share one timeline. Dead ghosts do not replay further commands, but their underlying completed logs remain in the manager. At reset, the old ghost GameObjects are discarded and recreated from those logs at the starting cell. Ghost positions are not part of room-object collision checks, so replay synchronization concerns action order rather than physical occupancy.
+
+\noindent The sequence diagram will illustrate how a player command is validated, applied to the player and replaying ghosts, and followed by turn-system and hazard processing before the stage accepts another action or commits the attempt.
+\begin{figure}[htbp]
+\centering
+\vspace{4cm}
+\caption{Sequence diagram for action resolution and synchronized ghost replay}
+\label{fig:action-sequence}
+\end{figure}
+
+\paragraph{Room Snapshots and Stateful Component Restoration}
+The initial snapshot is captured after the room placements and player start are initialized. The manager recursively records the player hierarchy and each placed room-object hierarchy. For every transform it stores local position, rotation, scale, and active state; components implementing \texttt{IStateful} contribute their own state values. Reset restores the transforms and active flags, then calls each stored component's restore method.
+
+The player contributes facing and life state, a door contributes its open state, a trap contributes its filled state, and room objects contribute their state, including whether a box is resting on a trap. The box component separately preserves its turret-hit count. Levers and tutorial objects are included in the room hierarchy; ghosts are cleared and recreated separately instead of being included in the room snapshot. The snapshot warns and skips an entry when its transform or stateful component has been destroyed. This approach makes loop reset cover object activation and mechanism state as well as actor position.
+
+\paragraph{IStageTurnSystem Turn-Resolution Extension Contract}
+A placed component can implement \texttt{IStageTurnSystem} to receive a \texttt{ResolveTurn} callback after the player and ghosts have acted and before hazards are checked. The manager discovers implementations among the instantiated room components and calls them in collection order. This contract is an extension point for mechanics that need one update per turn.
+
+The interface is present, but the current project scripts do not include a concrete room-element implementation of it. Conveyor movement and turret attacks should not be described as active turn-based behavior on the basis of this interface alone.
+
+\paragraph{Door, Trap, Box, and Laser Runtime Components}
+Runtime setup adds a \texttt{DoorRuntime} to door tiles and a \texttt{TrapRuntime} to trap tiles when required components are absent. Room objects receive the generic \texttt{StageObjectRuntime}; boxes also receive \texttt{BoxRuntime}, and lasers receive \texttt{LaserRuntime}. Each component participates in grid checks, reset state, or presentation through its implemented contract.
+
+Doors control actor blocking, object entry, and saved open state; their linked lever toggles that state. Traps track whether an unfilled hazard is a fillable hole and whether it has been filled. Boxes can be moved when their placement permits pushing; when one reaches a trap, it remains in place, becomes pass-through and non-pushable, and fills the trap when it is a fillable hole. Lasers obtain their direction from placement data, query the grid for beam length, and draw through a \texttt{LineRenderer}. Together, these components connect level data to actor resolution and loop restoration.
+
+\paragraph{Player and Ghost Animation}
+Player and ghost movement share the actor-animation component. Logical actions are applied through \texttt{RoomActionResolver}; for a successful move, the actor is animated toward the target cell and selects directional walk and idle states. A shared \texttt{GameSettings} asset under \texttt{Resources} configures the movement duration; its current value is 0.2 seconds. This fixed interval replaces animation-event timing. For a usable walk clip, the actor animation component adjusts playback speed so the clip duration matches the movement interval.
+
+Pushed objects use the same configured movement duration. The player or ghost starts the objects in the validated chain moving while the actor animates, then waits for all pushed-object movements to finish before proceeding. Boxes can optionally play a trap-interaction clip when they settle on a trap; without an assigned clip, the state transition still occurs. If an expected walk animation state or usable clip is missing, the actor animation component reports the problem and places the actor at the resolved destination. The player requires an animation component on its animator object. Ghost initialization searches for one and adds the component if the ghost prefab does not supply it. A loop reset interrupts the player's current animation before restoring its position and can animate the return to the starting cell.
+

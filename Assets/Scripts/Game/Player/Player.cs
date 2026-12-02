@@ -1,7 +1,9 @@
 using System.Collections;
+using ChronowalkGame.Core.Managers;
 using ChronowalkGame.Game.Data;
 using ChronowalkGame.Game.Stage;
 using ChronowalkGame.Game.Stage.Contracts;
+using ChronowalkGame.Game.Stage.Objects.Runtime;
 using ChronowalkGame.Utils;
 using ChronowalkGame.Utils.Logger;
 using UnityEngine;
@@ -31,15 +33,35 @@ namespace ChronowalkGame.Game.PlayerEntities
             if (!IsAlive)
                 yield break;
 
-            if (!RoomActionResolver.ApplyAction(action, transform, grid, SetFacing, out Vector3 destination))
+            if (!RoomActionResolver.ApplyAction(
+                    action,
+                    transform,
+                    grid,
+                    SetFacing,
+                    out Vector3 destination,
+                    out var pushedObjects))
                 yield break;
 
             if (action.Type == ActionType.Move)
             {
+                for (int i = pushedObjects.Count - 1; i >= 0; i--)
+                {
+                    StageObjectRuntime pushedObject = pushedObjects[i];
+                    Vector2Int targetCell = grid.WorldToCell(pushedObject.ObjectGameObject.transform.position) +
+                                            action.Direction;
+                    StartCoroutine(pushedObject.AnimatePushTo(targetCell, grid));
+                }
+
                 if (actorAnimation != null)
                     yield return actorAnimation.MoveTo(destination, facing);
                 else
-                    transform.position = destination;
+                    yield return MoveTransform(destination);
+
+                for (int i = 0; i < pushedObjects.Count; i++)
+                {
+                    while (pushedObjects[i].IsMoving)
+                        yield return null;
+                }
             }
 
             AdvLogger.Log(action.ToString());
@@ -103,6 +125,21 @@ namespace ChronowalkGame.Game.PlayerEntities
                 transform.position = destination;
 
             ShowIdleAnimation();
+        }
+
+        private IEnumerator MoveTransform(Vector3 destination)
+        {
+            Vector3 start = transform.position;
+            float duration = GameSettings.Instance.MovementDelay;
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                transform.position = Vector3.Lerp(start, destination, Mathf.Clamp01(elapsed / duration));
+                yield return null;
+            }
+
+            transform.position = destination;
         }
 
         private void SetFacing(Direction direction)

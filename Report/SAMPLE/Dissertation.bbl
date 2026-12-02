@@ -1,0 +1,162 @@
+\begin{thebibliography}{10}
+
+\bibitem{blondiaux2021pvzrl}
+Timoth{\'e}e Blondiaux, Lukas Frank, Hanady Gebran, and Alexandre Perot.
+\newblock Plants vs. zombies: Reinforcement learning to a tower defense game,
+  2021.
+\newblock Accessed: 2026-05-09.
+
+\bibitem{Claypool2006}
+Mark Claypool and Kajal Claypool.
+\newblock Latency and player actions in pervasive games.
+\newblock {\em WPI Research}, 2006.
+
+\bibitem{Client-Server}
+Gambetta G.
+\newblock Fast-paced multiplayer: Client-server game architecture, 2014.
+
+\bibitem{FusionTopologies}
+Exit Games.
+\newblock Network topologies - photon fusion 2 documentation, 2024.
+\newblock Photon Engine.
+
+\bibitem{FusionRunner}
+Exit Games.
+\newblock Networkrunner and callbacks - photon fusion 2 documentation, 2024.
+\newblock Photon Engine.
+
+\bibitem{FusionIntro}
+Exit Games.
+\newblock Overview and core concepts - photon fusion 2 documentation, 2024.
+\newblock Photon Engine.
+
+\bibitem{FusionStateRPC}
+Exit Games.
+\newblock State vs rpcs - photon fusion 2 documentation, 2024.
+\newblock Photon Engine.
+
+\bibitem{PUN2}
+Exit Games.
+\newblock Synchronization and state - pun 2 documentation, 2024.
+\newblock Photon Engine.
+
+\bibitem{gof1994designpatterns}
+Erich Gamma, Richard Helm, Ralph Johnson, and John Vlissides.
+\newblock {\em Design Patterns: Elements of Reusable Object-Oriented Software}.
+\newblock Addison-Wesley, 1994.
+
+\bibitem{ITU_G114}
+ITU-T.
+\newblock G.114: One-way transmission time.
+\newblock Technical report, International Telecommunication Union, 2003.
+
+\bibitem{lin1992experiencereplay}
+Long-Ji Lin.
+\newblock Self-improving reactive agents based on reinforcement learning,
+  planning and teaching.
+\newblock {\em Machine Learning}, 8(3--4):293--321, 1992.
+
+\bibitem{mnih2015dqn}
+Volodymyr Mnih, Koray Kavukcuoglu, et~al.
+\newblock Human-level control through deep reinforcement learning.
+\newblock {\em Nature}, 518(7540):529--533, 2015.
+
+\bibitem{pvz_wiki_adventure}
+{Plants vs. Zombies Wiki contributors}.
+\newblock Adventure mode - plants vs. zombies wiki, 2024.
+\newblock Fandom.
+
+\bibitem{pvz_wiki_gamemodes}
+{Plants vs. Zombies Wiki contributors}.
+\newblock Game modes (pvz) - plants vs. zombies wiki, 2024.
+\newblock Fandom.
+
+\bibitem{pvz_fandom_wiki}
+{Plants vs. Zombies Wiki contributors}.
+\newblock Plants vs. zombies wiki, 2024.
+\newblock Accessed: 2024-12-20.
+
+\bibitem{refactoring_observer}
+Alexander Shvets.
+\newblock Observer design pattern, 2024.
+\newblock Refactoring.Guru.
+
+\bibitem{refactoring_singleton}
+Alexander Shvets.
+\newblock Singleton design pattern, 2024.
+\newblock Refactoring.Guru.
+
+\bibitem{refactoring_strategy}
+Alexander Shvets.
+\newblock Strategy design pattern, 2024.
+\newblock Refactoring.Guru.
+
+\bibitem{sutton2018reinforcement}
+Richard~S. Sutton and Andrew~G. Barto.
+\newblock {\em Reinforcement Learning: An Introduction}.
+\newblock MIT Press, 2018.
+
+\bibitem{unity_gameobject_basics}
+Uhiyama.
+\newblock Unity gameobject and component basics, 2024.
+\newblock Accessed: 2024-12-17.
+
+\bibitem{unity_lifecycle_uhiyama}
+Uhiyama.
+\newblock Unity lifecycle explained: From awake to ondestroy, 2024.
+\newblock Accessed: 2024-12-17.
+
+\bibitem{unity_coroutine}
+{Unity Technologies}.
+\newblock {\em Coroutine - Scripting Reference}.
+\newblock Unity Documentation, version 6000.0 edition, 2024.
+
+\bibitem{unity_gameobject_ref}
+{Unity Technologies}.
+\newblock {\em GameObject - Scripting Reference}.
+\newblock Unity Documentation, version 6000.0 edition, 2024.
+
+\bibitem{unity_object_pooling}
+{Unity Technologies}.
+\newblock Introduction to object pooling - unity learn, 2024.
+\newblock Accessed: 2024-12-20.
+
+\bibitem{unity_execution_order}
+{Unity Technologies}.
+\newblock {\em Order of execution for event functions}.
+\newblock Unity Documentation, version 6000.0 edition, 2024.
+
+\bibitem{unity_playerprefs}
+{Unity Technologies}.
+\newblock {\em PlayerPrefs - Scripting Reference}.
+\newblock Unity Documentation, version 6000.0 edition, 2024.
+
+\bibitem{unity_scriptableobject}
+{Unity Technologies}.
+\newblock {\em ScriptableObject - Manual}.
+\newblock Unity Documentation, version 6000.0 edition, 2024.
+
+\bibitem{vanhasselt2016ddqn}
+Hado van Hasselt, Arthur Guez, and David Silver.
+\newblock Deep reinforcement learning with double q-learning.
+\newblock In {\em Proceedings of the AAAI Conference on Artificial
+  Intelligence}, 2016.
+
+\bibitem{wiki_autobattler}
+{Wikipedia contributors}.
+\newblock Auto battler --- {W}ikipedia{,} the free encyclopedia, 2024.
+\newblock Accessed: 2024-12-20.
+
+\bibitem{wiki_moba}
+{Wikipedia contributors}.
+\newblock Multiplayer online battle arena --- {W}ikipedia{,} the free
+  encyclopedia, 2024.
+\newblock Accessed: 2024-12-20.
+
+\bibitem{wiki:pvz}
+{Wikipedia contributors}.
+\newblock Plants vs. zombies (video game) --- {W}ikipedia{,} the free
+  encyclopedia, 2024.
+\newblock Accessed: 2024-12-17.
+
+\end{thebibliography}

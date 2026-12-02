@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ChronowalkGame.Game.Stage;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -10,6 +11,9 @@ namespace ChronowalkGame.Core.Managers
         public static GameManager Instance { get; private set; }
         public string CurrentScene { get; private set; }
         public bool IsPaused { get; private set; }
+        private LevelData pendingLevel;
+        private bool hasPendingTitleScreenRequest;
+        private bool pendingShowStageSelect;
         [SerializeField] private List<GameObject> dontDestroyOnLoad;
 
         private GameManager() { }
@@ -28,10 +32,6 @@ namespace ChronowalkGame.Core.Managers
             foreach (GameObject obj in dontDestroyOnLoad) DontDestroyOnLoad(obj);
 
             SceneManager.sceneLoaded += OnSceneLoaded;
-
-#if !UNITY_EDITOR
-            LoadScene("Game");
-#endif
         }
 
         private void OnDestroy()
@@ -54,6 +54,41 @@ namespace ChronowalkGame.Core.Managers
         {
             SceneManager.LoadScene(scene);
             Instance.CurrentScene = scene;
+        }
+
+        public void LoadScene(string scene, LevelData level)
+        {
+            if (level == null)
+            {
+                Debug.LogError("Cannot load a stage without a LevelData asset.", this);
+                return;
+            }
+
+            pendingLevel = level;
+            LoadScene(scene);
+        }
+
+        public LevelData ConsumePendingLevel()
+        {
+            LevelData level = pendingLevel;
+            pendingLevel = null;
+            return level;
+        }
+
+        public void LoadTitleScreen(bool showStageSelect)
+        {
+            hasPendingTitleScreenRequest = true;
+            pendingShowStageSelect = showStageSelect;
+            LoadScene("DemoTitle");
+        }
+
+        public bool TryConsumeTitleScreenRequest(out bool showStageSelect)
+        {
+            showStageSelect = pendingShowStageSelect;
+            bool hasRequest = hasPendingTitleScreenRequest;
+            hasPendingTitleScreenRequest = false;
+            pendingShowStageSelect = false;
+            return hasRequest;
         }
 
         /// <summary>
@@ -79,7 +114,7 @@ namespace ChronowalkGame.Core.Managers
         public void SetPaused(bool paused)
         {
             IsPaused = paused;
-            Time.timeScale = paused ? 0f : 1f;
+            //Time.timeScale = paused ? 0f : 1f;
         }
 
         /// <summary>

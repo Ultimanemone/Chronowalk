@@ -13,6 +13,7 @@ namespace ChronowalkGame.Game.Stage
     {
         private Dictionary<Vector2Int, StageTileDefinition> tiles = new Dictionary<Vector2Int, StageTileDefinition>();
         private Dictionary<Vector2Int, GameObject> tileRuntimeObjects = new Dictionary<Vector2Int, GameObject>();
+        private Dictionary<Vector2Int, LeverRuntime> levers = new Dictionary<Vector2Int, LeverRuntime>();
         private List<GameObject> roomObjects = new List<GameObject>();
         private Vector3 origin;
         private BoundsInt bounds;
@@ -29,6 +30,7 @@ namespace ChronowalkGame.Game.Stage
             bounds = level.GetGridBounds();
             tiles.Clear();
             tileRuntimeObjects.Clear();
+            levers.Clear();
             roomObjects.Clear();
             origin = level.Origin;
         }
@@ -63,6 +65,24 @@ namespace ChronowalkGame.Game.Stage
             return true;
         }
 
+        public bool AddLever(Vector2Int cell, LeverRuntime lever)
+        {
+            if (!IsWithinBounds(cell) || lever == null || levers.ContainsKey(cell))
+                return false;
+
+            levers.Add(cell, lever);
+            return true;
+        }
+
+        public bool TryGetLever(Vector2Int cell, out LeverRuntime lever)
+        {
+            lever = null;
+            return IsWithinBounds(cell) &&
+                   levers.TryGetValue(cell, out lever) &&
+                   lever != null &&
+                   lever.isActiveAndEnabled;
+        }
+
         public bool TryGetTile(Vector2Int cell, out StageTileDefinition tile)
         {
             tile = null;
@@ -79,7 +99,9 @@ namespace ChronowalkGame.Game.Stage
 
         public bool IsWalkable(Vector2Int cell, Transform actor = null)
         {
-            return IsWalkableIgnoringRoomObject(cell, actor) && !TryGetRoomObject(cell, out _);
+            return IsWalkableIgnoringRoomObject(cell, actor) &&
+                   (!TryGetRoomObject(cell, out StageObjectRuntime roomObject) ||
+                    roomObject.CanActorsPassThrough);
         }
 
         public bool IsWalkableIgnoringRoomObject(Vector2Int cell, Transform actor = null)
@@ -118,6 +140,7 @@ namespace ChronowalkGame.Game.Stage
         {
             pushable = null;
             return TryGetRoomObject(cell, out StageObjectRuntime roomObject) &&
+                   !roomObject.CanActorsPassThrough &&
                    (pushable = roomObject) != null;
         }
 
@@ -163,9 +186,15 @@ namespace ChronowalkGame.Game.Stage
             return false;
         }
 
-        public bool CanObjectEnter(Vector2Int cell, StageObjectRuntime movingObject = null)
+        public bool CanObjectEnter(
+            Vector2Int cell,
+            StageObjectRuntime movingObject = null,
+            IReadOnlyCollection<StageObjectRuntime> ignoredRoomObjects = null)
         {
             if (!IsWithinBounds(cell))
+                return false;
+
+            if (StageManager.Instance != null && StageManager.Instance.IsActorAtCell(cell))
                 return false;
 
             if (TryGetTile(cell, out StageTileDefinition tile) && !tile.AllowsObjects)
@@ -188,15 +217,37 @@ namespace ChronowalkGame.Game.Stage
                     continue;
 
                 StageObjectRuntime occupant = candidate.GetComponentInChildren<StageObjectRuntime>(true);
-                if (occupant != null && occupant != movingObject)
+                if (occupant != null &&
+                    occupant != movingObject &&
+                    !IsIgnoredRoomObject(occupant, ignoredRoomObjects))
                     return false;
             }
 
             return true;
         }
 
+        private static bool IsIgnoredRoomObject(
+            StageObjectRuntime candidate,
+            IReadOnlyCollection<StageObjectRuntime> ignoredRoomObjects)
+        {
+            if (ignoredRoomObjects == null)
+                return false;
+
+            foreach (StageObjectRuntime ignoredObject in ignoredRoomObjects)
+            {
+                if (candidate == ignoredObject)
+                    return true;
+            }
+
+            return false;
+        }
+
         public bool IsHazard(Vector2Int cell)
         {
+            if (TryGetRoomObject(cell, out StageObjectRuntime roomObject) &&
+                roomObject.IsRestingOnTrap)
+                return false;
+
             return TryGetTrap(cell, out TrapRuntime trap) && trap.IsHazard;
         }
 

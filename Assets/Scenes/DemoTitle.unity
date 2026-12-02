@@ -495,6 +495,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TitleMenuController
   mainMenu: {fileID: 387690399}
   levelSelect: {fileID: 453696725}
+  stageProgression: {fileID: 11400000, guid: fc8d3dfaf22541068bc9c2cce2a61779, type: 2}
+  stageSceneName: DemoStage
 --- !u!1 &171054374
 GameObject:
   m_ObjectHideFlags: 0
@@ -577,7 +579,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 171054377}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 169415312}
+        m_TargetAssemblyTypeName: TitleMenuController, Assembly-CSharp
+        m_MethodName: LoadLevel
+        m_Mode: 3
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 1
+          m_FloatArgument: 0
+          m_StringArgument: ""
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &171054377
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1148,7 +1162,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 412393423}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 169415312}
+        m_TargetAssemblyTypeName: TitleMenuController, Assembly-CSharp
+        m_MethodName: LoadLevel
+        m_Mode: 3
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: ""
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &412393423
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2435,7 +2461,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1488357066}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 169415312}
+        m_TargetAssemblyTypeName: TitleMenuController, Assembly-CSharp
+        m_MethodName: LoadLevel
+        m_Mode: 3
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 2
+          m_FloatArgument: 0
+          m_StringArgument: ""
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &1488357066
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2830,7 +2868,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1721118511}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 169415312}
+        m_TargetAssemblyTypeName: TitleMenuController, Assembly-CSharp
+        m_MethodName: LoadLevel
+        m_Mode: 3
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 4
+          m_FloatArgument: 0
+          m_StringArgument: ""
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &1721118511
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3433,7 +3483,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 2135070271}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 169415312}
+        m_TargetAssemblyTypeName: TitleMenuController, Assembly-CSharp
+        m_MethodName: LoadLevel
+        m_Mode: 3
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 3
+          m_FloatArgument: 0
+          m_StringArgument: ""
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &2135070271
 MonoBehaviour:
   m_ObjectHideFlags: 0

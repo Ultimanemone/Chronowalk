@@ -43,6 +43,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Ambient_Occlusion: 1
+    - _Brightness: 1
     - _Metallic: 0
     - _QueueControl: 0
     - _QueueOffset: 0

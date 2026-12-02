@@ -8,6 +8,7 @@ namespace ChronowalkGame.Game.Stage.Objects.Runtime
         private const int TurretHitsToBreak = 2;
 
         private Transform tileRoot;
+        private Animator animator;
         private int turretHitsRemaining = TurretHitsToBreak;
 
         public int TurretHitsRemaining => turretHitsRemaining;
@@ -15,6 +16,7 @@ namespace ChronowalkGame.Game.Stage.Objects.Runtime
         public void Initialize(Transform root)
         {
             tileRoot = root != null ? root : transform;
+            animator = GetComponentInChildren<Animator>(true);
             turretHitsRemaining = TurretHitsToBreak;
         }
 
@@ -37,6 +39,21 @@ namespace ChronowalkGame.Game.Stage.Objects.Runtime
         {
             if (state is int hitsRemaining)
                 turretHitsRemaining = hitsRemaining;
+        }
+
+        public void PlayTrapInteractionAnimation()
+        {
+            if (animator == null || animator.runtimeAnimatorController == null)
+                return;
+
+            foreach (AnimationClip clip in animator.runtimeAnimatorController.animationClips)
+            {
+                if (clip != null && clip.name == "TrapInteract")
+                {
+                    animator.Play("TrapInteract", 0, 0f);
+                    return;
+                }
+            }
         }
 
         public void RemoveFromRoom()

@@ -1,0 +1,79 @@
+\subsection{System Design}
+
+This subsection presents the system design through separate diagram-focused parts. Each diagram type has its own heading and explanation, following the organization of the reference report. The figures are blank placeholders for diagrams to be added later; the accompanying descriptions summarize the current Unity implementation.
+
+\subsubsection{Use-Case Diagram}
+
+ChronoWalk's use cases cover the player's interactions with the title screen, stage selection, and active puzzle. From the title screen, the player can open the stage selector, load a configured stage, return to the menu, or quit. During a stage, the player can move, wait, interact with a linked lever in the current cell, end or restart the current loop, remove the latest completed loop, restart the level, pause, and resume. Reaching the exit completes the stage and may enable navigation to the next configured stage.
+
+The diagram in Figure \ref{fig:stage-use-case} is intended to show these player-facing actions and distinguish normal gameplay commands from loop-management and navigation controls. The ordered stage list does not save completion or unlock progress; available stages are determined by the configured progression asset.
+
+\begin{figure}[htbp]
+\centering
+\vspace{4cm}
+\caption{Use-case diagram for the player, menus, and stage}
+\label{fig:stage-use-case}
+\end{figure}
+
+\subsubsection{Class Diagram}
+
+The class diagram in Figure \ref{fig:gameplay-class} will summarize the data, orchestration, and runtime components that make up a stage. A \texttt{LevelData} asset supplies the player start and the tile, object, lever, and tutorial placements. \texttt{StageManager} validates and initializes that data, owns the stage lifecycle, and coordinates player actions, ghost replay, stamina, loop histories, room reset, hazard checks, and completion.
+
+\texttt{GridManager} maintains the grid bounds and cell-based lookups for tiles and room objects. \texttt{RoomActionResolver} applies movement, waiting, and valid lever interactions for both the player and ghosts, including validation of pushable-object chains. Runtime components such as \texttt{DoorRuntime}, \texttt{TrapRuntime}, \texttt{BoxRuntime}, and \texttt{LaserRuntime} contribute their respective movement, hazard, or state rules. The player and ghosts share actor movement and animation behavior, while completed attempts are represented by \texttt{LoopActionLog} records that supply the actions replayed by ghosts.
+
+State restoration is supported by the \texttt{IStateful} contract, while \texttt{IStageTurnSystem} provides an extension point for turn callbacks. The current project has no concrete room-element implementation of the latter interface, so the diagram should show it as an interface rather than imply that unimplemented turn-based mechanics are active.
+
+\begin{figure}[htbp]
+\centering
+\vspace{4cm}
+\caption{Class diagram of the stage manager, grid, actors, and room objects}
+\label{fig:gameplay-class}
+\end{figure}
+
+\subsubsection{Activity Diagram}
+
+The activity diagram in Figure \ref{fig:stage-activity} will describe the processing of a replayable player action. Input is accepted only while the stage is awaiting an action and the action satisfies its requirements. Invalid actions are rejected without being recorded or consuming stamina. An accepted action is recorded, then applied to the player before ghosts replay the action at the same history index. Movement and valid lever interactions each cost one stamina point; waiting advances the shared action timeline without a stamina cost.
+
+After actor actions, the manager invokes any registered turn systems and checks hazards. It then determines whether the player has completed the stage, whether the attempt must end because the player died or stamina was depleted, or whether another action can be accepted. A completed attempt is recorded before the room is restored and the next attempt begins with ghosts recreated from the saved action histories.
+
+\begin{figure}[htbp]
+\centering
+\vspace{4cm}
+\caption{Activity diagram for player actions, ghost replay, and turn resolution}
+\label{fig:stage-activity}
+\end{figure}
+
+\subsubsection{State-Transition Diagram}
+
+The state-transition diagram in Figure \ref{fig:stage-state} will focus on the stage manager's lifecycle states, separately from the step-by-step activity flow. The declared states are \texttt{NotInitialized}, \texttt{AwaitingAction}, \texttt{ResolvingTurn}, \texttt{TransitioningLoop}, \texttt{Resetting}, \texttt{Completed}, and \texttt{Error}. A valid level proceeds through initialization to \texttt{AwaitingAction}; an accepted action enters \texttt{ResolvingTurn}, from which the stage can return to awaiting input, complete, or reset after an attempt ends. Invalid level setup enters \texttt{Error}.
+
+Although \texttt{TransitioningLoop} is declared in the state enum, the current stage flow does not assign that state. It should therefore be represented as an unused or inactive state in the diagram rather than as an implemented transition.
+
+\begin{figure}[htbp]
+\centering
+\vspace{4cm}
+\caption{State-transition diagram for the stage lifecycle}
+\label{fig:stage-state}
+\end{figure}
+
+\subsubsection{Sequence Diagram}
+
+The sequence diagram in Figure \ref{fig:action-sequence} will show the collaboration involved in resolving one accepted action. The input controller submits the command to \texttt{StageManager}, which checks the stage state and action requirements before recording it. \texttt{RoomActionResolver} applies the command to the player, and the manager then asks each ghost to replay its command for the same action index. After actor resolution, turn-system callbacks and hazard checks run before the manager advances the action index and determines whether the stage can accept another command or must finish the attempt.
+
+Ghost histories can have different lengths. A ghost with no command at the current index remains in place, while a dead ghost does not continue replaying. Ghosts do not block the player or one another, so the sequence represents synchronized action order rather than actor-to-actor collision handling.
+
+\begin{figure}[htbp]
+\centering
+\vspace{4cm}
+\caption{Sequence diagram for action resolution and synchronized ghost replay}
+\label{fig:action-sequence}
+\end{figure}
+
+Scene loading is another useful sequence to document: the title controller selects a \texttt{LevelData} asset, the game manager carries that selection across the scene transition, and \texttt{StageManager} consumes it during stage initialization. The diagram in Figure \ref{fig:scene-sequence} is reserved for that loading flow.
+
+\begin{figure}[htbp]
+\centering
+\vspace{4cm}
+\caption{Sequence diagram for stage selection and scene initialization}
+\label{fig:scene-sequence}
+\end{figure}

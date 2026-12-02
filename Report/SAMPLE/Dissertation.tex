@@ -1,0 +1,276 @@
+\documentclass[12pt,a4paper,oneside]{book} % twoside for draf
+
+%\usepackage{babel}
+\usepackage[utf8]{vietnam}
+%\usepackage{times}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{mathptmx}	% same Time New Roma
+%\renewcommand{\rmdefault}{phv} % Arial
+%\renewcommand{\sfdefault}{phv} % Ariallo
+\usepackage{url}
+
+%link to part by click on contents region
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks,
+    citecolor=black,
+    filecolor=black,
+    linkcolor=black,
+    urlcolor=black
+}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{geometry}
+\geometry{margin=1.5cm}
+\usepackage{pgfgantt}
+\usepackage{fancyhdr}
+\usepackage{algorithm2e}
+\usepackage{amsmath}
+\usepackage{array,tabularx}
+\usepackage{ragged2e}
+\usepackage{seqsplit}
+\usepackage{booktabs} 
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{cases}
+\usepackage{tabularx}
+\usepackage{xurl}
+\usepackage{adjustbox}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{bkthesis}
+\usepackage[table]{xcolor}
+\definecolor{darkblue}{RGB}{0,51,102}
+\definecolor{PhaseOne}{RGB}{72,126,176}
+\definecolor{PhaseTwo}{RGB}{92,165,112}
+\definecolor{PhaseThree}{RGB}{214,140,69}
+\definecolor{PhaseFour}{RGB}{146,102,182}
+\definecolor{PhaseFive}{RGB}{80,170,170}
+\definecolor{PhaseSix}{RGB}{196,96,96}
+% new packages
+\usepackage{float}
+\usepackage{forest}
+\usepackage{amsthm}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, arrows, positioning, fit,calc}
+\usepackage{listings}
+\renewcommand{\lstlistingname}{Đoạn mã}
+\usepackage{enumitem}
+\usepackage{xcolor}
+% \usepackage{glossaries}
+\usepackage{multicol}\setlength{\columnsep}{30pt}
+\usepackage{pifont}
+\lstset{
+    language=C,            % Ngôn ngữ lập trình
+    basicstyle=\ttfamily\small, % Kiểu chữ cơ bản (teletype, nhỏ)
+    keywordstyle=\color{blue},  % Màu cho từ khóa
+    commentstyle=\color{green}, % Màu cho chú thích
+    stringstyle=\color{red},    % Màu cho chuỗi
+    numbers=left,               % Đánh số dòng ở bên trái
+    numberstyle=\tiny,          % Kiểu chữ cho số dòng
+    frame=single,               % Khung bao quanh mã nguồn
+    breaklines=true,            % Tự động xuống dòng nếu mã quá dài
+    captionpos=b,               % Vị trí chú thích (b: bottom)
+    showspaces=false,           % Ẩn các khoảng trắng
+    showstringspaces=false,     % Ẩn khoảng trắng trong chuỗi
+    escapeinside={(*@}{@*)}
+}
+\usepackage{setspace}
+\usepackage{minted}
+\usepackage{tabularx}
+\usepackage{ltablex} % Để tabularx có thể ngắt trang như longtable
+\usepackage{ragged2e} % Cung cấp lệnh \RaggedRight giúp ngắt từ tốt hơn \raggedright
+\usepackage{url} % Cung cấp lệnh \path
+
+% Định nghĩa macro \brcode sử dụng \path
+% Lưu ý: Bên trong \path, bạn GÕ TRỰC TIẾP dấu gạch dưới _, KHÔNG gõ \_
+\newcommand{\brcode}[1]{\path{#1}}
+\setstretch{1.25}
+
+% Định nghĩa môi trường "definition" với thụt đầu dòng và chữ "Định nghĩa" in đậm
+\newtheoremstyle{definition}
+  {0.5em}    % space above
+  {0.5em}    % space below
+  {}         % body font
+  {\parindent} % indent at the start of the definition (thụt đầu dòng)
+  {\bfseries}  % bold for the title ("Định nghĩa")
+  {.}         % punctuation after the title (dấu chấm)
+  {1em}       % space after the title
+  {}          % extra formatting for the body
+
+\theoremstyle{definition}
+\newtheorem{definition}{Định nghĩa}
+\newtheorem{example}{Ví dụ}
+
+\newenvironment{conditions*}
+  {\par\vspace{\abovedisplayskip}\noindent
+   \tabularx{\columnwidth}{>{$}l<{$} @{${}:{}$} >{\raggedright\arraybackslash}X}}
+  {\endtabularx\par\vspace{\belowdisplayskip}}
+
+\tikzstyle{blank} = [text badly centered, node distance = 2cm, inner sep=0pt]
+\tikzstyle{block} = [rectangle, draw, 
+    text width=2em, text centered, minimum height=2em]
+\tikzstyle{line} = [draw, -latex']
+
+\makeatletter
+\tikzset{
+  decision/.style={diamond, black, draw},
+  action/.style={rectangle, draw, rounded corners, text width=4cm, align=center, minimum width = 3em},
+  arrow/.style={draw, -{Latex[length=3mm]}, thick},
+  start/.style = {draw, circle, inner sep=0pt,minimum size=5mm, fill=black},
+  end/.style = {draw,circle,inner sep=0pt, minimum size=5mm, fill=black, append after command={\pgfextra{\draw[thick] (\tikzlastnode) circle (3.5mm);}}},
+  actor/.style={draw, thick,circle, minimum size=5mm,fill=white},
+  actor-body/.style={draw, thick,line width=1pt},
+  block/.style={rectangle, draw, align=center,minimum height = 3em, minimum width = 6em},
+  database/.style={
+        path picture={
+            \draw (0, 1.5*\database@segmentheight) circle [x radius=\database@radius,y radius=\database@aspectratio*\database@radius];
+            \draw (-\database@radius, 0.5*\database@segmentheight) arc [start angle=180,end angle=360,x radius=\database@radius, y radius=\database@aspectratio*\database@radius];
+            \draw (-\database@radius,-0.5*\database@segmentheight) arc [start angle=180,end angle=360,x radius=\database@radius, y radius=\database@aspectratio*\database@radius];
+            \draw (-\database@radius,1.5*\database@segmentheight) -- ++(0,-3*\database@segmentheight) arc [start angle=180,end angle=360,x radius=\database@radius, y radius=\database@aspectratio*\database@radius] -- ++(0,3*\database@segmentheight);
+        },
+        minimum width=2*\database@radius + \pgflinewidth,
+        minimum height=3*\database@segmentheight + 2*\database@aspectratio*\database@radius + \pgflinewidth,
+    },
+    database segment height/.store in=\database@segmentheight,
+    database radius/.store in=\database@radius,
+    database aspect ratio/.store in=\database@aspectratio,
+    database segment height=0.1cm,
+    database radius=0.25cm,
+    database aspect ratio=0.35,
+    double-arrow/.style={draw,{Latex[length=3mm]}-{Latex[length=3mm]}, thick}
+}
+\makeatother
+
+\newcolumntype{b}{>{\hsize=1.0\hsize}X}
+
+
+
+\crname{BÁO CÁO\\
+\vspace{0.2cm}
+ĐỒ ÁN TỐT NGHIỆP}
+
+\ctname{XÂY DỰNG GAME\\
+\vspace{0.25cm}
+THỦ THÀNH ĐỐI KHÁNG HAI PHE}
+\csCouncil{KHOA HỌC MÁY TÍNH}
+\csSupervise{ThS. Trần Huy}
+% \csReviewer{GV phản biện}
+
+\cttime{THÁNG 5/2026}
+
+\thesislayout
+\setcounter{tocdepth}{1}
+\begin{document}
+%-	Bìa cứng - màu xanh dương, chữ mạ vàng (xem mẫu đính kèm)
+%-	Trang tên (tờ lót): chất liệu giấy, nội dung giống như bìa LV
+%-	Ở gáy LV: in nhan đề LV (có thể in tóm tắt nếu nhan đề quá dài), size 15 – 17
+%-	Phiếu Nhiệm vụ LV, chấm điểm Hướng dẫn & Phản biện (đã ký): nhận từ GVHD & GVPB sau khi bảo vệ (theo lịch hẹn).
+%-	Lời cam đoan
+%-	Lời cảm ơn/ Lời ngỏ
+%-	Tóm tắt LV
+%-	Mục lục
+%-	Danh mục, bảng biểu, hình ảnh, ... (nếu có)
+%-	Nội dung LV
+%-	Danh mục TL tham khảo
+%-	Phụ lục (nếu có)
+
+\coverpage
+
+\frontmatter
+
+% add content here
+%-	Lời cam đoan
+\begin{declaration}
+Chúng tôi cam kết rằng Đồ án Tốt nghiệp này do chúng tôi thực hiện dưới sự hướng dẫn của thầy Trần Huy, là sản phẩm công sức của chính bản thân chúng tôi. Trong quá trình thực hiện, đồ án có sử dụng một số tài nguyên bên ngoài (thư viện, engine, hình ảnh, sprite, âm thanh, font chữ, v.v.). Nội dung, thiết kế, mã nguồn, mô tả kỹ thuật và các kết quả trình bày trong đồ án là trung thực và chưa từng được công bố trước đây.
+
+Chúng tôi xin chịu trách nhiệm hoàn toàn nếu có bất kỳ hành vi vi phạm đạo đức nghiên cứu, sao chép, hoặc vi phạm bản quyền xảy ra do hành động của nhóm. Chúng tôi cam kết sẽ cung cấp bằng chứng nếu nhà trường yêu cầu.
+
+Trường Đại học Bách Khoa - Đại học quốc gia TP. Hồ Chí Minh không chịu trách nhiệm cho các vi phạm bản quyền phát sinh do việc sử dụng tài nguyên bên ngoài không phù hợp mà chúng tôi đã thực hiện.
+
+\end{declaration}
+~
+
+\begin{acknowledgments}
+
+Đầu tiên, nhóm xin gửi lời cảm ơn chân thành đến thầy Trần Huy, đã hướng dẫn tận tình và hỗ trợ nhóm trong suốt quá trình thực hiện Đồ án Tốt nghiệp. Thầy không chỉ cung cấp những kiến thức chuyên môn quý giá mà còn đưa ra những góp ý thẳng thắn, sâu sắc trong các buổi báo cáo định kỳ. Chính sự chỉ dẫn tận tình và định hướng rõ ràng từ thầy đã giúp nhóm hoàn thiện và phát triển đề tài một cách tốt nhất.
+
+Nhóm cũng xin bày tỏ lòng biết ơn sâu sắc đến toàn thể các thầy cô đang công tác và giảng dạy tại Khoa Khoa học và Kỹ thuật Máy Tính, Trường Đại học Bách Khoa - Đại học quốc gia TP. Hồ Chí Minh. Chính nhờ sự tận tụy giảng dạy và truyền đạt kiến thức, các thầy cô đã giúp chúng em trang bị nền tảng kiến thức vững chắc, kỹ năng cần thiết và cả những giá trị nhân văn để có thể tự tin bước vào hành trình nghề nghiệp.
+
+Cuối cùng, nhóm xin cảm ơn gia đình, bạn bè và những người thân yêu đã luôn đồng hành, ủng hộ và động viên tinh thần trong suốt hành trình thực hiện Đồ án Tốt nghiệp này.
+
+Trân trọng.
+	
+\end{acknowledgments}
+~
+
+%
+\begin{abstract}
+\indent \indent Đồ án tập trung nghiên cứu và xây dựng một trò chơi chiến thuật – thủ thành hai phe, lấy cảm hứng từ trò chơi quen thuộc Plants vs. Zombies nhưng được phát triển theo hướng đối kháng rõ nét hơn giữa bên tấn công và bên phòng thủ. Trong bối cảnh nhiều trò chơi thủ thành hiện nay dần bộc lộ sự lặp lại trong lối chơi, hành vi đối thủ dễ đoán và giá trị trải nghiệm giảm dần theo thời gian, việc khai thác lại thể loại này dưới một góc nhìn mới – nhấn mạnh vào tính đối kháng và sự biến thiên của nhịp độ trận đấu – trở thành một lựa chọn phù hợp. Nhóm mong muốn thông qua đề tài không chỉ kế thừa được sự gần gũi, dễ tiếp cận của dòng game thủ thành, mà còn bổ sung thêm chiều sâu chiến thuật, tạo ra những trận đấu buộc người chơi phải liên tục quan sát, thích nghi và ra quyết định.
+
+Trò chơi được xây dựng với cấu trúc hai phe rõ ràng: một bên đóng vai trò tấn công, tìm cách xuyên thủng phòng tuyến và chiếm công trình của đối thủ; bên còn lại giữ vai trò phòng thủ, tổ chức đội hình, tận dụng địa hình và thời gian để bảo vệ mục tiêu của mình. Trên nền cấu trúc đó, hệ thống cơ chế trong game được thiết kế xoay quanh nhịp độ trận đấu: bối cảnh không còn là một mặt trận bất biến, mà chịu tác động của các yếu tố như thời gian, điều kiện môi trường, các mốc nâng cấp, sự xuất hiện của những lợi thế hoặc bất lợi tạm thời. Cách tiếp cận này hướng đến việc tạo ra cảm giác mỗi trận đấu đều có “mạch sống” riêng, không chỉ lặp lại theo một kịch bản, qua đó gia tăng giá trị chơi lại và tạo đất cho người chơi thử nghiệm nhiều lối chơi khác nhau.
+
+Bên cạnh thiết kế lối chơi, đồ án đặc biệt chú trọng tới việc xây dựng một nền tảng kỹ thuật đủ vững để trò chơi tiệm cận tiêu chí của một sản phẩm game thực tế, thay vì chỉ dừng lại ở mức ý tưởng minh họa. Hệ thống được phát triển trên Unity 2D với kiến trúc phân lớp, trong đó phần xử lý logic, phần hiển thị và phần giao tiếp mạng được tách biệt tương đối rõ ràng. Các khối chức năng như quản lý nhân vật, quản lý bản đồ, xử lý giao tranh, cập nhật trạng thái trận đấu theo thời gian và đồng bộ thông tin giữa những người chơi được tổ chức sao cho vừa bảo đảm vận hành ổn định, vừa tạo điều kiện thuận lợi cho việc mở rộng về sau. Đáng chú ý, trò chơi không chỉ cho phép người chơi đối đầu với máy, mà còn hướng tới bối cảnh đối kháng trực tuyến giữa hai người chơi, nơi các yêu cầu về độ ổn định, tính nhất quán của trạng thái và khả năng phản hồi theo thời gian thực luôn được đặt lên hàng đầu.
+
+Một hướng tiếp cận được đề tài chú trọng là xem trò chơi như một môi trường tiềm năng cho việc ứng dụng các phương pháp trí tuệ nhân tạo hiện đại, đặc biệt là học tăng cường. Thay vì để đối thủ trong game hoạt động hoàn toàn theo các kịch bản cố định, nhóm định hướng xây dựng một nền tảng cho phép các tác nhân AI có thể quan sát trạng thái trận đấu, lựa chọn hành động và dần cải thiện chiến lược thông qua quá trình tương tác.
+\end{abstract}
+ 
+
+% sử dụng các phần bên dưới nếu cần:
+\tableofcontents
+%\listofsymbols
+\listoftables
+\listoffigures
+%\listofalgorithms
+
+
+\mainmatter
+
+\fancypagestyle{plain}{%
+\fancyhf{}
+\fancyfoot[LE, RO]{\thepage}
+\renewcommand{\headrulewidth}{0.0pt}
+}
+
+\pagestyle{fancy}
+\renewcommand{\chaptermark}[1]{\markboth{\MakeUppercase{#1}}{}}
+\fancyhf{}
+\fancyhead[LE,RO]{\leftmark}
+\fancyhead[RE,LO]{}
+\fancyfoot[LE,RO]{\thepage}
+\renewcommand{\footrulewidth}{0.4pt}
+
+%\fancyhead{}  % Clears all page headers and footers
+%\rhead{\thepage}  % Sets the right side header to show the page number
+%\lhead{}  % Clears the left side page header
+%\fancyfoot[positions]{footer}
+%\renewcommand{\footrulewidth}{0.4pt}
+
+%\pagestyle{fancy}  % Finally, use the "fancy" page style to implement the FancyHdr headers
+
+
+\input{chapters/Chapter1}
+
+\input{chapters/Chapter2}
+
+\input{chapters/Chapter3}
+\input{chapters/Chapter3b}
+\input{chapters/Chapter4a}
+\input{chapters/Chapter4b}
+\input{chapters/Chapter5}
+
+
+\nocite{*}
+\bibliography{refs}
+\bibliographystyle{plain}
+
+%\bibliography{refs}
+%\bibliographystyle{plain}
+%-	Danh mục TL tham khảo
+%-	Phụ lục (nếu có)
+
+\end{document}

@@ -4,6 +4,7 @@ using ChronowalkGame.Game.Data;
 using ChronowalkGame.Game.PlayerEntities;
 using ChronowalkGame.Game.Stage.Data;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace ChronowalkGame.Game.Stage
 {
@@ -12,18 +13,22 @@ namespace ChronowalkGame.Game.Stage
     {
         [Min(1)] public int Width = 8;
         [Min(1)] public int Height = 8;
-        [Min(1)] public int TurnLimit = 20;
+        [FormerlySerializedAs("TurnLimit"), Min(1)] public int Stamina = 20;
         public Vector3 Origin;
         public Vector2Int PlayerStart;
         public Direction PlayerDirection = Direction.Up;
         public List<ObjectData> Placements = new List<ObjectData>();
+        public List<LeverData> Levers = new List<LeverData>();
+        public List<TutorialData> Tutorials = new List<TutorialData>();
 
         private void OnValidate()
         {
             Width = Mathf.Max(1, Width);
             Height = Mathf.Max(1, Height);
-            TurnLimit = Mathf.Max(1, TurnLimit);
+            Stamina = Mathf.Max(1, Stamina);
             Placements ??= new List<ObjectData>();
+            Levers ??= new List<LeverData>();
+            Tutorials ??= new List<TutorialData>();
         }
 
         public BoundsInt GetGridBounds()
@@ -40,6 +45,22 @@ namespace ChronowalkGame.Game.Stage
                 {
                     if (placement != null)
                         IncludeCell(placement.Position, ref minX, ref minY, ref maxX, ref maxY);
+                }
+            }
+            if (Levers != null)
+            {
+                foreach (LeverData lever in Levers)
+                {
+                    if (lever != null)
+                        IncludeCell(lever.Position, ref minX, ref minY, ref maxX, ref maxY);
+                }
+            }
+            if (Tutorials != null)
+            {
+                foreach (TutorialData tutorial in Tutorials)
+                {
+                    if (tutorial != null)
+                        IncludeCell(tutorial.Position, ref minX, ref minY, ref maxX, ref maxY);
                 }
             }
 

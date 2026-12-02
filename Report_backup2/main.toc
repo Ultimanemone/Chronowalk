@@ -1,0 +1,71 @@
+\babel@toc {english}{}\relax 
+\contentsline {section}{Acknowledgements}{i}{section*.4}%
+\contentsline {section}{List of Figures}{iv}{section*.6}%
+\contentsline {section}{\numberline {1}Introduction}{1}{section.1}%
+\contentsline {subsection}{\numberline {1.1}Project Background}{1}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.2}Motivation}{1}{subsection.1.2}%
+\contentsline {subsection}{\numberline {1.3}Project Challenges}{2}{subsection.1.3}%
+\contentsline {subsection}{\numberline {1.4}Project Objectives}{3}{subsection.1.4}%
+\contentsline {subsection}{\numberline {1.5}Project Scope}{3}{subsection.1.5}%
+\contentsline {subsection}{\numberline {1.6}Development Approach and Report Organization}{4}{subsection.1.6}%
+\contentsline {section}{\numberline {2}Background}{5}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Time-Loop and Time-Manipulation Games}{5}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Puzzle Game Design}{5}{subsection.2.2}%
+\contentsline {subsection}{\numberline {2.3}Action Recording and Replay}{5}{subsection.2.3}%
+\contentsline {subsection}{\numberline {2.4}State Management}{6}{subsection.2.4}%
+\contentsline {subsection}{\numberline {2.5}Level Representation and Creation}{6}{subsection.2.5}%
+\contentsline {subsection}{\numberline {2.6}Comparison with the Proposed Game}{6}{subsection.2.6}%
+\contentsline {section}{\numberline {3}Design and Implementation}{6}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Game Overview and Core Gameplay Loop}{6}{subsection.3.1}%
+\contentsline {subsubsection}{\numberline {3.1.1}ChronoWalk Game Concept}{6}{subsubsection.3.1.1}%
+\contentsline {subsubsection}{\numberline {3.1.2}Puzzle Objective and Level Completion}{7}{subsubsection.3.1.2}%
+\contentsline {subsubsection}{\numberline {3.1.3}Turn-Limited Attempts and Loop Progression}{7}{subsubsection.3.1.3}%
+\contentsline {subsection}{\numberline {3.2}Gameplay Design}{7}{subsection.3.2}%
+\contentsline {subsubsection}{\numberline {3.2.1}Player Movement and Facing Direction}{7}{subsubsection.3.2.1}%
+\contentsline {subsubsection}{\numberline {3.2.2}Player Actions and Loop Recording}{7}{subsubsection.3.2.2}%
+\contentsline {subsubsection}{\numberline {3.2.3}Ghost Creation and Action Replay}{8}{subsubsection.3.2.3}%
+\contentsline {subsubsection}{\numberline {3.2.4}Loop Termination by Player Choice, Turn Limit, or Death}{8}{subsubsection.3.2.4}%
+\contentsline {subsubsection}{\numberline {3.2.5}Loop Reset, Loop Removal, and Level Restart}{9}{subsubsection.3.2.5}%
+\contentsline {subsubsection}{\numberline {3.2.6}Exit-Based Level Completion}{9}{subsubsection.3.2.6}%
+\contentsline {subsection}{\numberline {3.3}Room Elements and Interaction Rules}{9}{subsection.3.3}%
+\contentsline {subsubsection}{\numberline {3.3.1}Grid Cells, Coordinates, and Room Bounds}{9}{subsubsection.3.3.1}%
+\contentsline {subsubsection}{\numberline {3.3.2}Tile and Object Placement Rules}{9}{subsubsection.3.3.2}%
+\contentsline {subsubsection}{\numberline {3.3.3}Walls and Actor Movement Blocking}{9}{subsubsection.3.3.3}%
+\contentsline {subsubsection}{\numberline {3.3.4}Doors and Directional Interaction}{10}{subsubsection.3.3.4}%
+\contentsline {subsubsection}{\numberline {3.3.5}Pushable Boxes and Object Entry Rules}{10}{subsubsection.3.3.5}%
+\contentsline {subsubsection}{\numberline {3.3.6}Deadly Traps and Fillable Holes}{10}{subsubsection.3.3.6}%
+\contentsline {subsubsection}{\numberline {3.3.7}Laser Direction, Beam Blocking, and Hazards}{10}{subsubsection.3.3.7}%
+\contentsline {subsubsection}{\numberline {3.3.8}Exit Tiles and Stage Completion}{10}{subsubsection.3.3.8}%
+\contentsline {subsubsection}{\numberline {3.3.9}Conveyor and Interactable Tile Definitions}{11}{subsubsection.3.3.9}%
+\contentsline {subsubsection}{\numberline {3.3.10}Prism and Turret Object Definitions}{11}{subsubsection.3.3.10}%
+\contentsline {subsection}{\numberline {3.4}System Analysis and Design}{11}{subsection.3.4}%
+\contentsline {subsubsection}{\numberline {3.4.1}Player and Stage Use-Case Diagram}{11}{subsubsection.3.4.1}%
+\contentsline {subsubsection}{\numberline {3.4.2}Gameplay Class Diagram}{11}{subsubsection.3.4.2}%
+\contentsline {subsubsection}{\numberline {3.4.3}Stage State-Transition Diagram}{12}{subsubsection.3.4.3}%
+\contentsline {subsubsection}{\numberline {3.4.4}Turn-Resolution Activity Diagram}{12}{subsubsection.3.4.4}%
+\contentsline {subsubsection}{\numberline {3.4.5}Player Action and Ghost Replay Sequence Diagram}{12}{subsubsection.3.4.5}%
+\contentsline {subsubsection}{\numberline {3.4.6}Loop Reset and Room-State Restoration Sequence Diagram}{13}{subsubsection.3.4.6}%
+\contentsline {subsection}{\numberline {3.5}Level Data and Authoring Design}{13}{subsection.3.5}%
+\contentsline {subsubsection}{\numberline {3.5.1}LevelData Asset and Level Configuration}{13}{subsubsection.3.5.1}%
+\contentsline {subsubsection}{\numberline {3.5.2}ObjectData Placement Records}{13}{subsubsection.3.5.2}%
+\contentsline {subsubsection}{\numberline {3.5.3}Cell-to-World and World-to-Cell Mapping}{13}{subsubsection.3.5.3}%
+\contentsline {subsubsection}{\numberline {3.5.4}Level Validation and Runtime Initialization}{13}{subsubsection.3.5.4}%
+\contentsline {subsubsection}{\numberline {3.5.5}Scene-View Level Editing Workflow}{14}{subsubsection.3.5.5}%
+\contentsline {subsubsection}{\numberline {3.5.6}Placement Direction, Pushability, Preview, and Saving}{14}{subsubsection.3.5.6}%
+\contentsline {subsection}{\numberline {3.6}Runtime Architecture and Implementation}{14}{subsection.3.6}%
+\contentsline {subsubsection}{\numberline {3.6.1}Bootstrap and Scene Management}{14}{subsubsection.3.6.1}%
+\contentsline {subsubsection}{\numberline {3.6.2}StageManager and Stage Gameplay States}{14}{subsubsection.3.6.2}%
+\contentsline {subsubsection}{\numberline {3.6.3}GridManager and Room Runtime Objects}{15}{subsubsection.3.6.3}%
+\contentsline {subsubsection}{\numberline {3.6.4}RoomActionResolver and Action Validation}{15}{subsubsection.3.6.4}%
+\contentsline {subsubsection}{\numberline {3.6.5}PlayerAction and LoopActionLog Data Structures}{15}{subsubsection.3.6.5}%
+\contentsline {subsubsection}{\numberline {3.6.6}Ghost Replay Synchronization}{15}{subsubsection.3.6.6}%
+\contentsline {subsubsection}{\numberline {3.6.7}Room Snapshots and Stateful Component Restoration}{15}{subsubsection.3.6.7}%
+\contentsline {subsubsection}{\numberline {3.6.8}IStageTurnSystem Turn-Resolution Extension Contract}{16}{subsubsection.3.6.8}%
+\contentsline {subsubsection}{\numberline {3.6.9}Door, Trap, Box, and Laser Runtime Components}{16}{subsubsection.3.6.9}%
+\contentsline {subsubsection}{\numberline {3.6.10}Player and Ghost Animation}{16}{subsubsection.3.6.10}%
+\contentsline {subsection}{\numberline {3.7}Input, Interface, and Presentation}{16}{subsection.3.7}%
+\contentsline {subsubsection}{\numberline {3.7.1}Movement and Gameplay Input Actions}{16}{subsubsection.3.7.1}%
+\contentsline {subsubsection}{\numberline {3.7.2}Loop Controls and Level Restart Controls}{16}{subsubsection.3.7.2}%
+\contentsline {subsubsection}{\numberline {3.7.3}Title Menu and Level-Selection Interface}{17}{subsubsection.3.7.3}%
+\contentsline {subsubsection}{\numberline {3.7.4}Pause Menu and Return-to-Title Flow}{17}{subsubsection.3.7.4}%
+\contentsline {subsubsection}{\numberline {3.7.5}Camera Control and Stage Presentation}{17}{subsubsection.3.7.5}%
