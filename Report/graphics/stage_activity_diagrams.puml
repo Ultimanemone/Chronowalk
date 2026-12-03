@@ -1,0 +1,180 @@
+@startuml
+title Activity 1 — Resolve One Player Action
+|Player / Input|
+start
+:Submit Move, Wait, or Interact;
+|StageManager|
+if (Game paused?) then (yes)
+  :Reject input;
+  stop
+else (no)
+endif
+if (Stage awaiting action, player alive, and action replayable?) then (yes)
+else (no)
+  :Reject input;
+  stop
+endif
+|RoomActionResolver / GridManager|
+:Validate stamina, direction,\nand move or interaction target;
+if (Action valid?) then (yes)
+else (no)
+  |StageManager|
+  :Reject without recording or spending stamina;
+  stop
+endif
+|StageManager|
+if (All ghosts ready for this turn?) then (yes)
+else (no)
+  :Set stage state to Error;
+  stop
+endif
+:Set state to ResolvingTurn;
+:Record action in current loop;
+|Player Actor|
+:Apply action to player;
+|Ghosts|
+while (More ghosts?) is (yes)
+  :Replay same action index for next ghost;
+endwhile (no)
+|StageManager|
+:Run registered turn callbacks;
+:Resolve player and ghost hazards;
+:Advance turn count;
+if (Move or Interact?) then (yes)
+  :Deduct one stamina;
+else (Wait)
+  :No stamina cost;
+endif
+if (Player alive on Exit?) then (yes)
+  :Set stage state to Completed;
+  stop
+else (no)
+endif
+if (Player died, loop end requested, or stamina depleted?) then (yes)
+  :Commit current loop history and begin loop reset;
+  stop
+else (no)
+  :Show idle animation and set state to AwaitingAction;
+  stop
+endif
+@enduml
+
+@startuml
+title Activity 2 — End or Reset a Loop
+|Player / System Trigger|
+start
+:Request loop control or detect death / stamina depletion;
+|StageManager|
+if (End Loop, player died, or stamina depleted?) then (yes)
+  :Finish the current turn first if end was requested during resolution;
+  |Loop Histories|
+  :Save current actions as a completed LoopActionLog;
+else (no)
+  if (Restart Current Loop?) then (yes)
+    |Loop Histories|
+    :Discard current actions, keep completed histories;
+  else (no)
+    if (Delete Latest Loop?) then (yes)
+      if (AwaitingAction and a completed loop exists?) then (yes)
+        |Loop Histories|
+        :Remove latest completed history and discard current actions;
+      else (no)
+        |StageManager|
+        :Reject request;
+        stop
+      endif
+    else (Restart Level)
+      if (Stage is AwaitingAction, ResolvingTurn, or Completed?) then (yes)
+        :Cancel active turn resolution;
+        |Loop Histories|
+        :Clear current and completed histories;
+      else (no)
+        |StageManager|
+        :Reject request;
+        stop
+      endif
+    endif
+  endif
+endif
+|StageManager|
+:Set state to Resetting;
+:Cancel active turn resolution for restart / delete paths;
+|Room Snapshot|
+:Interrupt player animation, clear ghosts, and restore room snapshot;
+|StageManager|
+:Clear current actions and reset turn count;
+:Refill stamina and clear loop-end flags;
+|Player Actor|
+if (Player needs to move back to start?) then (yes)
+  :Animate player to reset position;
+else (no)
+  :Show idle animation;
+endif
+|Ghosts|
+:Spawn ghosts from remaining completed histories;
+|StageManager|
+:Set state to AwaitingAction;
+:Update stamina and loop counters;
+stop
+@enduml
+
+@startuml
+title Activity 3 — Select and Load a Stage
+|Player|
+start
+:Select Start Game;
+|TitleMenuController|
+:Show level selector;
+if (Player returns to title?) then (yes)
+  :Show main menu;
+  stop
+else (no)
+endif
+|Player|
+:Choose a level index;
+|TitleMenuController / StageProgression|
+:Look up LevelData for selected index;
+while (Level selection invalid?) is (yes)
+  :Reject selection and remain on selector;
+  |Player|
+  :Choose a level index;
+  |TitleMenuController / StageProgression|
+  :Look up LevelData again;
+endwhile (no)
+if (GameManager and stage scene configured?) then (yes)
+else (no)
+  :Log configuration error;
+  stop
+endif
+|GameManager|
+:Store selected LevelData as pending;
+:Load stage scene;
+|StageManager|
+:Consume pending LevelData;
+note right
+If no pending level is supplied,
+StageManager falls back to its
+assigned LevelData asset.
+end note
+:Validate LevelData and scene dependencies;
+if (Level and GridManager / Player valid?) then (yes)
+else (no)
+  :Set stage state to Error;
+  :Log initialization error;
+  stop
+endif
+:Clear previous room and loop state;
+:Initialize counters and stamina;
+|GridManager / Room|
+:Initialize grid;
+:Create tiles and objects;
+:Configure traps, doors, lasers, and linked levers;
+:Create tutorial markers;
+|StageManager|
+:Set player start position and direction;
+:Capture initial room snapshot;
+:Create ghost set from completed histories (empty on a fresh stage);
+:Set state to AwaitingAction;
+stop
+@enduml
+

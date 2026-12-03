@@ -1,0 +1,56 @@
+@startuml
+title Activity 3 — Select and Load a Stage
+skinparam activity {
+  BackgroundColor #F5F9FF
+  BorderColor #34516C
+  DiamondBackgroundColor #FFF4D6
+  DiamondBorderColor #8A6D1D
+  StartColor #25364A
+  EndColor #25364A
+}
+skinparam linetype ortho
+
+|Player|
+start
+:Open level-selection screen;
+:Choose a level index;
+
+|TitleMenuController / StageProgression|
+:Look up LevelData and check
+stage-scene configuration;
+if (Selection and configuration valid?) then (yes)
+
+  |GameManager|
+  :Store selected LevelData as pending;
+  :Load stage scene;
+
+  |StageManager / GridManager|
+  :Consume pending LevelData;
+  note right
+    If no level is pending, use the
+    LevelData assigned in the scene.
+  end note
+  if (LevelData and scene dependencies valid?) then (yes)
+    :Clear previous loop state;
+    :Create room root and initialize GridManager;
+    :Instantiate and initialize tile/object placements;
+    :Link levers to doors and place tutorials;
+    :Place Player at configured start;
+    :Capture room snapshot;
+    :Spawn ghosts from completed histories;
+    :Set state to AwaitingAction;
+    :Notify UI counters;
+    :Stage is ready for play;
+    stop
+  else (no)
+    :Set stage state to Error;
+    :Report initialization failure;
+    stop
+  endif
+else (no)
+  |TitleMenuController / StageProgression|
+  :Report invalid level or scene configuration;
+  :Remain on level-selection screen;
+  stop
+endif
+@enduml

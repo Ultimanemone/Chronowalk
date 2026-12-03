@@ -1,4 +1,5 @@
 using System.Collections;
+using ChronowalkGame.Core.Managers;
 using ChronowalkGame.Game.Data;
 using UnityEngine;
 
@@ -10,8 +11,6 @@ namespace ChronowalkGame.Game.PlayerEntities
         [SerializeField] private Animator animator;
         [SerializeField, Min(0.01f)] private float animationSpeedMultiplier = 1f;
 
-        private bool movementAnimationFinished;
-        private bool isMoving;
         private float baseAnimatorSpeed = 1f;
 
         private void Awake()
@@ -37,8 +36,6 @@ namespace ChronowalkGame.Game.PlayerEntities
 
         public void SetIdle(Direction direction)
         {
-            isMoving = false;
-            movementAnimationFinished = true;
             if (animator == null || !animator.isActiveAndEnabled)
                 return;
 
@@ -58,65 +55,43 @@ namespace ChronowalkGame.Game.PlayerEntities
             if ((destination - start).sqrMagnitude <= Mathf.Epsilon)
             {
                 actorRoot.position = destination;
+                SetIdle(direction);
                 yield break;
             }
 
+            float duration = GameSettings.Instance.MovementDelay;
             string moveStateName = $"Walk{direction}";
             int moveState = Animator.StringToHash($"Base Layer.{moveStateName}");
-            int moveShortName = Animator.StringToHash(moveStateName);
-            bool waitForAnimation = animator != null && animator.isActiveAndEnabled &&
+            bool canPlayAnimation = animator != null && animator.isActiveAndEnabled &&
                                     animator.HasState(0, moveState);
-            if (!waitForAnimation)
+            if (!canPlayAnimation)
             {
                 Debug.LogError($"Animator is missing the Walk{direction} state.", this);
-                actorRoot.position = destination;
-                yield break;
             }
-
-            ApplyAnimationSpeed();
-            animator.Play(moveState, 0, 0f);
-            animator.Update(0f);
-            movementAnimationFinished = false;
-            isMoving = true;
-
-            try
+            else
             {
-                while (!movementAnimationFinished)
-                {
-                    AnimatorStateInfo stateInfo = animator.GetCurrentAnimatorStateInfo(0);
-                    if (stateInfo.shortNameHash == moveShortName)
-                    {
-                        actorRoot.position = Vector3.Lerp(
-                            start,
-                            destination,
-                            Mathf.Clamp01(stateInfo.normalizedTime));
-                    }
-
-                    if (stateInfo.shortNameHash == moveShortName && stateInfo.normalizedTime >= 1f)
-                        movementAnimationFinished = true;
-
-                    yield return null;
-                }
-
-                actorRoot.position = destination;
+                ApplyAnimationSpeed();
+                animator.Play(moveState, 0, 0f);
+                animator.Update(0f);
+                if (!ApplyMovementAnimationSpeed(duration))
+                    Debug.LogError($"Animator has no usable clip for the {moveStateName} state.", this);
             }
-            finally
+
+            float elapsed = 0f;
+            while (elapsed < duration)
             {
-                isMoving = false;
+                elapsed += Time.deltaTime;
+                actorRoot.position = Vector3.Lerp(start, destination, Mathf.Clamp01(elapsed / duration));
+                yield return null;
             }
+
+            actorRoot.position = destination;
+            SetIdle(direction);
         }
 
         public void Interrupt(Direction idleDirection)
         {
-            isMoving = false;
-            movementAnimationFinished = true;
             SetIdle(idleDirection);
-        }
-
-        public void OnMovementAnimationFinished()
-        {
-            if (isMoving)
-                movementAnimationFinished = true;
         }
 
         private void PlayState(string stateName)
@@ -136,6 +111,32 @@ namespace ChronowalkGame.Game.PlayerEntities
         {
             if (animator != null)
                 animator.speed = baseAnimatorSpeed * animationSpeedMultiplier;
+        }
+
+        private bool ApplyMovementAnimationSpeed(float movementDuration)
+        {
+            AnimatorClipInfo[] clipInfos = animator.GetCurrentAnimatorClipInfo(0);
+            float weightedClipDuration = 0f;
+            float totalWeight = 0f;
+            foreach (AnimatorClipInfo clipInfo in clipInfos)
+            {
+                if (clipInfo.clip == null || clipInfo.weight <= 0f)
+                    continue;
+
+                weightedClipDuration += clipInfo.clip.length * clipInfo.weight;
+                totalWeight += clipInfo.weight;
+            }
+
+            if (totalWeight <= 0f || weightedClipDuration <= 0f || movementDuration <= 0f)
+                return false;
+
+            float clipDuration = weightedClipDuration / totalWeight;
+            float scaledSpeed = clipDuration / movementDuration;
+            if (float.IsNaN(scaledSpeed) || float.IsInfinity(scaledSpeed) || scaledSpeed <= 0f)
+                return false;
+
+            animator.speed = scaledSpeed;
+            return true;
         }
     }
 }

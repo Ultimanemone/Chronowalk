@@ -1,0 +1,320 @@
+@startuml
+title ChronoWalk — UML Class Diagram
+
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam packageStyle rectangle
+
+package "Application / UI" {
+  class GameManager {
+    CurrentScene : string
+    IsPaused : bool
+    pendingLevel : LevelData
+    +LoadScene(scene)
+    +LoadTitleScreen(showStageSelect)
+    +SetPaused(paused)
+    +QuitGame()
+  }
+
+  class TitleMenuController {
+    stageProgression : StageProgression
+    +ShowLevelSelect()
+    +ShowMainMenu()
+    +LoadLevel(levelIndex)
+    +QuitGame()
+  }
+
+  class StageUIController {
+    stageManager : StageManager
+    stageProgression : StageProgression
+    +Resume()
+    +ExitToTitle()
+    +StageSelect()
+    +NextStage()
+  }
+
+  class StageInputManager {
+    +Update()
+  }
+
+  class StageProgression {
+    orderedStages : List~LevelData~
+    +TryGetStage(index)
+    +TryGetNextStage(currentStage)
+  }
+
+  class PlayerCamera {
+    +Zoom()
+  }
+}
+
+package "Stage Runtime" {
+  class StageManager {
+    levelData : LevelData
+    gridManager : GridManager
+    player : Player
+    ghosts : List~Ghost~
+    completedLoops : List~LoopActionLog~
+    currentLoopActions : List~PlayerAction~
+    +TrySubmitAction(action)
+    +EndCurrentLoop()
+    +RestartCurrentLoop()
+    +RemoveMostRecentLoop()
+    +RestartLevel()
+  }
+
+  class GridManager {
+    +Initialize(level)
+    +IsWalkable(cell)
+    +IsHazard(cell)
+    +IsLaserHazard(cell)
+  }
+
+  class RoomActionResolver <<static>> {
+    +CanMove(direction, actor, grid)
+    +CanInteractAt(actor, grid)
+    +ApplyAction(action, actor, grid)
+  }
+
+  class Player {
+    IsAlive : bool
+    Facing : Direction
+    +PlayAction(action, grid)
+    +Die()
+    +SetStart(cell, direction)
+  }
+
+  class Ghost {
+    LoopNumber : int
+    IsAlive : bool
+    +Initialize(loopNumber, actionLog, spawnCell, direction, grid)
+    +ReplayTurn(turnIndex)
+  }
+
+  class ActorAnimation {
+    +MoveTo(destination, direction)
+    +SetIdle(direction)
+  }
+
+  class LoopActionLog {
+    Actions : IReadOnlyList~PlayerAction~
+  }
+
+  class PlayerAction <<struct>> {
+    Type : ActionType
+    Direction : Vector2Int
+    IsReplayable : bool
+  }
+}
+
+package "Level Data and Definitions" {
+  class LevelData <<ScriptableObject>> {
+    Width : int
+    Height : int
+    Stamina : int
+    PlayerStart : Vector2Int
+    Placements : List~ObjectData~
+    Levers : List~LeverData~
+    Tutorials : List~TutorialData~
+  }
+
+  class ObjectData <<Serializable>> {
+    Definition : StageElement
+    Position : Vector2Int
+    Direction : Direction
+    CanBePushed : bool
+  }
+
+  class LeverData <<Serializable>> {
+    Definition : LeverDefinition
+    Position : Vector2Int
+    LinkedDoorPosition : Vector2Int
+  }
+
+  class TutorialData <<Serializable>> {
+    Definition : TutorialDefinition
+    Position : Vector2Int
+  }
+
+  abstract class StageElement {
+    Sprite : Sprite
+    Prefab : GameObject
+  }
+
+  abstract class StageTileDefinition {
+    TileType : TileType
+    AllowsActors : bool
+    AllowsObjects : bool
+    BlocksLaser : bool
+  }
+
+  abstract class StageObjectDefinition {
+    ObjectType : RoomObjectType
+    BlocksLaser : bool
+  }
+
+  class LeverDefinition
+  class TutorialDefinition
+
+  class Wall
+  class Corridor
+  class Door
+  class Trap
+  class Exit
+  class Conveyor
+  class Interactable
+
+  class Box
+  class Laser
+  class Prism
+  class Turret
+}
+
+package "Runtime Components and Contracts" {
+  class StageObjectRuntime {
+    Definition : StageObjectDefinition
+    CanBePushed : bool
+    BlocksLaser : bool
+    IsRestingOnTrap : bool
+    +CanPush(direction, actor, grid)
+    +TryPush(direction, actor, grid)
+  }
+
+  class BoxRuntime {
+    TurretHitsRemaining : int
+    +HitByTurret()
+  }
+
+  class LeverRuntime {
+    IsLinked : bool
+    +Initialize(door)
+    +Interact(actor)
+  }
+
+  class DoorRuntime {
+    IsOpen : bool
+    +Toggle()
+    +BlocksMovement(actor)
+  }
+
+  class LaserRuntime {
+    BeamDirection : Vector2Int
+    +Initialize(direction)
+  }
+
+  class TrapRuntime {
+    IsHazard : bool
+    IsFilled : bool
+    +Configure(behavior)
+    +FillWithBox(box)
+  }
+
+  interface IStateful {
+    +CaptureRoomState()
+    +RestoreRoomState(state)
+  }
+  interface IActorBlocker {
+    +BlocksMovement(actor)
+  }
+  interface IPushable {
+    +CanPush(direction, actor, grid)
+    +TryPush(direction, actor, grid)
+  }
+  interface IInteractable {
+    +Interact(actor)
+  }
+  interface ILaserBlocker {
+    +BlocksLaser : bool
+  }
+  interface IObjectEntryRule {
+    +AllowsObjectEntry : bool
+  }
+  interface IStageTurnSystem {
+    +ResolveTurn(turnNumber)
+  }
+}
+
+' Application and UI references
+TitleMenuController --> GameManager
+TitleMenuController --> StageProgression
+StageUIController --> GameManager
+StageUIController --> StageManager
+StageUIController --> StageProgression
+StageInputManager --> StageManager
+StageInputManager --> PlayerCamera
+GameManager --> LevelData : carries selected level
+StageProgression --> LevelData : ordered stages
+
+' Stage orchestration and action processing
+StageManager --> LevelData : initializes from
+StageManager --> GridManager : coordinates
+StageManager --> Player : controls
+StageManager "1" o-- "0..*" Ghost : manages
+StageManager "1" *-- "0..*" LoopActionLog : completed histories
+StageManager --> PlayerAction : records current actions
+StageManager --> IStageTurnSystem : turn callbacks
+GridManager --> StageTileDefinition : indexes tiles
+GridManager --> StageObjectRuntime : tracks room objects
+GridManager --> LeverRuntime : indexes levers
+RoomActionResolver --> GridManager : validates actions
+RoomActionResolver --> PlayerAction : applies action
+RoomActionResolver --> StageObjectRuntime : validates pushes
+Player --> RoomActionResolver : applies action
+Player --> ActorAnimation : animates
+Ghost --> LoopActionLog : replays actions
+Ghost --> GridManager : uses grid
+Ghost --> RoomActionResolver : replays action
+Ghost --> ActorAnimation : animates
+LoopActionLog "1" *-- "0..*" PlayerAction : action history
+
+' Level data composition and definitions
+LevelData "1" *-- "0..*" ObjectData : placements
+LevelData "1" *-- "0..*" LeverData : levers
+LevelData "1" *-- "0..*" TutorialData : tutorials
+ObjectData --> StageElement : definition
+LeverData --> LeverDefinition : definition
+TutorialData --> TutorialDefinition : definition
+StageTileDefinition --|> StageElement
+StageObjectDefinition --|> StageElement
+LeverDefinition --|> StageElement
+TutorialDefinition --|> StageElement
+Wall --|> StageTileDefinition
+Corridor --|> StageTileDefinition
+Door --|> StageTileDefinition
+Trap --|> StageTileDefinition
+Exit --|> StageTileDefinition
+Conveyor --|> StageTileDefinition
+Interactable --|> StageTileDefinition
+Box --|> StageObjectDefinition
+Laser --|> StageObjectDefinition
+Prism --|> StageObjectDefinition
+Turret --|> StageObjectDefinition
+
+' Runtime components and contracts
+StageObjectRuntime --> StageObjectDefinition : initialized from
+StageObjectRuntime --> BoxRuntime : optional box component
+LeverRuntime --> DoorRuntime : toggles linked door
+Player ..|> IStateful
+StageObjectRuntime ..|> IActorBlocker
+StageObjectRuntime ..|> IPushable
+StageObjectRuntime ..|> ILaserBlocker
+StageObjectRuntime ..|> IStateful
+BoxRuntime ..|> IStateful
+LeverRuntime ..|> IInteractable
+DoorRuntime ..|> IActorBlocker
+DoorRuntime ..|> IObjectEntryRule
+DoorRuntime ..|> IStateful
+TrapRuntime ..|> IStateful
+
+note right of Prism
+Prism and Turret definitions exist,
+but their active gameplay behavior
+is not implemented in turn resolution.
+end note
+note right of IStageTurnSystem
+Extension interface; no concrete
+room-element implementation is
+currently registered.
+end note
+@enduml

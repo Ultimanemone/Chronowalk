@@ -38,7 +38,7 @@
 \contentsline {subsubsection}{\numberline {3.2.15}Defined Elements Without Active Turn Mechanics}{12}{subsubsection.3.2.15}%
 \contentsline {subsection}{\numberline {3.3}System Design}{13}{subsection.3.3}%
 \contentsline {subsubsection}{\numberline {3.3.1}Use-Case Diagram}{13}{subsubsection.3.3.1}%
-\contentsline {subsubsection}{\numberline {3.3.2}Class Diagram}{13}{subsubsection.3.3.2}%
-\contentsline {subsubsection}{\numberline {3.3.3}Activity Diagram}{14}{subsubsection.3.3.3}%
-\contentsline {subsubsection}{\numberline {3.3.4}State-Transition Diagram}{14}{subsubsection.3.3.4}%
-\contentsline {subsubsection}{\numberline {3.3.5}Sequence Diagram}{14}{subsubsection.3.3.5}%
+\contentsline {subsubsection}{\numberline {3.3.2}Class Diagram}{14}{subsubsection.3.3.2}%
+\contentsline {subsubsection}{\numberline {3.3.3}Activity Diagram}{15}{subsubsection.3.3.3}%
+\contentsline {subsubsection}{\numberline {3.3.4}State-Transition Diagram}{16}{subsubsection.3.3.4}%
+\contentsline {subsubsection}{\numberline {3.3.5}Sequence Diagram}{16}{subsubsection.3.3.5}%

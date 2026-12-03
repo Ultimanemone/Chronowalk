@@ -4,13 +4,22 @@ This subsection presents the system design through separate diagram-focused part
 
 \subsubsection{Use-Case Diagram}
 
-ChronoWalk's use cases cover the player's interactions with the title screen, stage selection, and active puzzle. From the title screen, the player can open the stage selector, load a configured stage, return to the menu, or quit. During a stage, the player can move, wait, interact with a linked lever in the current cell, end or restart the current loop, remove the latest completed loop, restart the level, pause, and resume. Reaching the exit completes the stage and may enable navigation to the next configured stage.
+ChronoWalk's use cases cover the player's interactions with the title screen, stage selection, and active puzzle. From the title screen, the player can open the stage selector, load a configured stage, return to the menu, or quit.
 
-The diagram in Figure \ref{fig:stage-use-case} is intended to show these player-facing actions and distinguish normal gameplay commands from loop-management and navigation controls. The ordered stage list does not save completion or unlock progress; available stages are determined by the configured progression asset.
-
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\vspace{4cm}
+\includegraphics[width=1\linewidth]{graphics/title-usecase.png}
+\vspace{0.5cm}
+\caption{Use-case diagram for the player, menus, and stage}
+\label{fig:title-use-case}
+\end{figure}
+
+During a stage, the player can move, wait, interact with a linked lever in the current cell, end or restart the current loop, remove the latest completed loop, restart the level, pause, and resume. Reaching the exit completes the stage and may enable navigation to the next configured stage. The diagram in Figure \ref{fig:stage-use-case} is intended to show these player-facing actions and distinguish normal gameplay commands from loop-management and navigation controls.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\linewidth]{graphics/stage-usecase.png}
+\vspace{0.5cm}
 \caption{Use-case diagram for the player, menus, and stage}
 \label{fig:stage-use-case}
 \end{figure}
@@ -23,9 +32,10 @@ The class diagram in Figure \ref{fig:gameplay-class} will summarize the data, or
 
 State restoration is supported by the \texttt{IStateful} contract, while \texttt{IStageTurnSystem} provides an extension point for turn callbacks. The current project has no concrete room-element implementation of the latter interface, so the diagram should show it as an interface rather than imply that unimplemented turn-based mechanics are active.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\vspace{4cm}
+\includegraphics[width=1\linewidth]{graphics/class.png}
+\vspace{0.5cm}
 \caption{Class diagram of the stage manager, grid, actors, and room objects}
 \label{fig:gameplay-class}
 \end{figure}

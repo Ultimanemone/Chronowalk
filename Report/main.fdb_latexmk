@@ -1,5 +1,5 @@
 # Fdb version 4
-["pdflatex"] 1796203955.64501 "e:/ChronoProject/Report/main.tex" "main.pdf" "main" 1796203959.80418 0
+["pdflatex"] 1796287206.41192 "e:/ChronoProject/Report/main.tex" "main.pdf" "main" 1796287211.76293 0
   "C:/Users/NoOne/AppData/Local/MiKTeX/fonts/map/pdftex/pdftex.map" 1796195566 89969 e95579120a3aa0ebc21d2737ca2ba701 ""
   "C:/Users/NoOne/AppData/Local/MiKTeX/miktex/data/le/pdftex/pdflatex.fmt" 1774336605 13333890 60ae2861660d7315f3da36a3c3cf39cc ""
   "C:/Users/NoOne/AppData/Local/Programs/MiKTeX/fonts/enc/dvips/base/8r.enc" 1458473887 4993 80dc9bab7f31fb78a000ccfed0e27cab ""
@@ -243,18 +243,21 @@
   "C:/Users/NoOne/AppData/Local/Programs/MiKTeX/tex/latex/zref/zref-abspage.sty" 1773584792 2269 91cd03da61ab1da00145ba8a81560051 ""
   "C:/Users/NoOne/AppData/Local/Programs/MiKTeX/tex/latex/zref/zref-base.sty" 1773584792 20785 8db5f0a2b2ce96dda9fac87ccab29449 ""
   "e:/ChronoProject/Report/main.tex" 1796195218 659 664bdb0e6cb40f765c9d70ee68b301b4 ""
+  "graphics/class.png" 1796286257 348320 e2caa6c107772ace1e5d0f46f0713291 ""
   "graphics/hcmut.png" 1795262960 111831 b24753cc69c36b6cf2c303b6d24afed4 ""
+  "graphics/stage-usecase.png" 1796284469 364529 8fc805ca9ed6f55d1f00156b1a5c396a ""
+  "graphics/title-usecase.png" 1796284483 63714 2ff59fd4a0f40be67c6237ddf684bacb ""
   "hcmut.sty" 1795262960 4295 ee4fc02e5af4c3882f840cb608c1f4e3 ""
-  "main.aux" 1796203959 10002 2631f5bbba5096f33b1288e7d767aee7 "pdflatex"
-  "main.lof" 1796203959 1003 4f50fa6e0b2d61cdf9b3769748129922 "pdflatex"
-  "main.out" 1796203959 8634 f9dbed34678450eb863dcda60205baee "pdflatex"
+  "main.aux" 1796287210 10283 76fb4c2553574d1af760fb55f07da9d3 "pdflatex"
+  "main.lof" 1796287211 1132 ec3f7e52a9cc12315df134f1f577754b "pdflatex"
+  "main.out" 1796287210 8634 f9dbed34678450eb863dcda60205baee "pdflatex"
   "main.tex" 1796195218 659 664bdb0e6cb40f765c9d70ee68b301b4 ""
-  "main.toc" 1796203959 4182 4d44bfb773e08abdbd9ac387102da2e8 "pdflatex"
+  "main.toc" 1796287211 4182 d3bea3321edb0a156d3a5fd19ce82983 "pdflatex"
   "sections/1-intro.tex" 1796201556 21377 933bd8994e883edd020797740d5a0e2f ""
   "sections/2-background.tex" 1796201560 8249 a9f869e7ca68a412105faaf0a5e298cf ""
   "sections/3.1-overview.tex" 1796201462 3735 6ac44f221366bc8c8ae3f0cf897ecd1d ""
   "sections/3.2-gameplay_design.tex" 1796201503 24869 245599c8965eae2b27ccbd7983d21f6f ""
-  "sections/3.3-system_design.tex" 1796203852 6894 5783a62fb90864efe8895c3a2eaa4ff3 ""
+  "sections/3.3-system_design.tex" 1796287199 7094 e92b34621be1e67757a5fca4b133d57e ""
   "sections/acknowledgements.tex" 1796022396 626 00112630df17ade7b5d40e9686bfc3ba ""
   "sections/title.tex" 1795262960 1274 d8c343cf8eefe1492420e0f4516a3fcc ""
   (generated)

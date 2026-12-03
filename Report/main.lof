@@ -1,8 +1,9 @@
 \babel@toc {english}{}\relax 
 \contentsline {figure}{\numberline {1}{\ignorespaces Conceptual gameplay cycle for the time-loop mechanic.}}{1}{figure.caption.8}%
 \contentsline {figure}{\numberline {2}{\ignorespaces Use-case diagram for the player, menus, and stage}}{13}{figure.caption.14}%
-\contentsline {figure}{\numberline {3}{\ignorespaces Class diagram of the stage manager, grid, actors, and room objects}}{13}{figure.caption.15}%
-\contentsline {figure}{\numberline {4}{\ignorespaces Activity diagram for player actions, ghost replay, and turn resolution}}{14}{figure.caption.16}%
-\contentsline {figure}{\numberline {5}{\ignorespaces State-transition diagram for the stage lifecycle}}{14}{figure.caption.17}%
-\contentsline {figure}{\numberline {6}{\ignorespaces Sequence diagram for action resolution and synchronized ghost replay}}{15}{figure.caption.18}%
-\contentsline {figure}{\numberline {7}{\ignorespaces Sequence diagram for stage selection and scene initialization}}{15}{figure.caption.19}%
+\contentsline {figure}{\numberline {3}{\ignorespaces Use-case diagram for the player, menus, and stage}}{14}{figure.caption.15}%
+\contentsline {figure}{\numberline {4}{\ignorespaces Class diagram of the stage manager, grid, actors, and room objects}}{15}{figure.caption.16}%
+\contentsline {figure}{\numberline {5}{\ignorespaces Activity diagram for player actions, ghost replay, and turn resolution}}{15}{figure.caption.17}%
+\contentsline {figure}{\numberline {6}{\ignorespaces State-transition diagram for the stage lifecycle}}{16}{figure.caption.18}%
+\contentsline {figure}{\numberline {7}{\ignorespaces Sequence diagram for action resolution and synchronized ghost replay}}{16}{figure.caption.19}%
+\contentsline {figure}{\numberline {8}{\ignorespaces Sequence diagram for stage selection and scene initialization}}{16}{figure.caption.20}%
