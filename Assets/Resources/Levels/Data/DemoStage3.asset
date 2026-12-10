@@ -12,12 +12,731 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a8b6b09b76987f346b5996e17350313f, type: 3}
   m_Name: DemoStage3
   m_EditorClassIdentifier: Assembly-CSharp::ChronowalkGame.Game.Stage.LevelData
-  Width: 8
-  Height: 8
-  Stamina: 20
+  Width: 1
+  Height: 1
+  Stamina: 7
   Origin: {x: 0, y: 0, z: 0}
-  PlayerStart: {x: 0, y: 0}
+  PlayerStart: {x: -2, y: 0}
   PlayerDirection: 0
-  Placements: []
+  Placements:
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 0, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 1, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 2, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 2, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 2, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 3, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 3, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 3, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 058773f47ec116c42b5200e3641339d2, type: 2}
+    Position: {x: 4, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -1, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: -1, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -1, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 0, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 1, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 0, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 1, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 1, y: 2}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 2, y: 2}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 3, y: 2}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 4, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 5, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 4, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 5, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 3, y: -2}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 2, y: -2}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 1, y: -2}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: -2, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: -3, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -2, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -3, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -4, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -4, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -3, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -2, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 0, y: -2}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 0, y: 2}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 3bb42bec612ed0640b7a2bf8978f8df5, type: 2}
+    Position: {x: 2, y: 0}
+    Direction: 0
+    HasDirection: 0
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 269f089f683fc0f45b2f4c68a94dee08, type: 2}
+    Position: {x: -4, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: -4, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: -5, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: -6, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: -7, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: -8, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: -9, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: -10, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: -11, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: -12, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: -13, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: -14, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: -15, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: -16, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: -17, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: -18, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: -19, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -19, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -18, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -17, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -16, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -15, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -14, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -13, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -12, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -11, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -10, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -9, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -8, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -7, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -6, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -5, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -5, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -6, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -7, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -8, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -9, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -10, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -11, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -12, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -13, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -14, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -15, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -16, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -17, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -18, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -19, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 6, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 7, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 8, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 9, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 10, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 11, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 12, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 13, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 14, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 15, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 16, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 17, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 18, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 19, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 20, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 21, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 22, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 23, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 24, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 24, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 23, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 22, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 21, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 20, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 19, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 18, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 17, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 16, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 15, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 14, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 13, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 12, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 11, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 10, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 9, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 8, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 7, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 6, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 269f089f683fc0f45b2f4c68a94dee08, type: 2}
+    Position: {x: 5, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 5, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 6, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 7, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 8, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 9, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 10, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 11, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 12, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 13, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 14, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 15, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 16, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 17, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 18, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 19, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 20, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 21, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 22, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 23, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 24, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
   Levers: []
-  Tutorials: []
+  Tutorials:
+  - Definition: {fileID: 11400000, guid: 2ef45d67405de4b49a84cbf371096986, type: 2}
+    Position: {x: 0, y: 2}
+  - Definition: {fileID: 11400000, guid: 1cae39194e4d0314eb4eda2fa8222c1d, type: 2}
+    Position: {x: 1, y: -2}

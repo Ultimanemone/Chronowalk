@@ -171,6 +171,7 @@ namespace ChronowalkGame.Game.Stage
             if (!IsWithinBounds(cell))
                 return false;
 
+            StageObjectRuntime openDoor = null;
             for (int i = 0; i < roomObjects.Count; i++)
             {
                 GameObject candidate = roomObjects[i];
@@ -178,12 +179,23 @@ namespace ChronowalkGame.Game.Stage
                     WorldToCell(candidate.transform.position) != cell)
                     continue;
 
-                roomObject = candidate.GetComponentInChildren<StageObjectRuntime>(true);
-                if (roomObject != null)
-                    return true;
+                StageObjectRuntime candidateRuntime = candidate.GetComponentInChildren<StageObjectRuntime>(true);
+                if (candidateRuntime == null)
+                    continue;
+
+                if (candidateRuntime.AllowsObjectEntry)
+                {
+                    if (openDoor == null)
+                        openDoor = candidateRuntime;
+                    continue;
+                }
+
+                roomObject = candidateRuntime;
+                return true;
             }
 
-            return false;
+            roomObject = openDoor;
+            return roomObject != null;
         }
 
         public bool CanObjectEnter(
@@ -219,6 +231,7 @@ namespace ChronowalkGame.Game.Stage
                 StageObjectRuntime occupant = candidate.GetComponentInChildren<StageObjectRuntime>(true);
                 if (occupant != null &&
                     occupant != movingObject &&
+                    !occupant.AllowsObjectEntry &&
                     !IsIgnoredRoomObject(occupant, ignoredRoomObjects))
                     return false;
             }

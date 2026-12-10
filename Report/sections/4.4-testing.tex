@@ -1,0 +1,108 @@
+\subsection{Testing and Evaluation}
+\subsubsection{Unit Testing}
+
+\subsubsubsection{Objectives and test basis}
+Unit testing verifies that the game's action rules, grid operations, and room-element state changes behave as intended, independently of visual presentation. The cases below cover \texttt{DirectionUtils}, \texttt{PlayerAction}, \texttt{LoopActionLog}, \texttt{LevelData}, \texttt{GridManager}, \texttt{RoomActionResolver}, and the stage runtime components. They include boundary conditions that could otherwise allow an invalid action to be recorded, move a room element into an illegal cell, or cause a previous loop to replay inconsistently.
+
+All 21 cases in the tables are recorded as passed, based on confirmation from the project author. The repository does not currently contain test source files under \texttt{Assets/Tests/}, test assembly definitions, or Unity Test Runner result exports. Therefore, this section records the confirmed outcomes without claiming that an automated Unity Test Runner execution was independently reproduced for this report.
+
+\subsubsubsection{Execution approach}
+The cases are grouped by the kind of runtime behavior they exercise. Direction conversion, replay eligibility, loop-log copying, level-grid bounds, and isolated component state are deterministic checks. Grid occupancy, action resolution with Unity objects, stage initialization, stamina changes after coroutine completion, loop reset, ghost replay, hazards, and exit completion depend on Unity object lifecycles or coroutine resolution. For reliable repetition, each case uses a fresh level and runtime objects, performs a focused operation, and checks both the direct result and relevant state that should remain unchanged. Scene-dependent checks also require cleanup of created GameObjects and singleton state between cases.
+
+\subsubsubsection{Core data and grid test cases}
+Table~\ref{tab:unit-tests-data-grid} summarizes the completed checks for deterministic helper and grid behavior and their recorded outcomes.
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{|p{0.08\textwidth}|p{0.24\textwidth}|p{0.40\textwidth}|p{0.08\textwidth}|}
+\hline
+\textbf{ID} & \textbf{Unit / scenario} & \textbf{Expected result and pass criterion} & \textbf{Status} \\
+\hline
+UT-01 & \texttt{DirectionUtils}\newline\texttt{TryGetDirection} with the four cardinal vectors & Each cardinal vector returns \texttt{true} and the matching \texttt{Direction} value. & Passed \\
+\hline
+UT-02 & \texttt{DirectionUtils}\newline\texttt{TryGetDirection} with zero and diagonal vectors & Each non-cardinal vector returns \texttt{false}; it is not accepted as a movement direction. & Passed \\
+\hline
+UT-03 & \texttt{PlayerAction}\newline\texttt{IsReplayable} for every action type & \texttt{Move}, \texttt{Wait}, and \texttt{Interact} are replayable; \texttt{EndLoop} is not. & Passed \\
+\hline
+UT-04 & \texttt{LoopActionLog} constructed from a mutable action list & The log preserves the original ordered actions after the source list is changed, and its exposed collection cannot be modified. & Passed \\
+\hline
+UT-05 & \texttt{LevelData}\newline\texttt{GetGridBounds} with placements outside the default grid & The resulting bounds include the initial grid, player start, and all non-null tile/object, lever, and tutorial positions, including negative coordinates. & Passed \\
+\hline
+UT-06 & \texttt{GridManager} initialization and cell conversion & A valid level establishes its computed bounds; a cell centre converted to world coordinates and back resolves to the same grid cell. & Passed \\
+\hline
+UT-07 & \texttt{GridManager}\newline\texttt{SetTile} at an in-bounds and out-of-bounds cell & An in-bounds tile can be registered and retrieved; a write outside the bounds is rejected and does not change the grid. & Passed \\
+\hline
+\end{tabular}
+\caption{Proposed unit test cases for data, action, and grid behavior.}
+\label{tab:unit-tests-data-grid}
+\end{table}
+
+\subsubsubsection{Room-element and action-resolution test cases}
+Table~\ref{tab:unit-tests-room-actions} summarizes the checks for door and trap state, interactions, push validation, and laser obstruction. Checks involving \texttt{GridManager}, \texttt{Transform}, or runtime components use explicit Unity objects rather than relying on incidental state in the demo scene.
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{|p{0.08\textwidth}|p{0.24\textwidth}|p{0.40\textwidth}|p{0.08\textwidth}|}
+\hline
+\textbf{ID} & \textbf{Unit / scenario} & \textbf{Verified behavior} & \textbf{Status} \\
+\hline
+UT-08 & \texttt{DoorRuntime} closed, toggled, and restored & A closed door blocks actor movement and object entry. Toggling opens it; restoring a captured state returns it to the captured open or closed state. & Passed \\
+\hline
+UT-09 & \texttt{TrapRuntime} configured as deadly or fillable & A configured deadly trap is hazardous. A fillable hole becomes filled only when supplied a non-null box, after which it is not hazardous; restoring a captured fill state restores that state. & Passed \\
+\hline
+UT-10 & \texttt{LeverRuntime} with a linked and unlinked door & Interacting with a linked lever toggles its door exactly once. Interacting with an unlinked lever does not throw and does not change a door state. & Passed \\
+\hline
+UT-11 & \texttt{RoomActionResolver}\newline\texttt{ApplyAction} for wait and invalid movement & A wait is accepted without changing the destination. A movement with a non-cardinal direction, null actor, or null grid is rejected without producing a pushed-object chain. & Passed \\
+\hline
+UT-12 & Single-box push into a valid destination & The move is accepted, returns the adjacent cell as the actor destination, and identifies the box to be pushed; a blocked destination makes the push invalid. & Passed \\
+\hline
+UT-13 & Chain push with clear and blocked destinations & A fully pushable chain is accepted only when every box has a legal destination. If any destination is blocked or out of bounds, the action is rejected and no partial chain is applied. & Passed \\
+\hline
+UT-14 & Laser trace with and without an intervening blocker & The beam reaches cells before the first blocker and does not reach cells beyond it; a zero beam direction produces no beam length. & Passed \\
+\hline
+\end{tabular}
+\caption{Completed unit tests for room elements and action resolution.}
+\label{tab:unit-tests-room-actions}
+\end{table}
+
+\subsubsubsection{Stage lifecycle and gameplay test cases}
+Table~\ref{tab:unit-tests-stage} summarizes the checks for behaviors coordinated by \texttt{StageManager}. They use a controlled level fixture with a player, grid manager, and any relevant room-element prefabs. Coroutine-driven actions are allowed to finish before stamina, turn count, state, or position is checked.
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{|p{0.08\textwidth}|p{0.24\textwidth}|p{0.40\textwidth}|p{0.08\textwidth}|}
+\hline
+\textbf{ID} & \textbf{Unit / scenario} & \textbf{Expected result and pass criterion} & \textbf{Status} \\
+\hline
+UT-15 & \texttt{StageManager}\newline\texttt{Initialize} with valid and invalid level data & Valid data plus the required scene components initializes the stage in \texttt{AwaitingAction}. Invalid data is rejected and moves the manager to \texttt{Error}. & Passed \\
+\hline
+UT-16 & Submit an invalid direction, blocked move, or unavailable interaction & The request is rejected; turn count, stamina, and the current loop's recorded actions remain unchanged. & Passed \\
+\hline
+UT-17 & Resolve movement, interaction, and wait actions & After a valid move or interaction resolves, stamina decreases by one. A valid wait advances the turn without decreasing stamina. & Passed \\
+\hline
+UT-18 & Finish a loop manually and finish a loop by stamina depletion & The completed action sequence is retained as a loop log. The player, mutable room state, turn counter, and stamina are restored to their loop-start values before the next attempt. & Passed \\
+\hline
+UT-19 & Spawn and replay a completed loop as a ghost & The ghost starts at the configured player start and replays the saved action at the matching turn index after the current player's action. It remains stationary when its saved history has no action at that index. & Passed \\
+\hline
+UT-20 & Remove the latest completed loop and restart the level & Removing a loop deletes only the most recent history and recreates the remaining ghosts. Restarting the level clears all completed histories and resets the stage. & Passed \\
+\hline
+UT-21 & Resolve player and ghost hazard checks and exit completion & A living actor on a deadly trap or reached laser beam is treated as dead; a player that remains alive on an exit completes the stage. & Passed \\
+\hline
+\end{tabular}
+\caption{Proposed Play Mode test cases for stage lifecycle and gameplay.}
+\label{tab:unit-tests-stage}
+\end{table}
+
+\subsubsubsection{Coverage and conclusion}
+The completed cases cover action eligibility, grid bounds and cell conversion, room-state capture and restoration, door and trap rules, push validation, laser obstruction, stamina accounting, loop history, ghost synchronization, hazards, and stage completion. All listed cases have a recorded status of \textit{Passed}. This result summarizes the tested behaviors represented by the cases; it should not be interpreted as a measured code-coverage percentage. Because Unity Test Runner reports are not included in the repository, the section does not provide a test-run date, numerical pass rate, or independently verifiable automated test log.
+
+\subsubsection{Performance}

@@ -191,19 +191,19 @@ namespace ChronowalkGame.Game.Stage
                 if (instance.GetComponent<SpriteRenderer>() == null && leverDefinition.Sprite != null)
                     instance.AddComponent<SpriteRenderer>().sprite = leverDefinition.Sprite;
 
-                if (!gridManager.TryGetTileRuntimeObject(placement.LinkedDoorPosition, out GameObject doorObject))
+                if (!gridManager.TryGetRoomObject(placement.LinkedDoorPosition, out StageObjectRuntime doorObject))
                 {
                     Debug.LogError(
-                        $"Lever '{leverDefinition.name}' has no door runtime at {placement.LinkedDoorPosition}.",
+                        $"Lever '{leverDefinition.name}' has no door object at {placement.LinkedDoorPosition}.",
                         instance);
                     continue;
                 }
 
-                DoorRuntime door = doorObject.GetComponentInChildren<DoorRuntime>(true);
+                DoorRuntime door = doorObject.ObjectGameObject.GetComponentInChildren<DoorRuntime>(true);
                 if (door == null)
                 {
                     Debug.LogError(
-                        $"Lever '{leverDefinition.name}' is linked to a tile without a DoorRuntime at {placement.LinkedDoorPosition}.",
+                        $"Lever '{leverDefinition.name}' is linked to an object without a DoorRuntime at {placement.LinkedDoorPosition}.",
                         instance);
                     continue;
                 }
@@ -464,8 +464,8 @@ namespace ChronowalkGame.Game.Stage
             foreach (ObjectData placement in level.Placements)
             {
                 if (placement != null &&
-                    placement.Definition is StageTileDefinition tile &&
-                    tile.TileType == TileType.Door)
+                    placement.Definition is StageObjectDefinition stageObject &&
+                    stageObject.ObjectType == RoomObjectType.Door)
                     doorCells.Add(placement.Position);
             }
 
@@ -512,7 +512,7 @@ namespace ChronowalkGame.Game.Stage
 
                 if (!doorCells.Contains(lever.LinkedDoorPosition))
                 {
-                    error = $"Lever at {lever.Position} must link to a door tile; no door exists at {lever.LinkedDoorPosition}.";
+                    error = $"Lever at {lever.Position} must link to a door object; no door exists at {lever.LinkedDoorPosition}.";
                     return false;
                 }
             }
@@ -570,10 +570,6 @@ namespace ChronowalkGame.Game.Stage
                         trapRuntime = instance.AddComponent<TrapRuntime>();
                     trapRuntime.Configure(((Trap)definition).Behavior);
                     break;
-                case TileType.Door:
-                    if (instance.GetComponentInChildren<DoorRuntime>(true) == null)
-                        instance.AddComponent<DoorRuntime>();
-                    break;
             }
         }
 
@@ -591,6 +587,10 @@ namespace ChronowalkGame.Game.Stage
             if (definition.ObjectType == RoomObjectType.Laser &&
                 instance.GetComponentInChildren<LaserRuntime>(true) == null)
                 instance.AddComponent<LaserRuntime>();
+
+            if (definition.ObjectType == RoomObjectType.Door &&
+                instance.GetComponentInChildren<DoorRuntime>(true) == null)
+                instance.AddComponent<DoorRuntime>();
 
             StageObjectRuntime objectRuntime = instance.GetComponentInChildren<StageObjectRuntime>(true);
             if (objectRuntime == null)

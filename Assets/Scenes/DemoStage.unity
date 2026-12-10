@@ -2169,7 +2169,7 @@ Transform:
   m_GameObject: {fileID: 1147512838}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -2.93631, y: -1.27637, z: -0.25364}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3009,7 +3009,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4830dc5813cdf6945a70303427651b24, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChronowalkGame.Game.Stage.StageManager
-  levelData: {fileID: 11400000, guid: 0f37b556447a6284ba6b3d5b70375a5f, type: 2}
+  levelData: {fileID: 11400000, guid: 196ba475e0870a74ca037fe13f0b8f3d, type: 2}
   gridManager: {fileID: 1147512839}
   player: {fileID: 143442472}
   ghostPrefab: {fileID: 622206497576730178, guid: 21fe41698d5b9aa48a46ca4ffe53e94d, type: 3}
@@ -3883,7 +3883,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1882346160}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 2042196558}
+        m_TargetAssemblyTypeName: ChronowalkGame.UI.StageUIController, Assembly-CSharp
+        m_MethodName: TogglePause
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &1882346160
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3891,13 +3903,13 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1882346157}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 0}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1

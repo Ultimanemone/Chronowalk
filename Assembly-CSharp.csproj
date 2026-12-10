@@ -66,9 +66,9 @@
     <Compile Include="Assets\Scripts\Game\Stage\Tiles\Definitions\Conveyor.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Objects\Runtime\StageObjectRuntime.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Contracts\IStageTurnSystem.cs" />
-    <Compile Include="Assets\Scripts\Game\Stage\Tiles\Definitions\Door.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Tiles\Definitions\StageTileDefinition.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\StageProgression.cs" />
+    <Compile Include="Assets\Scripts\Game\Stage\Objects\Runtime\DoorRuntime.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Objects\Definitions\RoomObjectType.cs" />
     <Compile Include="Assets\Scripts\Game\Player\ActorAnimation.cs" />
     <Compile Include="Assets\Scripts\Game\Player\Ghost.cs" />
@@ -93,6 +93,7 @@
     <Compile Include="Assets\Scripts\Game\Stage\Tutorials\TutorialDefinition.cs" />
     <Compile Include="Assets\Scripts\Core\GameSettings.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Contracts\IObjectEntryRule.cs" />
+    <Compile Include="Assets\Scripts\Game\Stage\Objects\Definitions\Door.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Data\ObjectData.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Contracts\ILaserBLocker.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Objects\Runtime\LaserRuntime.cs" />
@@ -106,7 +107,6 @@
     <Compile Include="Assets\Scripts\Game\Stage\Tiles\Definitions\Interactable.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\GridManager.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Objects\Definitions\Box.cs" />
-    <Compile Include="Assets\Scripts\Game\Stage\Tiles\Runtime\DoorRuntime.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Tiles\Definitions\TileType.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Tiles\Definitions\Trap.cs" />
     <Compile Include="Assets\Scripts\Game\Stage\Contracts\IRuntimeInitializable.cs" />

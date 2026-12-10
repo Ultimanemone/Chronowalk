@@ -45,11 +45,11 @@ When the stage manager accepts a replayable action, it appends the action to the
 
 Rejected actions are not added to the list. End Loop, Restart Loop, Delete Latest Loop, and Restart Level are control operations rather than ghost commands. End Loop, stamina depletion, or player death commits the current list into a \texttt{LoopActionLog}; Restart Loop clears the in-progress list without creating a history; Delete Latest Loop clears that list and removes the newest completed history; Restart Level clears all histories. Each log exposes its copied actions through a read-only list. Histories exist in memory for the loaded stage and the current source does not serialize them as save data.
 
-\subsubsection{Ghost-Based Cooperation Through Action Replay}
+\subsubsection{Cooperation Through Action Replay}
 
 ChronoWalk turns a completed attempt into a reusable actor rather than storing only a score or a final position. When an attempt ends through a commit path, \texttt{StageManager} copies its accepted player commands into a \texttt{LoopActionLog}. After restoring the room, the manager creates one ghost for each completed log, preserving the history order. Each ghost starts at the configured player-start cell and facing direction. The configured ghost prefab is used when available; otherwise, the manager creates a simple sphere as a fallback visual.
 
-The replay is command-based. Each log stores the ordered action type and direction, not a series of world positions or animation frames. During a new attempt, the player and ghosts share a turn index, but their actions are applied in a fixed sequence:
+The replay is command-based, where each log stores the ordered action type and direction. During a new attempt, the player and ghosts share a turn index, but their actions are applied in a fixed sequence:
 
 \begin{table}[H]
 \centering
@@ -125,11 +125,11 @@ Restart Level & Cancels an active action resolution when required, clears both t
 \label{tab:loop-control-effects}
 \end{table}
 
-The reset procedure first changes the stage state to \texttt{Resetting}, interrupts player animation, and removes the active ghost objects. It restores the captured room snapshot, clears the current command list and action index, refills stamina to the level's configured maximum, and clears pending loop-end flags. If the player's transform differs from its start position, the return may be animated; this affects presentation, not the restored logical position. Ghosts are then recreated from the remaining completed histories, the stage returns to \texttt{AwaitingAction}, and the stamina and loop-count events are raised for interface components.
+The reset procedure first changes the stage state to \texttt{Resetting}, interrupts player animation, and removes the active ghost objects. It restores the captured room snapshot, clears the current command list and action index, refills stamina to the level's configured maximum, and clears pending loop-end flags. Ghosts are then recreated from the remaining completed histories, the stage returns to \texttt{AwaitingAction}, and the stamina and loop-count events are raised for interface components.
 
 The initial snapshot is captured after level objects and the player have been initialized. It records each transform in the player and room hierarchies, including local position, rotation, scale, and active state. Components implementing \texttt{IStateful} also capture their own values; for example, the door stores whether it is open, a trap stores whether it is filled, and a box stores its turret-hit counter. The snapshot restores room state, while ghost objects are rebuilt from the action logs. Loop histories remain in memory for the loaded stage and are not serialized as save data by these controls.
 
-\subsubsection{Exit-Based Level Completion}
+\subsubsection{Level Completion}
 
 The ordinary level objective is to reach a tile whose type is \texttt{Exit}. At the end of a resolved turn, after actor actions, registered turn-system callbacks, and hazard checks, the stage manager reads the player's grid cell. Completion occurs only if the player is still alive and that cell contains an exit tile. A ghost standing on an exit does not complete the level, and the current exit rule does not require a key, switch, or other prerequisite.
 
@@ -155,7 +155,7 @@ Walls and doors demonstrate how tile definitions and runtime components jointly 
 
 A door tile is initialized with a \texttt{DoorRuntime} when its prefab does not already contain one. A closed door blocks actor movement and object entry; its open state permits both. The door runtime exposes a toggle operation for its linked lever. Door state is captured in the room snapshot, so a reset restores the door to its initial state.
 
-\subsubsection{Lever-Based Door Control}
+\subsubsection{Levers and Door Control}
 
 A lever is a distinct level element rather than a tile or a room object. It has its own placement record and may share a cell with a tile and a room object. Each lever placement stores the grid coordinate of its linked door. At initialization, the stage manager resolves this coordinate to a door tile with a \texttt{DoorRuntime}; a missing door runtime is reported as an error.
 

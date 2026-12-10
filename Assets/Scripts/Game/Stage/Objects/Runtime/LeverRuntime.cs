@@ -1,5 +1,4 @@
 using ChronowalkGame.Game.Stage.Contracts;
-using ChronowalkGame.Game.Stage.Tiles.Runtime;
 using UnityEngine;
 
 namespace ChronowalkGame.Game.Stage.Objects.Runtime

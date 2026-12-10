@@ -1,0 +1,222 @@
+\subsection{Gameplay}
+\subsubsection{Grid-Based Player Actions and Stamina}
+Player input is converted into discrete, turn-based commands by \texttt{StageInputManager}. The manager reads the configured Unity Input System actions and submits movement, waiting, or interaction requests to \texttt{StageManager}. Movement input is reduced to one of the four cardinal directions, so a single accepted move targets one adjacent grid cell rather than an arbitrary point in the room. The initial stage view for this interaction is reserved in Figure~\ref{fig:grid-action-before}.
+
+Before resolving a command, \texttt{StageManager.TrySubmitAction} checks that the stage is awaiting a player action, that the player is alive, and that the request is valid for the current grid state. Movement is checked through \texttt{RoomActionResolver.CanMove}; this verifies the destination and, where relevant, whether a pushable object or chain of objects can be moved into valid cells. Interaction is accepted only when the player is on a linked lever. These checks prevent an invalid direction, blocked move, or unavailable interaction from advancing the turn or using stamina. A wait command is also submitted as a turn, allowing other turn-based systems and replaying ghosts to advance while the player remains in place.
+
+Once accepted, the stage enters its turn-resolution state. The player action is applied through the grid action resolver, followed by the ghosts' corresponding replay turn and the stage's turn systems and hazard checks. The player’s world position is mapped to a grid cell for occupancy and exit checks, while grid-to-world conversion positions the actor at the selected destination. This keeps player movement, object movement, and room validation aligned to the same cell coordinates.
+
+Stamina is loaded from the selected level configuration when the stage is initialized and is tracked for the current loop. The implementation charges stamina only after an accepted action has resolved: movement and interaction each consume one point, while waiting is free. Consequently, a rejected action does not reduce the displayed amount. When a paid action resolves, \texttt{StageManager} clamps the remaining amount to zero and raises its \texttt{StaminaChanged} event with the current and maximum values. The cost rule is defined in the following excerpt.
+
+\begin{lstlisting}[language={[Sharp]C}, caption={Stamina cost rule in StageManager}, label={lst:stamina-cost-rule}]
+private static bool ConsumesStamina(ActionType actionType)
+{
+    return actionType == ActionType.Move || actionType == ActionType.Interact;
+}
+\end{lstlisting}
+
+\texttt{StageUIController} subscribes to the stamina event and updates both the numeric counter and the segmented stamina display. It enables only the segments corresponding to the remaining amount, so the interface reflects the stage manager’s value after each resolved turn. If a paid action reduces stamina to zero, the stage requests the end of the current loop after checking whether the player has completed the stage by reaching its exit. This makes stamina both a visible resource and a limit on the number of movement and interaction actions available during a loop, while free waiting remains available for turn coordination.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{graphics/stamina-pos-init.png}
+    \vspace{0.5cm}
+    \caption{Initial state of Stage 3}
+    \label{fig:grid-action-before}
+\end{figure}
+
+The Stamina bar is displaying on top of the screen in Figure~\ref{fig:grid-action-before} reduces by 1 notch after the player perform a single movement to the right, the position and stamina changes are reflected in Figure~\ref{fig:grid-action-after}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{graphics/stamina-pos-after.png}
+    \vspace{0.5cm}
+    \caption{Stage state after a player Move action, showing the updated position and remaining stamina.}
+    \label{fig:grid-action-after}
+\end{figure}
+
+\subsubsection{Time-Loop Gameplay and Ghost Replay}
+ChronoWalk divides a stage into repeated attempts, or loops. During an attempt, \texttt{StageManager} records each accepted replayable player command in the current action list. The log contains the sequence of movement, waiting, and interaction actions in turn order; ending a loop is a control operation and is not replayed as a player action. This separation lets the player choose how long to act while retaining the gameplay commands needed to reproduce the attempt.
+
+The first screenshot shows the stage with one stamina point remaining (\mbox{Figure~\ref{fig:loop-one-stamina}}). At this point the current attempt is still active: a valid movement or interaction can use the final point, while waiting can advance a turn without spending stamina. The player's position and the remaining resource establish the state immediately before stamina depletion ends the loop.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{graphics/loop-1-stamina.png}
+    \vspace{0.5cm}
+    \caption{Stage state with one stamina point remaining in the current loop.}
+    \label{fig:loop-one-stamina}
+\end{figure}
+
+When the player performs a final stamina-consuming action, the turn resolves first: the player acts, existing ghosts replay their corresponding turn, and stage turn systems and hazards are evaluated. \texttt{StageManager} then deducts the stamina and checks for stage completion. If the player has not reached the exit and the remaining stamina is zero, the manager marks the loop as exhausted and finishes it automatically. \mbox{Figure~\ref{fig:loop-zero-end}} shows the player at the starting position again, the ghost entity spawned but is not yet visible due to it rendering behind the player.
+
+\begin{lstlisting}[language={[Sharp]C}, caption={Automatic loop ending after stamina is depleted}, label={lst:stamina-loop-end}]
+if (!loopEndRequested && staminaRemaining <= 0)
+{
+    loopEndRequested = true;
+    pendingLoopEndReason = "Stamina depleted";
+}
+
+if (loopEndRequested)
+{
+    yield return FinishCurrentLoop(pendingLoopEndReason);
+    turnResolution = null;
+    yield break;
+}
+\end{lstlisting}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{graphics/loop-restart.png}
+    \vspace{0.5cm}
+    \caption{Stamina reaching zero and triggering the end of the current loop.}
+    \label{fig:loop-zero-end}
+\end{figure}
+
+Finishing a loop copies its accepted actions into a \texttt{LoopActionLog} and appends that log to the completed-loop history. The stage then restores the room objects from their captured initial state, returns the player to the loop's starting position, clears the in-progress action list, resets the turn count, and restores stamina to the level's configured maximum. The completed action history remains available, so the next attempt starts from the same puzzle state but can run alongside the actions of the earlier attempt.
+
+On the second loop, \texttt{StageManager} creates a ghost for the completed first-loop log and initializes it at the player's configured start cell and facing direction. During each turn, the current player command resolves before each ghost replays the action at the matching turn index. A \texttt{Wait} command therefore holds the player's position while still advancing the shared turn, giving the ghost time to perform its recorded movement or interaction. In the third screenshot, the player is waiting as the first ghost follows its prior route to clear the way (\mbox{Figure~\ref{fig:loop-two-ghost}}). Here the ghost can be seen moving upwards, repeating the action the player once made during the previous loop. During the previous turns since starting the new loop, the player can also see the ghost moving after they make their actions, as ghost entities only take their turn after the player's. \texttt{Ghost.ReplayTurn} applies the saved command through \texttt{RoomActionResolver}, so a recorded move can also reproduce a legal push of an object. The ghost and current player can consequently contribute different parts of a solution on the same turn sequence.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{graphics/loop-wait.png}
+    \vspace{0.5cm}
+    \caption{Second loop: the player waits while the first ghost replays its route to clear the way.}
+    \label{fig:loop-two-ghost}
+\end{figure}
+
+\subsubsection{Objects, Hazards, and Puzzle Completion}
+\subsubsubsection{Boxes}
+Boxes are pushable room objects that occupy grid cells and can alter the route through a stage. The push is submitted as a player movement, so the move uses the same direction and destination validation as ordinary grid movement. \texttt{RoomActionResolver} inspects the cell in front of the actor. If it contains a pushable object, the resolver follows consecutive pushable objects to form a chain and checks every destination cell before accepting the action. The chain is rejected if any box cannot be pushed or a destination is outside the grid, blocked by a tile or room object, or occupied by an actor. This all-or-nothing check prevents one box from moving into a cell while another box in the same chain remains blocked.
+
+The first pair of screenshots documents a single-box push by the player. The before view in \mbox{Figure~\ref{fig:box-player-single-push}} shows the player facing the box and the unoccupied cell beyond it. This establishes that the attempted direction has room for the box to move. After the accepted move, the box advances by one cell in the push direction and the player moves into the box's former cell.
+
+\begin{figure}[H]
+    \begin{minipage}[t]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{graphics/box-push-before.png}
+        \par\small (a) Before the push
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{graphics/box-push-after.png}
+        \par\small (b) After the push
+    \end{minipage}
+    \vspace{0.5cm}
+    \caption{Player pushing a single box: (a) before the push and (b) after one accepted push.}
+    \label{fig:box-player-single-push}
+\end{figure}
+
+The next pair shows the same operation with two adjacent boxes. In \mbox{Figure~\ref{fig:box-player-chain-push}}, the player faces the first box in a two-box chain; both cells immediately beyond the boxes need to be clear so the complete chain can advance.
+
+\begin{figure}[H]
+    \begin{minipage}[t]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{graphics/box-2-push-before.png}
+        \par\small (a) Before the push
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{graphics/box-2-push-after.png}
+        \par\small (b) After the push
+    \end{minipage}
+    \vspace{0.5cm}
+    \caption{Player pushing a chain of two boxes: (a) before the push and (b) after one accepted push.}
+    \label{fig:box-player-chain-push}
+\end{figure}
+
+If validation succeeds, both boxes move one cell in the same direction during the same player action, and the player occupies the first box's previous cell. \texttt{Player.PlayAction} starts the box animations and waits for them to finish as the player's movement resolves. \mbox{Figure~\ref{fig:box-player-chain-push}} shows the final positions of the player and both boxes after that single action.
+
+The same push rules apply when a ghost replays a recorded move. \texttt{Ghost.ReplayTurn} passes its saved \texttt{PlayerAction} to \texttt{RoomActionResolver}, then animates the ghost and any boxes returned by the resolver. The third pair records a ghost repeating the single-box push from an earlier loop. The before view in \mbox{Figure~\ref{fig:box-ghost-single-push}} shows the ghost at the approach cell and the box in its initial position.
+
+\begin{figure}[H]
+    \begin{minipage}[t]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{graphics/ghost-box-push-before.png}
+        \par\small (a) Before the push
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{graphics/ghost-box-push-after.png}
+        \par\small (b) After the push
+    \end{minipage}
+    \vspace{0.5cm}
+    \caption{A ghost entity pushing a single box}
+    \label{fig:box-ghost-single-push}
+\end{figure}
+
+After the matching replay turn, the ghost and box occupy the corresponding new cells. \mbox{Figure~\ref{fig:box-ghost-single-push}} shows that the earlier action is reproduced against the restored room state, allowing the current player to plan around the changed position of the box.
+
+The final box pair shows a ghost repeating a push of two boxes. In \mbox{Figure~\ref{fig:box-ghost-chain-push}}, the ghost is at the approach cell and both boxes form a consecutive chain with sufficient space beyond them. This is the state against which the saved movement is checked during replay.
+
+\begin{figure}[H]
+    \begin{minipage}[t]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{graphics/ghost-box-2-push-before.png}
+        \par\small (a) Before the push
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{graphics/ghost-box-2-push-after.png}
+        \par\small (b) After the push
+    \end{minipage}
+    \vspace{0.5cm}
+    \caption{A ghost entity pushing a chain of two boxes}
+    \label{fig:box-ghost-chain-push}
+\end{figure}
+
+When both destinations remain valid, the ghost's move advances the two boxes together and moves the ghost into the first box's previous cell. \mbox{Figure~\ref{fig:box-ghost-chain-push}} shows the result of this replayed chain push. Since player and ghost actions share the resolver, the same cell-entry and pushability rules govern both sequences.
+
+\subsubsubsection{Lasers}
+Lasers create hazards along a direction from their emitter. \texttt{LaserRuntime} updates the visible beam using the length returned by \texttt{GridManager}; the grid manager traces the beam one cell at a time until it reaches the stage boundary or a tile or object that blocks lasers. During turn resolution, \texttt{StageManager} checks the player's cell and each living ghost's cell against the traced beam. The effect depends on which actor is hit: a player death requests the current loop to end, while a ghost death deactivates that ghost and leaves the active player's loop running.
+
+The first laser pair shows the player entering an active beam. The before view in \mbox{Figure~\ref{fig:laser-player}} shows the player positioned immediately outside the beam and before a box. After the player moves upwards and pushed the box, stepping into a cell occupied by the beam, hazard resolution calls \texttt{Player.Die}. The player notifies \texttt{StageManager}, which marks the loop for termination with the reason \textit{Player died}; the stage then finishes the current loop and resets. The after view in \mbox{Figure~\ref{fig:laser-player}} shows the player back at the starting position due to the loop getting reset from the player's death.
+
+\begin{figure}[H]
+    \begin{minipage}[t]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{graphics/laser-before.png}
+        \par\small (a) Before the action
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{graphics/laser-after.png}
+        \par\small (b) After the action
+    \end{minipage}
+    \vspace{0.5cm}
+    \caption{Player attempting to push a box and entering the laser}
+    \label{fig:laser-player}
+\end{figure}
+
+The second pair shows a ghost repeating the previous actions while current player remains in place to wait for its action. In \mbox{Figure~\ref{fig:laser-ghost}}, the ghost is positioned the same way as the player was in \mbox{Figure~\ref{fig:laser-player}}; the player's next command, a "wait" in this case, advances the shared turn.
+The ghost moves upwards in a similar manner, pushes the box upwards before \texttt{Ghost.Die} marks it inactive without notifying \texttt{StageManager} that the player has died. The active loop therefore continues, and the player can proceed with the remaining stamina and actions. The after view in \mbox{Figure~\ref{fig:laser-ghost}} shows the aftermath, where the box was pushed upwards by the ghost, but the ghost entity disappeared after hitting the laser.
+
+\begin{figure}[H]
+    \begin{minipage}[t]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{graphics/laser-ghost-before.png}
+        \par\small (a) Before the action
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{graphics/laser-ghost-after.png}
+        \par\small (b) After the action
+    \end{minipage}
+    \vspace{0.5cm}
+    \caption{A ghost attempting to push a box and entering the laser}
+    \label{fig:laser-ghost}
+\end{figure}
+
+\begin{lstlisting}[language={[Sharp]C}, caption={Different hazard outcomes for the player and ghosts}, label={lst:actor-laser-hazards}]
+if (gridManager.IsHazard(playerCell) ||
+    gridManager.IsLaserHazard(playerCell))
+    player.Die();
+
+if (gridManager.IsHazard(ghostCell) ||
+    gridManager.IsLaserHazard(ghostCell))
+    ghost.Die();
+\end{lstlisting}
+
+\subsubsubsection{Levers and Doors}
+\subsubsubsection{Exit}
+\subsubsection{Stage Progression and User Interface}

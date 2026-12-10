@@ -40,3 +40,6 @@ Thumbs.db
 ##########
 *.cache
 Library/
+Temp/
+ChronoProject_BurstDebugInformation_DoNotShip/
+ChronoProject_BackUpThisFolder_ButDontShipItWithYourGame/

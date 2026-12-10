@@ -1,9 +1,12 @@
-\documentclass[a4paper]{article}
+\documentclass[12pt,a4paper,oneside]{article}
 \usepackage{hcmut}
 \usepackage{indentfirst}
 \usepackage{float}
 
 \thesislayout
+\setlength{\headheight}{20pt}
+\geometry{a4paper,total={160mm,247mm},left=30mm,top=20mm}
+\setstretch{1.25}
 
 \begin{document}
 
@@ -11,6 +14,7 @@
 \input{sections/title.tex}
 
 \pagenumbering{roman}
+\pagestyle{plain}
 \input{sections/acknowledgements.tex}
 \clearpage
 \tableofcontents
@@ -22,11 +26,24 @@
 \pagenumbering{arabic}
 \hypersetup{pageanchor=true}
 
+\fancypagestyle{plain}{%
+\fancyhf{}
+\fancyfoot[R]{\thepage}
+\renewcommand{\headrulewidth}{0.0pt}
+\renewcommand{\footrulewidth}{0.4pt}
+}
+\pagestyle{fancy}
+\renewcommand{\sectionmark}[1]{\markboth{\MakeUppercase{#1}}{}}
+\fancyhf{}
+\fancyhead[R]{\leftmark}
+\fancyfoot[R]{\thepage}
+\renewcommand{\footrulewidth}{0.4pt}
+
 \input{sections/1-intro.tex}
 \input{sections/2-background.tex}
 \section{Design and Implementation}
-\input{sections/3.1-overview.tex}
-\input{sections/3.2-gameplay_design.tex}
-\input{sections/3.3-system_design.tex}
+\input{sections/3-design-implementation.tex}
+\input{sections/4-result.tex}
+\input{sections/5-conclusion.tex}
 
 \end{document}

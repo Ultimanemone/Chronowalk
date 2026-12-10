@@ -1,0 +1,252 @@
+\subsection{System}
+\subsubsection{Stage Initialization and Level Configuration}
+Each playable stage is configured as a \texttt{LevelData} ScriptableObject rather than being authored as a separate scene. The asset defines the grid dimensions and origin, the player's starting cell and facing direction, the stamina allowance, and lists of tile and object placements, levers, and world-space tutorials. A separate \texttt{StageProgression} asset stores the ordered level assets used by the title menu. When a player chooses a level, \texttt{TitleMenuController} validates the requested index and passes its \texttt{LevelData} to \texttt{GameManager} together with the shared gameplay scene name.
+
+\texttt{GameManager} keeps the selected asset as pending data while it loads the stage scene. \texttt{StageManager.Start} consumes that data after the scene loads; if there is no pending selection, it can use the \texttt{LevelData} already assigned to its scene object. The hand-off in \texttt{GameManager.cs} is implemented as follows.
+
+\begin{lstlisting}[language={[Sharp]C}, caption={Passing the selected LevelData into the stage scene}, label={lst:leveldata-handoff}]
+public void LoadScene(string scene, LevelData level)
+{
+    if (level == null)
+    {
+        Debug.LogError("Cannot load a stage without a LevelData asset.", this);
+        return;
+    }
+
+    pendingLevel = level;
+    LoadScene(scene);
+}
+
+public LevelData ConsumePendingLevel()
+{
+    LevelData level = pendingLevel;
+    pendingLevel = null;
+    return level;
+}
+\end{lstlisting}
+
+The serialized configuration keeps stage content separate from the runtime objects created to display and operate on it. For example, \texttt{LevelData.cs} exposes fields for grid size, stamina, origin, player start, orientation, and the three placement collections:
+
+\begin{lstlisting}[language={[Sharp]C}, caption={Core configuration stored by LevelData}, label={lst:leveldata-fields}]
+[Min(1)] public int Width = 8;
+[Min(1)] public int Height = 8;
+[FormerlySerializedAs("TurnLimit"), Min(1)] public int Stamina = 20;
+public Vector3 Origin;
+public Vector2Int PlayerStart;
+public Direction PlayerDirection = Direction.Up;
+public List<ObjectData> Placements = new List<ObjectData>();
+public List<LeverData> Levers = new List<LeverData>();
+public List<TutorialData> Tutorials = new List<TutorialData>();
+\end{lstlisting}
+
+Before constructing the room, \texttt{StageManager.ValidateLevel} checks that a level exists, dimensions and stamina are positive, required lists are present, and every placement has a supported definition. It also rejects duplicate tile, object, lever, or tutorial positions; verifies that each lever points to a configured door; and restricts a player start that overlaps a tile to a corridor. Invalid configuration sets the manager to its error state and prevents the stage from entering gameplay.
+
+For a valid asset, initialization clears previous runtime objects and loop state, loads the grid bounds and origin into \texttt{GridManager}, and creates a runtime room hierarchy. The manager then instantiates each configured prefab (or creates a basic GameObject when a definition has no prefab), places it at the grid cell, and applies the relevant runtime setup. Tile definitions configure tile behavior; room-object definitions configure push, door, trap, laser, and other runtime components. Behaviours that implement \texttt{IStageTurnSystem} are collected so they can take part in later turns. Lever placements are connected to their door runtime objects, and tutorial placements are positioned in world space for the stage camera.
+
+The grid bounds are derived from the configured width and height and expanded to include the player start and authored placements. This allows the runtime coordinate system to represent configured cells even when an authored position extends beyond the nominal rectangle. After the room is built, \texttt{StageManager} places the player at the specified start cell and facing, captures a snapshot of the initial room state, creates any ghosts for already completed logs, and enters \texttt{AwaitingAction}. At the beginning of a newly selected level the completed-loop history is empty, so the initial stage has no replaying ghosts. The manager also publishes the initial stamina and loop counters for the interface.
+
+The core per-level reset and grid setup occur near the beginning of \texttt{StageManager.Initialize}:
+
+\begin{lstlisting}[language={[Sharp]C}, caption={Preparing runtime state before building a level}, label={lst:stage-initialize-state}]
+DestroyRoomObjects();
+completedLoops.Clear();
+currentLoopActions.Clear();
+turnsUsed = 0;
+staminaRemaining = level.Stamina;
+loopEndRequested = false;
+pendingLoopEndReason = null;
+LastLoopEndReason = null;
+
+roomRoot = new GameObject($"{level.name} Runtime Room").transform;
+roomRoot.SetParent(transform, false);
+gridManager.Initialize(level);
+\end{lstlisting}
+
+\subsubsection{Action Resolution During a Stage}
+The stage accepts discrete commands from \texttt{StageInputManager}, which translates the configured Input System actions into movement, wait, and interaction requests. Movement values are quantized to a cardinal grid direction before submission. The input component sends the request to \texttt{StageManager.TrySubmitAction}; it does not directly move the player or change the board. Loop controls such as end, restart, and erase are handled as separate manager operations rather than as replayable player actions. This keeps device input separate from the rules that decide whether a move can occur.
+
+\texttt{TrySubmitAction} accepts a replayable action only while the manager is in \texttt{AwaitingAction}, the player is alive, and the action is legal in the current room. It rejects a stamina-consuming action when no stamina remains, a movement with an invalid direction or blocked destination, and an interaction when the player is not on a linked lever. It also verifies that every existing ghost is ready for the current turn index. Once these checks pass, the manager changes state to \texttt{ResolvingTurn}, records the accepted action in the current loop log, and starts turn resolution. The excerpt from \texttt{StageManager.cs} shows the initial guards and the point at which an accepted command becomes part of the loop history; the bracketed comment marks the intermediate validation code omitted from the excerpt.
+
+\begin{lstlisting}[language={[Sharp]C}, caption={Excerpt from TrySubmitAction: guards and action dispatch}, label={lst:accepted-stage-action}]
+if (State != StageState.AwaitingAction || !action.IsReplayable ||
+    player == null || !player.IsAlive)
+    return false;
+
+if (ConsumesStamina(action.Type) && staminaRemaining <= 0)
+    return false;
+
+// [Omitted: direction, move, interaction, and ghost-readiness validation.]
+
+SetState(StageState.ResolvingTurn);
+loopEndRequested = false;
+pendingLoopEndReason = null;
+currentLoopActions.Add(action);
+turnResolution = StartCoroutine(ResolveTurn(action, turnsUsed));
+return true;
+\end{lstlisting}
+
+During resolution, \texttt{Player.PlayAction} applies the command through \texttt{RoomActionResolver}. A move updates the actor's facing and destination, and any pushable objects returned by the resolver are animated along with the player; an interaction invokes the linked lever, while a wait leaves the player in place. The manager then gives every ghost the same turn index, advances registered turn systems, resolves hazards, and updates the turn count. Because ghosts replay from their saved \texttt{PlayerAction} logs through the same resolver, each actor follows the same grid validation and object interaction rules.
+
+\newpage
+The turn is sequenced by the \texttt{ResolveTurn} coroutine in \texttt{StageManager.cs}, so movement and push animations finish before later systems are evaluated. This excerpt shows the ordering and the state checks that stop resolution if the stage changes state during an animation:
+
+\begin{lstlisting}[language={[Sharp]C}, caption={Order of player, ghost, and stage-system turn resolution}, label={lst:resolve-turn-order}]
+yield return player.PlayAction(action, gridManager);
+if (State != StageState.ResolvingTurn)
+    yield break;
+
+for (int i = 0; i < ghosts.Count; i++)
+{
+    yield return ghosts[i].ReplayTurn(turnIndex);
+    if (State != StageState.ResolvingTurn)
+        yield break;
+}
+
+int turnNumber = turnsUsed + 1;
+for (int i = 0; i < turnSystems.Count; i++)
+    turnSystems[i].ResolveTurn(turnNumber);
+
+ResolveActorHazards();
+turnsUsed++;
+\end{lstlisting}
+
+After the turn systems and hazards run, \texttt{StageManager} deducts stamina for movement and interaction, then checks whether the player completed the stage by reaching its exit. Completion is handled before automatic loop ending, so an exit reached on the final stamina-consuming move completes the stage. If the player has not completed the level and stamina has reached zero, the manager ends the loop; otherwise it returns to \texttt{AwaitingAction} for the next command. Rejected input never starts this coroutine, advances the turn count, or enters the current loop's recorded action sequence.
+
+\subsubsection{Loop Completion, Room Reset, and Ghost Creation}
+An unfinished attempt ends when the player manually ends the loop, exhausts the stage's stamina, or dies. When an end request arrives during \texttt{ResolvingTurn}, \texttt{StageManager} records the reason and lets the current turn finish before resetting; a request made while awaiting input can begin the reset immediately. This preserves the turn order, so ghosts and stage systems still resolve the accepted action before the loop is closed. The exit check runs before the automatic stamina-depletion check, meaning a player who reaches the exit on the last stamina-consuming action completes the stage instead of creating another loop record.
+
+\newpage
+The manual end operation has two paths in \texttt{StageManager.cs}: during a turn it sets a pending request, while between turns it starts loop completion directly.
+
+\begin{lstlisting}[language={[Sharp]C}, caption={Deferring a manual loop end until an accepted turn finishes}, label={lst:manual-loop-end}]
+public bool EndCurrentLoop()
+{
+    if (State == StageState.ResolvingTurn)
+    {
+        loopEndRequested = true;
+        pendingLoopEndReason = "Manually ended";
+        return true;
+    }
+
+    if (State != StageState.AwaitingAction)
+        return false;
+
+    StartCoroutine(FinishCurrentLoop("Manually ended"));
+    return true;
+}
+\end{lstlisting}
+
+At loop completion, the manager stores the current sequence as a \texttt{LoopActionLog}, records the end reason, and starts the reset coroutine:
+
+\begin{lstlisting}[language={[Sharp]C}, caption={Saving a completed loop before restoring the room}, label={lst:finish-loop}]
+private IEnumerator FinishCurrentLoop(string reason)
+{
+    completedLoops.Add(new LoopActionLog(currentLoopActions));
+    LastLoopEndReason = reason;
+    yield return ResetToLoopStart();
+}
+\end{lstlisting}
+
+The log stores the accepted \texttt{PlayerAction} commands, rather than a separate copy of the player's final positions. The constructor in \texttt{LoopActionLog.cs} copies the current command list and exposes a read-only view:
+
+\begin{lstlisting}[language={[Sharp]C}, caption={Keeping the completed action sequence independent of the active loop}, label={lst:loop-action-log}]
+actions = new List<PlayerAction>(recordedActions);
+readOnlyActions = actions.AsReadOnly();
+\end{lstlisting}
+
+This copy is important because the reset clears \texttt{currentLoopActions}; clearing the active list therefore does not erase a loop that has already been completed. The completed logs remain in order and form the replay history for later attempts.
+
+\newpage
+The initial room snapshot is captured after stage construction and includes the player's hierarchy and every object under the runtime room root. For each transform, the nested \texttt{RoomObjectSnapshot} in \texttt{StageManager.cs} stores its local position, rotation, scale, and active state. It also asks components implementing \texttt{IStateful} to capture their own mutable gameplay data:
+
+\begin{lstlisting}[language={[Sharp]C}, caption={Capturing transform and component state for a room snapshot}, label={lst:capture-room-snapshot}]
+this.target = target;
+localPosition = target.localPosition;
+localRotation = target.localRotation;
+localScale = target.localScale;
+active = target.gameObject.activeSelf;
+
+foreach (MonoBehaviour behaviour in target.GetComponents<MonoBehaviour>())
+{
+    if (behaviour is IStateful roomStateful)
+        componentStates.Add(new ComponentState(roomStateful, roomStateful.CaptureRoomState()));
+}
+\end{lstlisting}
+
+During reset, those saved values are applied back to the existing objects:
+
+\begin{lstlisting}[language={[Sharp]C}, caption={Restoring a transform and its resettable component state}, label={lst:restore-room-snapshot}]
+target.localPosition = localPosition;
+target.localRotation = localRotation;
+target.localScale = localScale;
+target.gameObject.SetActive(active);
+
+foreach (ComponentState componentState in componentStates)
+{
+    componentState.Component.RestoreRoomState(componentState.State);
+}
+\end{lstlisting}
+
+The snapshot therefore restores both spatial changes, such as a box being pushed, and component state implemented through \texttt{IStateful}, such as a door or trap changing during the attempt. It does not rebuild the room from the level asset on each loop; it returns the already-instantiated room to its captured starting state. Before restoration, the manager interrupts the player's current animation and clears the existing ghosts so none of their old replay cursors or positions survive into the next attempt.
+
+\newpage
+Once the snapshot is restored, \texttt{ResetToLoopStart} clears the active action list, resets the turn counter and stamina, clears pending end flags, and returns the player to the configured start. The player's return is animated from the position where the loop ended. After that animation, the manager recreates the ghosts from the preserved logs, changes the stage back to \texttt{AwaitingAction}, and publishes the refreshed stamina and loop counters. The following excerpt shows the reset state and its counters; the bracketed comments identify animation and positioning steps omitted from the excerpt.
+
+\begin{lstlisting}[language={[Sharp]C}, caption={Resetting loop state after restoring the room snapshot}, label={lst:reset-loop-state}]
+SetState(StageState.Resetting);
+player.InterruptAnimation();
+ClearGhosts();
+for (int i = 0; i < roomSnapshot.Count; i++)
+    roomSnapshot[i].Restore();
+
+// [Player repositioning and animation setup omitted.]
+
+currentLoopActions.Clear();
+turnsUsed = 0;
+staminaRemaining = MaxStamina;
+loopEndRequested = false;
+pendingLoopEndReason = null;
+
+// [Player reset animation omitted.]
+
+SpawnGhosts();
+SetState(StageState.AwaitingAction);
+NotifyCountersChanged();
+\end{lstlisting}
+
+Restarting only the current loop uses this reset path without adding its unfinished actions to \texttt{completedLoops}. Erasing the latest loop is allowed only when a completed log exists and the stage is awaiting input; it removes that newest log before resetting, so only earlier ghosts return. Restarting the level clears both completed history and active actions before using the same room reset. These controls therefore differ in which action histories survive, even though they reuse the same snapshot restoration procedure.
+
+\newpage
+After reset, \texttt{SpawnGhosts} creates one ghost for each completed log and initializes each at the level's configured player start and facing. A configured ghost prefab is used when available; otherwise the manager creates a simple primitive fallback. The following excerpt shows how each new actor is connected to its corresponding saved history:
+
+\begin{lstlisting}[language={[Sharp]C}, caption={Binding each ghost to a completed loop log}, label={lst:spawn-loop-ghosts}]
+Ghost ghost = ghostObject.GetComponent<Ghost>();
+if (ghost == null)
+    ghost = ghostObject.AddComponent<Ghost>();
+
+ghost.Initialize(
+    i + 1,
+    completedLoops[i],
+    levelData.PlayerStart,
+    levelData.PlayerDirection,
+    gridManager);
+ghosts.Add(ghost);
+\end{lstlisting}
+
+On each subsequent turn, every ghost reads the action at the matching turn index from its own log and applies it through \texttt{RoomActionResolver}, the same grid-action resolver used by the player. Thus, an earlier loop's movement, waiting, interaction, and object-pushing commands are replayed in synchrony with the current player and other ghosts. A ghost that has exhausted its log remains in the room without issuing further commands; a ghost that enters a hazard is deactivated, while the player's death notifies \texttt{StageManager} and ends that attempt. This combination of copied action logs, room snapshots, and regenerated replay actors lets a new attempt begin from the same puzzle state while preserving the consequences of earlier attempts.
+
+\texttt{Ghost.ReplayTurn} first checks that the requested turn matches its next expected index and advances the cursor. If the ghost is dead or its action log has no command at that index, it skips the action. Otherwise it reads the saved command and passes it to the shared resolver, as shown in this excerpt:
+
+\begin{lstlisting}[language={[Sharp]C}, caption={Applying a saved command during ghost replay}, label={lst:ghost-replay-action}]
+PlayerAction action = actionLog.Actions[turnIndex];
+if (!RoomActionResolver.ApplyAction(
+        action,
+        transform,
+        grid,
+        SetFacing,
+        out Vector3 destination,
+        out var pushedObjects))
+    yield break;
+\end{lstlisting}
+
+\subsubsection{Stage Completion and Progression}

@@ -12,4 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e2bcb6d2fb6a4f3a90d52c71663b7c20, type: 3}
   m_Name: GameSettings
   m_EditorClassIdentifier: Assembly-CSharp::ChronowalkGame.Core.Managers.GameSettings
-  movementDelay: 0.2
+  movementDelay: 0.5

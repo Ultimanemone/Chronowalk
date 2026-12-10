@@ -1,9 +1,23 @@
 \babel@toc {english}{}\relax 
-\contentsline {figure}{\numberline {1}{\ignorespaces Conceptual gameplay cycle for the time-loop mechanic.}}{1}{figure.caption.8}%
-\contentsline {figure}{\numberline {2}{\ignorespaces Use-case diagram for the player, menus, and stage}}{13}{figure.caption.14}%
-\contentsline {figure}{\numberline {3}{\ignorespaces Use-case diagram for the player, menus, and stage}}{14}{figure.caption.15}%
-\contentsline {figure}{\numberline {4}{\ignorespaces Class diagram of the stage manager, grid, actors, and room objects}}{15}{figure.caption.16}%
-\contentsline {figure}{\numberline {5}{\ignorespaces Activity diagram for player actions, ghost replay, and turn resolution}}{15}{figure.caption.17}%
-\contentsline {figure}{\numberline {6}{\ignorespaces State-transition diagram for the stage lifecycle}}{16}{figure.caption.18}%
-\contentsline {figure}{\numberline {7}{\ignorespaces Sequence diagram for action resolution and synchronized ghost replay}}{16}{figure.caption.19}%
-\contentsline {figure}{\numberline {8}{\ignorespaces Sequence diagram for stage selection and scene initialization}}{16}{figure.caption.20}%
+\contentsline {figure}{\numberline {1}{\ignorespaces Conceptual gameplay cycle for the time-loop mechanic.}}{2}{figure.caption.6}%
+\contentsline {figure}{\numberline {2}{\ignorespaces Use-case diagram for the title menu}}{42}{figure.caption.12}%
+\contentsline {figure}{\numberline {3}{\ignorespaces Use-case diagram for player actions during a game stage}}{43}{figure.caption.13}%
+\contentsline {figure}{\numberline {4}{\ignorespaces Class diagram of the stage manager, grid, actors, and room objects}}{44}{figure.caption.14}%
+\contentsline {figure}{\numberline {5}{\ignorespaces Activity diagram for player action resolution}}{45}{figure.caption.15}%
+\contentsline {figure}{\numberline {6}{\ignorespaces Activity diagram for loop ending and resetting}}{46}{figure.caption.16}%
+\contentsline {figure}{\numberline {7}{\ignorespaces Activity diagram for stage selection and loading}}{48}{figure.caption.17}%
+\contentsline {figure}{\numberline {8}{\ignorespaces State-transition diagram for the stage lifecycle}}{49}{figure.caption.18}%
+\contentsline {figure}{\numberline {9}{\ignorespaces Sequence diagram for action resolution and synchronized ghost replay}}{50}{figure.caption.19}%
+\contentsline {figure}{\numberline {10}{\ignorespaces The title screen for ChronoWalk}}{51}{figure.caption.20}%
+\contentsline {figure}{\numberline {11}{\ignorespaces The Stage selection screen when choosing the Start option}}{52}{figure.caption.21}%
+\contentsline {figure}{\numberline {12}{\ignorespaces Initial state of Stage 3}}{54}{figure.caption.22}%
+\contentsline {figure}{\numberline {13}{\ignorespaces Stage state after a player Move action, showing the updated position and remaining stamina.}}{54}{figure.caption.23}%
+\contentsline {figure}{\numberline {14}{\ignorespaces Stage state with one stamina point remaining in the current loop.}}{55}{figure.caption.24}%
+\contentsline {figure}{\numberline {15}{\ignorespaces Stamina reaching zero and triggering the end of the current loop.}}{56}{figure.caption.25}%
+\contentsline {figure}{\numberline {16}{\ignorespaces Second loop: the player waits while the first ghost replays its route to clear the way.}}{57}{figure.caption.26}%
+\contentsline {figure}{\numberline {17}{\ignorespaces Player pushing a single box: (a) before the push and (b) after one accepted push.}}{57}{figure.caption.27}%
+\contentsline {figure}{\numberline {18}{\ignorespaces Player pushing a chain of two boxes: (a) before the push and (b) after one accepted push.}}{58}{figure.caption.28}%
+\contentsline {figure}{\numberline {19}{\ignorespaces A ghost entity pushing a single box}}{58}{figure.caption.29}%
+\contentsline {figure}{\numberline {20}{\ignorespaces A ghost entity pushing a chain of two boxes}}{59}{figure.caption.30}%
+\contentsline {figure}{\numberline {21}{\ignorespaces Player attempting to push a box and entering the laser}}{59}{figure.caption.31}%
+\contentsline {figure}{\numberline {22}{\ignorespaces A ghost attempting to push a box and entering the laser}}{60}{figure.caption.32}%

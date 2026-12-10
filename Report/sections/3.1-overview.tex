@@ -1,5 +1,3 @@
-\subsection{Game Overview and Core Gameplay Loop}
-
 \subsubsection{ChronoWalk Game Concept}
 ChronoWalk is a grid-based puzzle game built around repeated attempts with a limited stamina supply. The player controls one actor in a room and issues discrete actions rather than continuous movement commands. A move and a valid interaction each consume stamina, while waiting advances the shared action timeline without spending it. When an attempt ends, the room returns to its initial starting state and the completed attempt is represented by a ghost. On a later attempt, that ghost replays the actions it recorded, allowing the player to coordinate with their action sequence from earlier runs.
 
@@ -10,7 +8,7 @@ A stage is represented by a \texttt{LevelData} asset and collections of placed t
 
 The loop mechanic supports puzzles in which a single attempt is insufficient. For example, a recorded ghost can operate a linked lever to toggle a door while the current player follows a route through it on a later turn. Completion changes the stage state to \texttt{Completed} and emits the manager's state event. The player can proceed to the next stage when one exists in the ordered progression list, return to the title screen, or open the stage selector.
 
-\subsubsection{Stamina-Based Attempts and Loop Progression}
+\subsubsection{Attempts and Loop Progression}
 Each level supplies a positive stamina value. An accepted \texttt{Move}, \texttt{Wait}, or valid \texttt{Interact} action is recorded for the current attempt and advances the shared action timeline. A move or valid interaction consumes one stamina point; waiting costs none. A move is rejected if its destination is blocked, and an interaction is accepted only when the player occupies a cell containing a linked lever. Invalid actions are rejected before being recorded and do not consume stamina.
 
 The player may end an attempt manually, die to a hazard, or exhaust the stamina supply. When a move or valid interaction spends the final point, the current action and all ghost actions for that index finish before the loop is finalized. Finalization stores the attempt's action list, restores the room, refills stamina, and recreates ghosts from all completed action lists. A manual loop-end request made while an action is resolving is also deferred until that action sequence finishes. The next attempt therefore begins from the same room snapshot but with the completed loops replaying alongside the player.

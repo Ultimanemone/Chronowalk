@@ -129,7 +129,7 @@ namespace ChronowalkGame.UI
             GameManager.Instance.LoadScene(stageSceneName, nextStage);
         }
 
-        private void TogglePause()
+        public void TogglePause()
         {
             if (GameManager.Instance == null)
             {

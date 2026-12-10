@@ -1,0 +1,117 @@
+@startuml
+title Sequence Diagram — Resolve One Accepted Player Action
+autonumber
+hide footbox
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam sequence {
+  ArrowColor #3D4D5E
+  LifeLineBorderColor #8291A0
+  LifeLineBackgroundColor #F3F6FA
+  ParticipantBorderColor #253241
+  ParticipantBackgroundColor #F5F9FF
+  ParticipantFontColor #253241
+  ActorBorderColor #253241
+  ActorBackgroundColor #F5F9FF
+  BoxBorderColor #AAB6C2
+  BoxBackgroundColor #F8FAFC
+  GroupBorderColor #8291A0
+  GroupBackgroundColor #F8FAFC
+  NoteBackgroundColor #FFF8E7
+  NoteBorderColor #C7A95E
+}
+
+participant "StageInputManager" as Input
+participant "StageManager" as SM
+participant "Player" as Player
+participant "RoomActionResolver" as Resolver
+participant "GridManager" as Grid
+participant "Ghosts (0..n)" as Ghosts
+participant "Registered Turn Systems" as Systems
+participant "StageUIController" as UI
+
+Input -> SM : TrySubmitAction(action)
+activate SM
+note over SM
+  This sequence assumes the action passes validation:
+  stage is unpaused and AwaitingAction; Player is alive;
+  action is replayable and legal; stamina is available.
+end note
+
+loop each active Ghost
+  SM -> Ghosts : IsReadyForTurn(turnsUsed)
+  Ghosts --> SM : ready
+end
+
+SM -> SM : SetState(ResolvingTurn)
+SM -> UI : StateChanged(ResolvingTurn)
+SM -> SM : Append action; start ResolveTurn coroutine
+note over Input, SM
+  If End Loop is pressed during this coroutine,
+  StageInputManager calls EndCurrentLoop(); the manager
+  flags the request and lets the active turn finish.
+end note
+
+SM -> Player : PlayAction(action, gridManager)
+activate Player
+Player -> Resolver : ApplyAction(action, Player, GridManager)
+Resolver -> Grid : Check/apply action against grid
+Grid --> Resolver : destination and pushed objects
+Resolver --> Player : Action result
+opt action is Move
+  Player -> Player : Animate Player and pushed objects
+end
+Player --> SM : Player action coroutine completes
+deactivate Player
+
+loop each active Ghost, in order
+  SM -> Ghosts : ReplayTurn(turnIndex)
+  activate Ghosts
+  Ghosts -> Resolver : Apply the recorded action
+  Resolver -> Grid : Check/apply ghost action
+  Grid --> Resolver : destination and pushed objects
+  Resolver --> Ghosts : Action result
+  deactivate Ghosts
+end
+
+loop each registered turn system
+  SM -> Systems : ResolveTurn(turnsUsed + 1)
+  Systems --> SM : System update completes
+end
+
+SM -> Grid : Check Player and Ghost hazard cells
+Grid --> SM : Hazard results
+opt Player is on a hazard
+  SM -> Player : Die()
+  Player -> SM : NotifyPlayerDied()
+  SM -> SM : Set loopEndRequested
+end
+
+SM -> SM : Increment turnsUsed
+opt action consumes stamina (Move or Interact)
+  SM -> SM : Decrement staminaRemaining
+  SM -> UI : StaminaChanged(remaining, maximum)
+end
+
+alt Player is alive on the Exit
+  SM -> SM : CompleteLevel() -> Completed
+  SM -> UI : StateChanged(Completed)
+  UI -> UI : Show completion UI
+else Loop end requested, Player died, or stamina depleted
+  SM -> SM : Commit current actions as a completed loop
+  SM -> SM : SetState(Resetting)
+  SM -> UI : StateChanged(Resetting)
+  SM -> SM : Restore room snapshot; reset current loop
+  SM -> SM : Clear actions; reset turns and stamina
+  SM -> SM : Animate Player to start; respawn ghosts
+  SM -> SM : SetState(AwaitingAction); refresh counters
+  SM -> UI : StateChanged(AwaitingAction)
+  SM -> UI : NotifyCountersChanged()
+else Turn can continue
+  SM -> Player : ShowIdleAnimation()
+  SM -> SM : SetState(AwaitingAction)
+  SM -> UI : StateChanged(AwaitingAction)
+end
+
+deactivate SM
+@enduml

@@ -5,6 +5,7 @@ namespace ChronowalkGame.Game.Stage.Objects.Definitions
         Box,
         Laser,
         Turret,
-        Prism
+        Prism,
+        Door
     }
 }

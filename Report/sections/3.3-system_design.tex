@@ -10,7 +10,7 @@ ChronoWalk's use cases cover the player's interactions with the title screen, st
 \centering
 \includegraphics[width=1\linewidth]{graphics/title-usecase.png}
 \vspace{0.5cm}
-\caption{Use-case diagram for the player, menus, and stage}
+\caption{Use-case diagram for the title menu}
 \label{fig:title-use-case}
 \end{figure}
 
@@ -20,7 +20,7 @@ During a stage, the player can move, wait, interact with a linked lever in the c
 \centering
 \includegraphics[width=1\linewidth]{graphics/stage-usecase.png}
 \vspace{0.5cm}
-\caption{Use-case diagram for the player, menus, and stage}
+\caption{Use-case diagram for player actions during a game stage}
 \label{fig:stage-use-case}
 \end{figure}
 
@@ -40,28 +40,46 @@ State restoration is supported by the \texttt{IStateful} contract, while \texttt
 \label{fig:gameplay-class}
 \end{figure}
 
-\subsubsection{Activity Diagram}
+\subsubsection{Activity Diagrams}
 
-The activity diagram in Figure \ref{fig:stage-activity} will describe the processing of a replayable player action. Input is accepted only while the stage is awaiting an action and the action satisfies its requirements. Invalid actions are rejected without being recorded or consuming stamina. An accepted action is recorded, then applied to the player before ghosts replay the action at the same history index. Movement and valid lever interactions each cost one stamina point; waiting advances the shared action timeline without a stamina cost.
+Figure \ref{fig:player-activity} shows that input is accepted only while the stage is awaiting an action and the command meets its requirements. Invalid actions are rejected without being recorded or consuming stamina. An accepted action is recorded and applied to the player before ghosts replay their commands at the same history index. Movement and valid lever interactions each cost one stamina point, while waiting advances the shared action timeline without a stamina cost. After actor actions, registered turn systems are called and hazards are checked; the stage then decides whether to accept another command, complete the level, or finish the attempt.
 
-After actor actions, the manager invokes any registered turn systems and checks hazards. It then determines whether the player has completed the stage, whether the attempt must end because the player died or stamina was depleted, or whether another action can be accepted. A completed attempt is recorded before the room is restored and the next attempt begins with ghosts recreated from the saved action histories.
-
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\vspace{4cm}
-\caption{Activity diagram for player actions, ghost replay, and turn resolution}
-\label{fig:stage-activity}
+\includegraphics[width=0.8\linewidth]{graphics/player-action-activity.png}
+\vspace{0.5cm}
+\caption{Activity diagram for player action resolution}
+\label{fig:player-activity}
+\end{figure}
+
+Figure \ref{fig:loop-activity} focuses on ending an attempt. A loop can be committed manually, after stamina is depleted, or when the player dies. Once the current turn has finished resolving, the accepted actions are saved as a history, the room is restored to its initial snapshot, stamina is replenished, and ghosts are recreated from the completed histories. Restarting the current loop instead discards its unfinished actions; deleting the latest loop also removes the newest completed history and its ghost.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\linewidth]{graphics/loop-activity.png}
+\vspace{0.5cm}
+\caption{Activity diagram for loop ending and resetting}
+\label{fig:loop-activity}
+\end{figure}
+
+Figure \ref{fig:stage-loading-activity} follows stage selection into gameplay. The title interface supplies the chosen \texttt{LevelData} to the game manager, which retains the selection while the configured stage scene loads. The stage manager then consumes that selection, validates and initializes the level, and enters gameplay when setup succeeds. The diagram should distinguish this asset-loading path from the in-stage action and loop workflows above.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\linewidth]{graphics/stage-load-activity.png}
+\vspace{0.5cm}
+\caption{Activity diagram for stage selection and loading}
+\label{fig:stage-loading-activity}
 \end{figure}
 
 \subsubsection{State-Transition Diagram}
 
 The state-transition diagram in Figure \ref{fig:stage-state} will focus on the stage manager's lifecycle states, separately from the step-by-step activity flow. The declared states are \texttt{NotInitialized}, \texttt{AwaitingAction}, \texttt{ResolvingTurn}, \texttt{TransitioningLoop}, \texttt{Resetting}, \texttt{Completed}, and \texttt{Error}. A valid level proceeds through initialization to \texttt{AwaitingAction}; an accepted action enters \texttt{ResolvingTurn}, from which the stage can return to awaiting input, complete, or reset after an attempt ends. Invalid level setup enters \texttt{Error}.
 
-Although \texttt{TransitioningLoop} is declared in the state enum, the current stage flow does not assign that state. It should therefore be represented as an unused or inactive state in the diagram rather than as an implemented transition.
-
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\vspace{4cm}
+\includegraphics[width=1\linewidth]{graphics/stage-state.png}
+\vspace{0.5cm}
 \caption{State-transition diagram for the stage lifecycle}
 \label{fig:stage-state}
 \end{figure}
@@ -72,18 +90,19 @@ The sequence diagram in Figure \ref{fig:action-sequence} will show the collabora
 
 Ghost histories can have different lengths. A ghost with no command at the current index remains in place, while a dead ghost does not continue replaying. Ghosts do not block the player or one another, so the sequence represents synchronized action order rather than actor-to-actor collision handling.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\vspace{4cm}
+\includegraphics[width=1\linewidth]{graphics/action-resolve-sequence.png}
+\vspace{0.5cm}
 \caption{Sequence diagram for action resolution and synchronized ghost replay}
 \label{fig:action-sequence}
 \end{figure}
 
-Scene loading is another useful sequence to document: the title controller selects a \texttt{LevelData} asset, the game manager carries that selection across the scene transition, and \texttt{StageManager} consumes it during stage initialization. The diagram in Figure \ref{fig:scene-sequence} is reserved for that loading flow.
+% Scene loading is another useful sequence to document: the title controller selects a \texttt{LevelData} asset, the game manager carries that selection across the scene transition, and \texttt{StageManager} consumes it during stage initialization. The diagram in Figure \ref{fig:scene-sequence} is reserved for that loading flow.
 
-\begin{figure}[htbp]
-\centering
-\vspace{4cm}
-\caption{Sequence diagram for stage selection and scene initialization}
-\label{fig:scene-sequence}
-\end{figure}
+% \begin{figure}[H]
+% \centering
+% \vspace{4cm}
+% \caption{Sequence diagram for stage selection and scene initialization}
+% \label{fig:scene-sequence}
+% \end{figure}

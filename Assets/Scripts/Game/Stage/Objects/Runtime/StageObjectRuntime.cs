@@ -45,14 +45,19 @@ namespace ChronowalkGame.Game.Stage.Objects.Runtime
         private StageObjectDefinition definition;
         private Transform objectRoot;
         private BoxRuntime box;
+        private DoorRuntime door;
         private bool canBePushed;
 
         public bool HasDirection { get; private set; }
         public Direction Direction { get; private set; }
         public bool IsMoving { get; private set; }
         public bool IsRestingOnTrap { get; private set; }
-        public bool CanActorsPassThrough => IsRestingOnTrap;
-        public bool CanBePushed => definition != null && canBePushed && !IsRestingOnTrap;
+        public bool CanActorsPassThrough => IsRestingOnTrap || (door != null && door.IsOpen);
+        public bool AllowsObjectEntry => door != null && door.AllowsObjectEntry;
+        public bool CanBePushed => definition != null &&
+                                   canBePushed &&
+                                   !IsRestingOnTrap &&
+                                   definition.ObjectType != RoomObjectType.Door;
         public bool BlocksLaser => definition != null && definition.BlocksLaser;
         public GameObject ObjectGameObject => objectRoot != null ? objectRoot.gameObject : gameObject;
 
@@ -64,11 +69,12 @@ namespace ChronowalkGame.Game.Stage.Objects.Runtime
             HasDirection = initializationData.HasDirection;
             Direction = initializationData.Direction;
             box = GetComponentInChildren<BoxRuntime>(true);
+            door = GetComponentInChildren<DoorRuntime>(true);
         }
 
         public bool BlocksMovement(Transform actor)
         {
-            return true;
+            return !CanActorsPassThrough;
         }
 
         public bool CanPush(Vector2Int direction, Transform actor, GridManager stageGrid)

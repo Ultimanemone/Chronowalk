@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: MainStageProgression
   m_EditorClassIdentifier: Assembly-CSharp::ChronowalkGame.Game.Stage.StageProgression
   orderedStages:
-  - {fileID: 11400000, guid: 0f37b556447a6284ba6b3d5b70375a5f, type: 2}
   - {fileID: 11400000, guid: 4174831dbc9e8a349826c825520afa07, type: 2}
-  - {fileID: 11400000, guid: 196ba475e0870a74ca037fe13f0b8f3d, type: 2}
   - {fileID: 11400000, guid: a8be216ab38d2554bbb952cbe59e40ea, type: 2}
+  - {fileID: 11400000, guid: 0f37b556447a6284ba6b3d5b70375a5f, type: 2}
+  - {fileID: 11400000, guid: 196ba475e0870a74ca037fe13f0b8f3d, type: 2}
   - {fileID: 11400000, guid: 65bece83cc708864f8ddf4ecce348030, type: 2}

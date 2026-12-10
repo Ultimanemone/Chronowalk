@@ -1,0 +1,31 @@
+\subsection{Game Introduction}
+\subsubsection{ChronoWalk Game Overview}
+ChronoWalk is a single-player, turn-based puzzle game built around repeating time loops. The player navigates a grid-based stage by issuing discrete actions such as moving, waiting, and interacting with objects. The selected level defines the player's starting position, a stamina allowance, and the tiles and objects that shape the route toward the exit. The objective is to plan a sequence of actions that reaches the exit while using movement and interactions efficiently and avoiding hazards.
+
+The time-loop mechanic makes the order of actions central to solving a puzzle. When a loop ends, its recorded actions are retained and replayed by a ghost during a later attempt. The player can therefore coordinate a new route with the actions of earlier attempts, for example by having a ghost repeat a movement or interaction while the current player handles another part of the stage. The room is restored between loops, while completed action histories remain available for replay. This combines spatial planning with turn-by-turn coordination across multiple attempts.
+
+\subsubsection{Title Screen and Stage Selection}
+The title interface is implemented in the \texttt{DemoTitle} scene and provides separate main-menu and level-selection panels. The \textit{Start} control opens the level selector, while \textit{Return to Menu} switches back to the main panel. The menu also provides a quit action. Keeping the two panels under the same controller allows the player to enter stage selection or return to the title screen without loading a separate menu scene. The \textit{Settings} option is a feature to be implemented in the second phase, so it is only a grayed out placeholder.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{graphics/title-screen.png}
+\vspace{0.5cm}
+\caption{The title screen for ChronoWalk}
+\label{fig:title-screen}
+\end{figure}
+
+Available stages are listed in the ordered \texttt{MainStageProgression} asset. The current configuration contains five stage entries. When the player selects an entry, \texttt{TitleMenuController} checks that the progression data and stage scene are available, then asks \texttt{GameManager} to load the stage scene with the selected \texttt{LevelData}. The stage manager receives that pending data after the scene loads, so the selection determines which stage configuration is initialized.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{graphics/stage-select-screen.png}
+\vspace{0.5cm}
+\caption{The Stage selection screen when choosing the Start option}
+\label{fig:stage-select-screen}
+\end{figure}
+
+\subsubsection{Playable Scenes and Stage Content}
+The enabled build configuration contains the \texttt{Bootstrap}, \texttt{DemoTitle}, and \texttt{DemoStage} scenes. \texttt{DemoTitle} contains the menu flow, and \texttt{DemoStage} is the shared gameplay scene used by the configured stages. As a result, stage variation is supplied through level data rather than by creating a separate Unity scene for every entry in the progression list.
+
+Each \texttt{LevelData} asset describes the stage grid dimensions, player start cell and facing direction, stamina allowance, object and tile placements, lever locations and door links, and optional tutorial placements. The runtime builds the grid and places the configured content when the selected stage is initialized. Depending on its data, a stage can combine corridors and walls with pushable boxes, levers and doors, traps, lasers, and an exit. These elements create the spatial constraints that the player and replaying ghosts must work around. The later gameplay subsections describe the action, reset, and progression behavior in more detail.

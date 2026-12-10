@@ -3,16 +3,40 @@
   "WorkspaceRootPath": "E:\\ChronoProject\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|E:\\ChronoProject\\assets\\scripts\\ui\\titlemenucontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\ui\\titlemenucontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|e:\\chronoproject\\assets\\scripts\\ui\\stageuicontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\ui\\stageuicontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|e:\\chronoproject\\assets\\scripts\\core\\gamemanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "AbsoluteMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|E:\\ChronoProject\\assets\\scripts\\game\\stage\\gridmanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\game\\stage\\gridmanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|e:\\chronoproject\\assets\\scripts\\game\\stage\\objects\\runtime\\stageobjectruntime.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\game\\stage\\objects\\runtime\\stageobjectruntime.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|e:\\chronoproject\\assets\\scripts\\game\\stage\\objects\\definitions\\roomobjecttype.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\game\\stage\\objects\\definitions\\roomobjecttype.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|E:\\ChronoProject\\assets\\scripts\\game\\stage\\objects\\runtime\\boxruntime.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\game\\stage\\objects\\runtime\\boxruntime.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|E:\\ChronoProject\\assets\\scripts\\game\\stage\\tutorials\\tutorialdefinition.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\game\\stage\\tutorials\\tutorialdefinition.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|E:\\ChronoProject\\assets\\scripts\\game\\stage\\stagemanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\game\\stage\\stagemanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|E:\\ChronoProject\\assets\\scripts\\core\\gamemanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\core\\gamemanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|E:\\ChronoProject\\assets\\scripts\\game\\stage\\stageinputmanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\game\\stage\\stageinputmanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|E:\\ChronoProject\\assets\\scripts\\ui\\titlemenucontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\ui\\titlemenucontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|E:\\ChronoProject\\Library\\PackageCache\\com.unity.ugui@a4256ae5f4a6\\Runtime\\UGUI\\UI\\Core\\Image.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
@@ -27,12 +51,8 @@
       "RelativeMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\game\\player\\player.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|E:\\ChronoProject\\Library\\PackageCache\\com.unity.render-pipelines.universal@04369b574bc4\\Shaders\\Lit.shader||{3B902123-F8A7-4915-9F01-361F908088D0}",
-      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Library\\PackageCache\\com.unity.render-pipelines.universal@04369b574bc4\\Shaders\\Lit.shader||{3B902123-F8A7-4915-9F01-361F908088D0}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|E:\\ChronoProject\\assets\\scripts\\game\\stage\\gridmanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\game\\stage\\gridmanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|E:\\ChronoProject\\assets\\scripts\\game\\stage\\tiles\\definitions\\door.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:assets\\scripts\\game\\stage\\tiles\\definitions\\door.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     }
   ],
   "DocumentGroupContainers": [
@@ -42,11 +62,11 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 7,
+          "SelectedChildIndex": 2,
           "Children": [
             {
               "$type": "Document",
-              "DocumentIndex": 5,
+              "DocumentIndex": 11,
               "Title": "Player.cs",
               "DocumentMoniker": "E:\\ChronoProject\\Assets\\Scripts\\Game\\Player\\Player.cs",
               "RelativeDocumentMoniker": "Assets\\Scripts\\Game\\Player\\Player.cs",
@@ -59,16 +79,43 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 7,
+              "DocumentIndex": 1,
               "Title": "GridManager.cs",
               "DocumentMoniker": "E:\\ChronoProject\\Assets\\Scripts\\Game\\Stage\\GridManager.cs",
               "RelativeDocumentMoniker": "Assets\\Scripts\\Game\\Stage\\GridManager.cs",
               "ToolTip": "E:\\ChronoProject\\Assets\\Scripts\\Game\\Stage\\GridManager.cs",
               "RelativeToolTip": "Assets\\Scripts\\Game\\Stage\\GridManager.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAACAAAAAJAAAAAAAAAA==",
+              "ViewState": "AgIAAKwAAAAAAAAAAAAIwL8AAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-10-09T12:54:06.155Z",
-              "IsPinned": true
+              "IsPinned": true,
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "StageUIController.cs",
+              "DocumentMoniker": "E:\\ChronoProject\\Assets\\Scripts\\UI\\StageUIController.cs",
+              "RelativeDocumentMoniker": "Assets\\Scripts\\UI\\StageUIController.cs",
+              "ToolTip": "E:\\ChronoProject\\Assets\\Scripts\\UI\\StageUIController.cs",
+              "RelativeToolTip": "Assets\\Scripts\\UI\\StageUIController.cs",
+              "ViewState": "AgIAAHwAAAAAAAAAAAAwwIEAAAAJAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-04T15:19:48.687Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "StageObjectRuntime.cs",
+              "DocumentMoniker": "E:\\ChronoProject\\Assets\\Scripts\\Game\\Stage\\Objects\\Runtime\\StageObjectRuntime.cs",
+              "RelativeDocumentMoniker": "Assets\\Scripts\\Game\\Stage\\Objects\\Runtime\\StageObjectRuntime.cs",
+              "ToolTip": "E:\\ChronoProject\\Assets\\Scripts\\Game\\Stage\\Objects\\Runtime\\StageObjectRuntime.cs",
+              "RelativeToolTip": "Assets\\Scripts\\Game\\Stage\\Objects\\Runtime\\StageObjectRuntime.cs",
+              "ViewState": "AgIAAJAAAAAAAAAAAAAcwAIAAAAfAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-04T14:36:24.03Z",
+              "EditorCaption": ""
             },
             {
               "$type": "Bookmark",
@@ -88,20 +135,80 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 3,
+              "Title": "RoomObjectType.cs",
+              "DocumentMoniker": "E:\\ChronoProject\\Assets\\Scripts\\Game\\Stage\\Objects\\Definitions\\RoomObjectType.cs",
+              "RelativeDocumentMoniker": "Assets\\Scripts\\Game\\Stage\\Objects\\Definitions\\RoomObjectType.cs",
+              "ToolTip": "E:\\ChronoProject\\Assets\\Scripts\\Game\\Stage\\Objects\\Definitions\\RoomObjectType.cs",
+              "RelativeToolTip": "Assets\\Scripts\\Game\\Stage\\Objects\\Definitions\\RoomObjectType.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAsAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-04T14:31:25.456Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "TutorialDefinition.cs",
+              "DocumentMoniker": "E:\\ChronoProject\\Assets\\Scripts\\Game\\Stage\\Tutorials\\TutorialDefinition.cs",
+              "RelativeDocumentMoniker": "Assets\\Scripts\\Game\\Stage\\Tutorials\\TutorialDefinition.cs",
+              "ToolTip": "E:\\ChronoProject\\Assets\\Scripts\\Game\\Stage\\Tutorials\\TutorialDefinition.cs",
+              "RelativeToolTip": "Assets\\Scripts\\Game\\Stage\\Tutorials\\TutorialDefinition.cs",
+              "ViewState": "AgIAAAgAAAAAAAAAAAAQwAsAAAAxAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-04T12:49:56.125Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
+              "Title": "StageManager.cs",
+              "DocumentMoniker": "E:\\ChronoProject\\Assets\\Scripts\\Game\\Stage\\StageManager.cs",
+              "RelativeDocumentMoniker": "Assets\\Scripts\\Game\\Stage\\StageManager.cs",
+              "ToolTip": "E:\\ChronoProject\\Assets\\Scripts\\Game\\Stage\\StageManager.cs",
+              "RelativeToolTip": "Assets\\Scripts\\Game\\Stage\\StageManager.cs",
+              "ViewState": "AgIAAAEAAAAAAAAAAIAwwBcAAAAbAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-04T04:34:02.428Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "BoxRuntime.cs",
+              "DocumentMoniker": "E:\\ChronoProject\\Assets\\Scripts\\Game\\Stage\\Objects\\Runtime\\BoxRuntime.cs",
+              "RelativeDocumentMoniker": "Assets\\Scripts\\Game\\Stage\\Objects\\Runtime\\BoxRuntime.cs",
+              "ToolTip": "E:\\ChronoProject\\Assets\\Scripts\\Game\\Stage\\Objects\\Runtime\\BoxRuntime.cs",
+              "RelativeToolTip": "Assets\\Scripts\\Game\\Stage\\Objects\\Runtime\\BoxRuntime.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAkAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-02T12:59:44.809Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 12,
+              "Title": "Door.cs",
+              "DocumentMoniker": "E:\\ChronoProject\\Assets\\Scripts\\Game\\Stage\\Tiles\\Definitions\\Door.cs",
+              "RelativeDocumentMoniker": "Assets\\Scripts\\Game\\Stage\\Tiles\\Definitions\\Door.cs",
+              "ToolTip": "E:\\ChronoProject\\Assets\\Scripts\\Game\\Stage\\Tiles\\Definitions\\Door.cs",
+              "RelativeToolTip": "Assets\\Scripts\\Game\\Stage\\Tiles\\Definitions\\Door.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAkAAABDAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-02T12:58:58.021Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 7,
               "Title": "GameManager.cs",
               "DocumentMoniker": "E:\\ChronoProject\\Assets\\Scripts\\Core\\GameManager.cs",
               "RelativeDocumentMoniker": "Assets\\Scripts\\Core\\GameManager.cs",
               "ToolTip": "E:\\ChronoProject\\Assets\\Scripts\\Core\\GameManager.cs",
               "RelativeToolTip": "Assets\\Scripts\\Core\\GameManager.cs",
-              "ViewState": "AgIAACkAAAAAAAAAAAAuwDcAAAAqAAAAAAAAAA==",
+              "ViewState": "AgIAADoAAAAAAAAAAAAzwEUAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-12-01T04:18:40.221Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-12-01T04:18:40.221Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 0,
+              "DocumentIndex": 8,
               "Title": "TitleMenuController.cs",
               "DocumentMoniker": "E:\\ChronoProject\\Assets\\Scripts\\UI\\TitleMenuController.cs",
               "RelativeDocumentMoniker": "Assets\\Scripts\\UI\\TitleMenuController.cs",
@@ -109,12 +216,11 @@
               "RelativeToolTip": "Assets\\Scripts\\UI\\TitleMenuController.cs",
               "ViewState": "AgIAAAMAAAAAAAAAAAAqwCQAAAAeAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-30T08:59:22.125Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-11-30T08:59:22.125Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 3,
+              "DocumentIndex": 9,
               "Title": "Image.cs",
               "DocumentMoniker": "E:\\ChronoProject\\Library\\PackageCache\\com.unity.ugui@a4256ae5f4a6\\Runtime\\UGUI\\UI\\Core\\Image.cs",
               "RelativeDocumentMoniker": "Library\\PackageCache\\com.unity.ugui@a4256ae5f4a6\\Runtime\\UGUI\\UI\\Core\\Image.cs",
@@ -127,32 +233,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 6,
-              "Title": "Lit.shader",
-              "DocumentMoniker": "E:\\ChronoProject\\Library\\PackageCache\\com.unity.render-pipelines.universal@04369b574bc4\\Shaders\\Lit.shader",
-              "RelativeDocumentMoniker": "Library\\PackageCache\\com.unity.render-pipelines.universal@04369b574bc4\\Shaders\\Lit.shader",
-              "ToolTip": "E:\\ChronoProject\\Library\\PackageCache\\com.unity.render-pipelines.universal@04369b574bc4\\Shaders\\Lit.shader",
-              "RelativeToolTip": "Library\\PackageCache\\com.unity.render-pipelines.universal@04369b574bc4\\Shaders\\Lit.shader",
-              "ViewState": "AgIAAB4AAAAAAAAAAAAAACAAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.002777|",
-              "WhenOpened": "2026-11-24T09:04:03.389Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 2,
-              "Title": "StageInputManager.cs",
-              "DocumentMoniker": "E:\\ChronoProject\\Assets\\Scripts\\Game\\Stage\\StageInputManager.cs",
-              "RelativeDocumentMoniker": "Assets\\Scripts\\Game\\Stage\\StageInputManager.cs",
-              "ToolTip": "E:\\ChronoProject\\Assets\\Scripts\\Game\\Stage\\StageInputManager.cs",
-              "RelativeToolTip": "Assets\\Scripts\\Game\\Stage\\StageInputManager.cs",
-              "ViewState": "AgIAAA8AAAAAAAAAAAApwCEAAABNAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-22T14:58:21.229Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 4,
+              "DocumentIndex": 10,
               "Title": "PlayerCamera.cs",
               "DocumentMoniker": "E:\\ChronoProject\\Assets\\Scripts\\UI\\PlayerCamera.cs",
               "RelativeDocumentMoniker": "Assets\\Scripts\\UI\\PlayerCamera.cs",

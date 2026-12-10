@@ -195,7 +195,7 @@ namespace ChronowalkGame.Editor
                 "Left click and drag places the selected type in Place mode; right click and drag erases only that layer. " +
                 "Select mode selects placements in the chosen layer. " +
                 "A cell can contain one tile, one object, one lever, and one tutorial. The third placement layer contains both levers and tutorials. " +
-                "Levers link to a door tile by grid position; tutorials are placed in world space at their selected grid cell. " +
+                "Levers link to a door object by grid position; tutorials are placed in world space at their selected grid cell. " +
                 "Object placements can be individually marked pushable. " +
                 "The grid expands to include placements (including negative coordinates). " +
                 "The preview is temporary; save the Level Data asset to keep changes.",
@@ -389,10 +389,10 @@ namespace ChronowalkGame.Editor
             bool hasDoor = level.Placements.Exists(candidate =>
                 candidate != null &&
                 candidate.Position == lever.LinkedDoorPosition &&
-                candidate.Definition is StageTileDefinition doorTile &&
-                doorTile.TileType == TileType.Door);
+                candidate.Definition is StageObjectDefinition doorObject &&
+                doorObject.ObjectType == RoomObjectType.Door);
             if (!hasDoor)
-                EditorGUILayout.HelpBox("The linked cell must contain a Door tile.", MessageType.Warning);
+                EditorGUILayout.HelpBox("The linked cell must contain a Door object.", MessageType.Warning);
             if (EditorGUI.EndChangeCheck())
             {
                 MarkLevelDirty();
