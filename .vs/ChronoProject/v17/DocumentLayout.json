@@ -3,7 +3,11 @@
   "WorkspaceRootPath": "E:\\ChronoProject\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|E:\\ChronoProject\\assets\\scripts\\game\\stage\\objects\\runtime\\stageobjectruntime.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "AbsoluteMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|e:\\chronoproject\\assets\\scripts\\game\\stage\\objects\\runtime\\laserruntime.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\game\\stage\\objects\\runtime\\laserruntime.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|e:\\chronoproject\\assets\\scripts\\game\\stage\\objects\\runtime\\stageobjectruntime.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\game\\stage\\objects\\runtime\\stageobjectruntime.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
@@ -11,12 +15,8 @@
       "RelativeMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\game\\stage\\objects\\runtime\\boxruntime.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|e:\\chronoproject\\assets\\scripts\\ui\\stageuicontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "AbsoluteMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|E:\\ChronoProject\\assets\\scripts\\ui\\stageuicontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\ui\\stageuicontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|E:\\ChronoProject\\assets\\scripts\\game\\stage\\gridmanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\game\\stage\\gridmanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{57197D1A-C668-BF0F-F5A4-EE585B32A294}|Assembly-CSharp.csproj|E:\\ChronoProject\\assets\\scripts\\game\\stage\\objects\\definitions\\roomobjecttype.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
@@ -62,7 +62,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 7,
+          "SelectedChildIndex": 1,
           "Children": [
             {
               "$type": "Document",
@@ -79,16 +79,16 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 3,
-              "Title": "GridManager.cs",
-              "DocumentMoniker": "E:\\ChronoProject\\Assets\\Scripts\\Game\\Stage\\GridManager.cs",
-              "RelativeDocumentMoniker": "Assets\\Scripts\\Game\\Stage\\GridManager.cs",
-              "ToolTip": "E:\\ChronoProject\\Assets\\Scripts\\Game\\Stage\\GridManager.cs",
-              "RelativeToolTip": "Assets\\Scripts\\Game\\Stage\\GridManager.cs",
-              "ViewState": "AgIAAKwAAAAAAAAAAAAIwL8AAAAAAAAAAAAAAA==",
+              "DocumentIndex": 0,
+              "Title": "LaserRuntime.cs",
+              "DocumentMoniker": "E:\\ChronoProject\\Assets\\Scripts\\Game\\Stage\\Objects\\Runtime\\LaserRuntime.cs",
+              "RelativeDocumentMoniker": "Assets\\Scripts\\Game\\Stage\\Objects\\Runtime\\LaserRuntime.cs",
+              "ToolTip": "E:\\ChronoProject\\Assets\\Scripts\\Game\\Stage\\Objects\\Runtime\\LaserRuntime.cs",
+              "RelativeToolTip": "Assets\\Scripts\\Game\\Stage\\Objects\\Runtime\\LaserRuntime.cs",
+              "ViewState": "AgIAAC8AAAAAAAAAAAAIwEgAAAAFAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-10-09T12:54:06.155Z",
-              "IsPinned": true
+              "WhenOpened": "2026-12-10T10:30:51.538Z",
+              "EditorCaption": ""
             },
             {
               "$type": "Bookmark",
@@ -108,7 +108,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 2,
+              "DocumentIndex": 3,
               "Title": "StageUIController.cs",
               "DocumentMoniker": "E:\\ChronoProject\\Assets\\Scripts\\UI\\StageUIController.cs",
               "RelativeDocumentMoniker": "Assets\\Scripts\\UI\\StageUIController.cs",
@@ -116,12 +116,11 @@
               "RelativeToolTip": "Assets\\Scripts\\UI\\StageUIController.cs",
               "ViewState": "AgIAAHwAAAAAAAAAAAAwwJEAAAArAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-12-04T15:19:48.687Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-12-04T15:19:48.687Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 0,
+              "DocumentIndex": 1,
               "Title": "StageObjectRuntime.cs",
               "DocumentMoniker": "E:\\ChronoProject\\Assets\\Scripts\\Game\\Stage\\Objects\\Runtime\\StageObjectRuntime.cs",
               "RelativeDocumentMoniker": "Assets\\Scripts\\Game\\Stage\\Objects\\Runtime\\StageObjectRuntime.cs",
@@ -170,7 +169,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 2,
               "Title": "BoxRuntime.cs",
               "DocumentMoniker": "E:\\ChronoProject\\Assets\\Scripts\\Game\\Stage\\Objects\\Runtime\\BoxRuntime.cs",
               "RelativeDocumentMoniker": "Assets\\Scripts\\Game\\Stage\\Objects\\Runtime\\BoxRuntime.cs",
@@ -178,8 +177,7 @@
               "RelativeToolTip": "Assets\\Scripts\\Game\\Stage\\Objects\\Runtime\\BoxRuntime.cs",
               "ViewState": "AgIAAAAAAAAAAAAAAAAAAAoAAAAiAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-12-02T12:59:44.809Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-12-02T12:59:44.809Z"
             },
             {
               "$type": "Document",

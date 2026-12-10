@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pdf2xml SYSTEM "pdf2xml.dtd">
+
+<pdf2xml producer="poppler" version="24.04.0">
+<page number="24" position="absolute" top="0" left="0" height="1262" width="892">
+	<fontspec id="0" size="18" family="IZOGAS+VnNimbusRomanNo9L" color="#000000"/>
+	<fontspec id="1" size="13" family="IZOGAS+VnNimbusRomanNo9L" color="#000000"/>
+	<fontspec id="2" size="18" family="PYFCMA+VNTT12" color="#000000"/>
+	<fontspec id="3" size="18" family="LEHWUT+VnNimbusRomanNo9L" color="#000000"/>
+	<fontspec id="4" size="11" family="IZOGAS+VnNimbusRomanNo9L" color="#000000"/>
+	<fontspec id="5" size="15" family="IZOGAS+VnNimbusRomanNo9L" color="#000000"/>
+	<fontspec id="6" size="15" family="VUQOSF+VnNimbusRomanNo9L" color="#000000"/>
+	<fontspec id="7" size="15" family="AAIDLM+VNTT10" color="#000000"/>
+<text top="29" left="685" width="123" height="16" font="0">BACKGROUND</text>
+<text top="91" left="128" width="181" height="16" font="0">timing of turn <a href="page24.html#24">resolution.</a></text>
+<text top="87" left="308" width="13" height="12" font="1"><a href="page24.html#24">31</a></text>
+<text top="118" left="154" width="654" height="16" font="0">The Animator’s update mode is another design choice when pause behaviour is considered.</text>
+<text top="145" left="128" width="680" height="16" font="0">Unity’s normal mode follows the scaled game loop, while unscaled time allows an Animator</text>
+<text top="172" left="128" width="350" height="16" font="0">to continue at real-time speed independently of</text>
+<text top="173" left="484" width="129" height="15" font="2">Time.timeScale</text>
+<text top="172" left="614" width="194" height="16" font="0">; fixed update mode is in-</text>
+<text top="199" left="128" width="680" height="16" font="0">tended for animation synchronized with physics. Gameplay sprites should usually follow the</text>
+<text top="226" left="128" width="680" height="16" font="0">intended pause policy of the game, while a pause-menu animation may need to remain visible</text>
+<text top="253" left="128" width="680" height="16" font="0">and responsive. Separating those expectations avoids a paused game freezing its own interface</text>
+<text top="280" left="128" width="680" height="16" font="0">or, in the opposite direction, allowing a world character to keep animating during a pause. The</text>
+<text top="307" left="128" width="680" height="16" font="0">state graph should also remain proportionate to the number of visual states: layers and nested</text>
+<text top="334" left="128" width="680" height="16" font="0">state machines are available for larger controllers, but a small directional character can often be</text>
+<text top="361" left="128" width="496" height="16" font="0">represented more clearly with a compact set of states and <a href="page24.html#24">parameters.</a></text>
+<text top="358" left="624" width="13" height="12" font="1"><a href="page24.html#24">32</a></text>
+<text top="415" left="128" width="46" height="16" font="3"><b>2.3.1.f</b></text>
+<text top="415" left="192" width="130" height="16" font="3"><b>ScriptableObject</b></text>
+<text top="455" left="154" width="148" height="15" font="2">ScriptableObject</text>
+<text top="454" left="327" width="12" height="16" font="0">is</text>
+<text top="454" left="364" width="8" height="16" font="0">a</text>
+<text top="454" left="397" width="82" height="16" font="0">serializable</text>
+<text top="454" left="504" width="40" height="16" font="0">Unity</text>
+<text top="454" left="569" width="44" height="16" font="0">object</text>
+<text top="454" left="638" width="31" height="16" font="0">type</text>
+<text top="454" left="694" width="53" height="16" font="0">derived</text>
+<text top="454" left="773" width="35" height="16" font="0">from</text>
+<text top="482" left="128" width="166" height="15" font="2">UnityEngine.Object</text>
+<text top="481" left="294" width="78" height="16" font="0">. Unlike a</text>
+<text top="482" left="381" width="120" height="15" font="2">MonoBehaviour</text>
+<text top="481" left="501" width="184" height="16" font="0">, it is not attached to a</text>
+<text top="482" left="694" width="92" height="15" font="2">GameObject</text>
+<text top="481" left="786" width="22" height="16" font="0">; a</text>
+<text top="508" left="128" width="190" height="16" font="0">custom class derived from</text>
+<text top="510" left="323" width="148" height="15" font="2">ScriptableObject</text>
+<text top="508" left="476" width="332" height="16" font="0">can instead be saved as an asset in the Project</text>
+<text top="535" left="128" width="680" height="16" font="0">and referenced by scene objects, prefabs, or other assets. Its serialized fields can be edited in the</text>
+<text top="562" left="128" width="680" height="16" font="0">Inspector, which makes it suitable for information that should be created and reviewed in the</text>
+<text top="589" left="128" width="680" height="16" font="0">Unity Editor rather than hard-coded into a scene behaviour. A menu attribute can also expose</text>
+<text top="616" left="128" width="680" height="16" font="0">asset creation through the Project window, allowing multiple separately configured assets to be</text>
+<text top="644" left="128" width="186" height="16" font="0">made from the same <a href="page24.html#24">type.</a></text>
+<text top="640" left="313" width="13" height="12" font="1"><a href="page24.html#24">33</a></text>
+<text top="671" left="154" width="654" height="16" font="0">The main benefit is that an asset can hold shared data independently of the runtime objects</text>
+<text top="698" left="128" width="680" height="16" font="0">that use it. If several instances need the same configuration, each can reference the same as-</text>
+<text top="725" left="128" width="680" height="16" font="0">set instead of storing duplicate copies of those constant values. The asset can also serve as a</text>
+<text top="752" left="128" width="680" height="16" font="0">data source for creating or configuring prefabs. This approach separates content authoring from</text>
+<text top="779" left="128" width="680" height="16" font="0">scene composition: a designer can change an asset’s values in the Inspector without editing the</text>
+<text top="806" left="128" width="680" height="16" font="0">code that interprets them. ScriptableObjects can contain behaviour as well as data, but their</text>
+<text top="833" left="128" width="634" height="16" font="0">most direct and maintainable use is often to describe configuration and reusable <a href="page24.html#24">content.</a></text>
+<text top="830" left="762" width="13" height="12" font="1"><a href="page24.html#24">34</a></text>
+<text top="866" left="143" width="11" height="10" font="4">31</text>
+<text top="868" left="154" width="123" height="14" font="5">Unity Technologies,</text>
+<text top="869" left="284" width="129" height="13" font="6"><i>Animator component</i></text>
+<text top="868" left="413" width="160" height="14" font="5">, Unity 6.3 User Manual,</text>
+<text top="870" left="580" width="228" height="12" font="7"><a href="https://docs.unity.com/en-us/engine/6000.3/manual/animation-section/animation-mecanim/class-animator">https://docs.unity.com/en-us/</a></text>
+<text top="888" left="128" width="559" height="12" font="7"><a href="https://docs.unity.com/en-us/engine/6000.3/manual/animation-section/animation-mecanim/class-animator">engine/6000.3/manual/animation-section/animation-mecanim/class-animator</a></text>
+<text top="886" left="687" width="4" height="14" font="5"><a href="https://docs.unity.com/en-us/engine/6000.3/manual/animation-section/animation-mecanim/class-animator">.</a></text>
+<text top="902" left="143" width="11" height="10" font="4">32</text>
+<text top="905" left="154" width="123" height="14" font="5">Unity Technologies,</text>
+<text top="905" left="284" width="129" height="13" font="6"><i>Animator component</i></text>
+<text top="905" left="413" width="160" height="14" font="5">, Unity 6.3 User Manual,</text>
+<text top="906" left="580" width="228" height="12" font="7"><a href="https://docs.unity.com/en-us/engine/6000.3/manual/animation-section/animation-mecanim/class-animator">https://docs.unity.com/en-us/</a></text>
+<text top="924" left="128" width="559" height="12" font="7"><a href="https://docs.unity.com/en-us/engine/6000.3/manual/animation-section/animation-mecanim/class-animator">engine/6000.3/manual/animation-section/animation-mecanim/class-animator</a></text>
+<text top="923" left="687" width="121" height="14" font="5"><a href="https://docs.unity.com/en-us/engine/6000.3/manual/animation-section/animation-mecanim/class-animator">; </a>Unity Technolo-</text>
+<text top="941" left="128" width="28" height="14" font="5">gies,</text>
+<text top="941" left="162" width="134" height="13" font="6"><i>AnimatorUpdateMode</i></text>
+<text top="941" left="296" width="167" height="14" font="5">, Unity 6.3 Scripting API,</text>
+<text top="942" left="470" width="338" height="12" font="7"><a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorupdatemode">https://docs.unity.com/en-us/engine/6000.3/</a></text>
+<text top="960" left="128" width="369" height="12" font="7"><a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorupdatemode">script-reference/unityengine/animatorupdatemode</a></text>
+<text top="958" left="497" width="4" height="14" font="5"><a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animatorupdatemode">.</a></text>
+<text top="974" left="143" width="11" height="10" font="4">33</text>
+<text top="977" left="154" width="34" height="14" font="5">Unity</text>
+<text top="977" left="203" width="83" height="14" font="5">Technologies,</text>
+<text top="977" left="302" width="101" height="13" font="6"><i>ScriptableObject</i></text>
+<text top="977" left="418" width="27" height="13" font="6"><i>data</i></text>
+<text top="977" left="460" width="35" height="13" font="6"><i>assets</i></text>
+<text top="977" left="495" width="4" height="14" font="5">,</text>
+<text top="977" left="515" width="34" height="14" font="5">Unity</text>
+<text top="977" left="563" width="19" height="14" font="5">6.3</text>
+<text top="977" left="598" width="28" height="14" font="5">User</text>
+<text top="977" left="641" width="49" height="14" font="5">Manual,</text>
+<text top="978" left="706" width="102" height="12" font="7"><a href="https://docs.unity.com/en-us/engine/6000.3/manual/scripting/get-started/fundamental-unity-types/class-scriptable-object">https://docs.</a></text>
+<text top="996" left="128" width="654" height="12" font="7"><a href="https://docs.unity.com/en-us/engine/6000.3/manual/scripting/get-started/fundamental-unity-types/class-scriptable-object">unity.com/en-us/engine/6000.3/manual/scripting/get-started/fundamental-unity-types/</a></text>
+<text top="1014" left="128" width="182" height="12" font="7"><a href="https://docs.unity.com/en-us/engine/6000.3/manual/scripting/get-started/fundamental-unity-types/class-scriptable-object">class-scriptable-object</a></text>
+<text top="1013" left="309" width="4" height="14" font="5"><a href="https://docs.unity.com/en-us/engine/6000.3/manual/scripting/get-started/fundamental-unity-types/class-scriptable-object">.</a></text>
+<text top="1029" left="143" width="11" height="10" font="4">34</text>
+<text top="1031" left="154" width="34" height="14" font="5">Unity</text>
+<text top="1031" left="203" width="83" height="14" font="5">Technologies,</text>
+<text top="1032" left="302" width="101" height="13" font="6"><i>ScriptableObject</i></text>
+<text top="1032" left="418" width="27" height="13" font="6"><i>data</i></text>
+<text top="1032" left="460" width="35" height="13" font="6"><i>assets</i></text>
+<text top="1031" left="495" width="4" height="14" font="5">,</text>
+<text top="1031" left="515" width="34" height="14" font="5">Unity</text>
+<text top="1031" left="563" width="19" height="14" font="5">6.3</text>
+<text top="1031" left="598" width="28" height="14" font="5">User</text>
+<text top="1031" left="641" width="49" height="14" font="5">Manual,</text>
+<text top="1033" left="706" width="102" height="12" font="7"><a href="https://docs.unity.com/en-us/engine/6000.3/manual/scripting/get-started/fundamental-unity-types/class-scriptable-object">https://docs.</a></text>
+<text top="1050" left="128" width="654" height="12" font="7"><a href="https://docs.unity.com/en-us/engine/6000.3/manual/scripting/get-started/fundamental-unity-types/class-scriptable-object">unity.com/en-us/engine/6000.3/manual/scripting/get-started/fundamental-unity-types/</a></text>
+<text top="1068" left="128" width="182" height="12" font="7"><a href="https://docs.unity.com/en-us/engine/6000.3/manual/scripting/get-started/fundamental-unity-types/class-scriptable-object">class-scriptable-object</a></text>
+<text top="1067" left="309" width="142" height="14" font="5"><a href="https://docs.unity.com/en-us/engine/6000.3/manual/scripting/get-started/fundamental-unity-types/class-scriptable-object">; </a>Unity Technologies,</text>
+<text top="1068" left="463" width="267" height="13" font="6"><i>Instantiate prefabs with ScriptableObject</i></text>
+<text top="1067" left="730" width="78" height="14" font="5">, Unity 6.3</text>
+<text top="1085" left="128" width="28" height="14" font="5">User</text>
+<text top="1085" left="174" width="49" height="14" font="5">Manual,</text>
+<text top="1086" left="242" width="566" height="12" font="7"><a href="https://docs.unity.com/en-us/engine/6000.3/manual/scripting/get-started/fundamental-unity-types/scriptable-object/prefabs">https://docs.unity.com/en-us/engine/6000.3/manual/scripting/get-started/</a></text>
+<text top="1104" left="128" width="387" height="12" font="7"><a href="https://docs.unity.com/en-us/engine/6000.3/manual/scripting/get-started/fundamental-unity-types/scriptable-object/prefabs">fundamental-unity-types/scriptable-object/prefabs</a></text>
+<text top="1103" left="514" width="4" height="14" font="5"><a href="https://docs.unity.com/en-us/engine/6000.3/manual/scripting/get-started/fundamental-unity-types/scriptable-object/prefabs">.</a></text>
+<text top="1168" left="790" width="18" height="16" font="0">18</text>
+</page>
+<outline>
+<item page="2">Acknowledgements</item>
+<item page="6">List of Figures</item>
+<item page="7">Introduction</item>
+<outline>
+<item page="7">Project Background</item>
+<item page="8">Motivation</item>
+<item page="9">Project Challenges</item>
+<outline>
+<item page="9">Action recording and replay.</item>
+<item page="9">Reset and state ownership.</item>
+<item page="10">Interaction and resolution rules.</item>
+<item page="10">Puzzle communication and progression.</item>
+<item page="10">Level authoring and validation.</item>
+</outline>
+<item page="10">Project Objectives</item>
+<item page="12">Project Scope</item>
+<outline>
+<item page="12">Gameplay</item>
+<item page="12">Interface and presentation</item>
+</outline>
+<item page="12">Report Structure</item>
+</outline>
+<item page="13">Background</item>
+<outline>
+<item page="13">Time-Loop and Time-Manipulation Games</item>
+<item page="14">Game Concepts and Proposals</item>
+<outline>
+<item page="14">Puzzle Game Design</item>
+<item page="14">Action Recording and Replay</item>
+<item page="15">State Management</item>
+<item page="15">Level Representation and Creation</item>
+<item page="15">Comparison with the Proposed Game</item>
+</outline>
+<item page="16">Technologies</item>
+<outline>
+<item page="16">Unity</item>
+</outline>
+</outline>
+<item page="16">Engine version and lifecycle</item>
+<item page="18">GameObjects and components</item>
+<item page="19">Input actions</item>
+<item page="21">Coroutines</item>
+<item page="22">Animator Controller</item>
+<item page="24">ScriptableObject</item>
+<item page="25">Universal Render Pipeline</item>
+<item page="27">Shader Graph</item>
+<outline>
+<item page="28">GIMP and Spritesheets</item>
+<outline>
+<item page="30">Architecture and Design Patterns</item>
+<outline>
+<item page="30">Architecture</item>
+</outline>
+</outline>
+</outline>
+<item page="30">Component-Based Architecture</item>
+<item page="32">Inheritance Hierarchy</item>
+<outline>
+<item page="33">Design Patterns</item>
+</outline>
+<item page="33">Singleton Pattern</item>
+<item page="34">Observer Pattern</item>
+<item page="35">Memento Pattern</item>
+<item page="36">Finite-State Machine</item>
+<item page="37">Factory Pattern</item>
+<outline>
+<item page="38">Design and Implementation</item>
+<outline>
+<item page="38">Game Overview and Core Gameplay Loop</item>
+<outline>
+<item page="38">ChronoWalk Game Concept</item>
+<item page="38">Puzzle Objective and Level Completion</item>
+<item page="38">Attempts and Loop Progression</item>
+</outline>
+<item page="39">Gameplay Design</item>
+<outline>
+<item page="39">Player Movement and Facing Direction</item>
+<item page="39">Player Actions and Loop Recording</item>
+<item page="41">Cooperation Through Action Replay</item>
+<item page="42">Attempt Termination Conditions</item>
+<item page="42">Loop Reset, Loop Removal, and Level Restart</item>
+<item page="43">Level Completion</item>
+<item page="44">Grid Cells, Coordinates, and Room Bounds</item>
+<item page="44">Tile and Object Placement Rules</item>
+<item page="45">Walls and Movement Blocking</item>
+<item page="45">Levers and Door Control</item>
+<item page="45">Pushable Objects and Object Entry Rules</item>
+<item page="46">Traps and Fillable Holes</item>
+<item page="46">Movement Timing and Animation</item>
+<item page="46">Laser Direction, Beam Blocking, and Hazards</item>
+<item page="47">Defined Elements Without Active Turn Mechanics</item>
+</outline>
+<item page="47">System Design</item>
+<outline>
+<item page="48">Use-Case Diagram</item>
+<item page="49">Class Diagram</item>
+<item page="50">Activity Diagrams</item>
+<item page="55">State-Transition Diagram</item>
+<item page="55">Sequence Diagram</item>
+</outline>
+</outline>
+<item page="56">Implementation Results and Testing</item>
+<outline>
+<item page="56">Game Introduction</item>
+<outline>
+<item page="56">ChronoWalk Game Overview</item>
+<item page="57">Title Screen and Stage Selection</item>
+<item page="58">Playable Scenes and Stage Content</item>
+</outline>
+<item page="58">Gameplay</item>
+<outline>
+<item page="58">Grid-Based Player Actions and Stamina</item>
+<item page="60">Time-Loop Gameplay and Ghost Replay</item>
+<item page="63">Objects, Hazards, and Puzzle Completion</item>
+</outline>
+</outline>
+</outline>
+<item page="63">Boxes</item>
+<item page="65">Lasers</item>
+<item page="66">Levers and Doors</item>
+<item page="66">Exit</item>
+<outline>
+<item page="66">Stage Progression and User Interface</item>
+<outline>
+<item page="66">System</item>
+<outline>
+<item page="66">Stage Initialization and Level Configuration</item>
+<item page="68">Action Resolution During a Stage</item>
+<item page="70">Loop Completion, Room Reset, and Ghost Creation</item>
+<item page="75">Stage Completion and Progression</item>
+</outline>
+<item page="75">Testing and Evaluation</item>
+<outline>
+<item page="75">Unit Testing</item>
+</outline>
+</outline>
+</outline>
+<item page="75">Objectives and test basis</item>
+<item page="75">Execution approach</item>
+<item page="75">Core data and grid test cases</item>
+<item page="76">Room-element and action-resolution test cases</item>
+<item page="77">Stage lifecycle and gameplay test cases</item>
+<item page="78">Coverage and conclusion</item>
+<outline>
+<item page="79">Performance</item>
+<item page="79">Conclusion</item>
+<outline>
+<item page="79">Project Summary</item>
+<item page="80">Limitations</item>
+<item page="80">Objectives</item>
+<outline>
+<item page="80">Achieved Objectives</item>
+<item page="81">Unachieved Objectives</item>
+</outline>
+<item page="81">Future Development</item>
+</outline>
+</outline>
+</outline>
+</pdf2xml>

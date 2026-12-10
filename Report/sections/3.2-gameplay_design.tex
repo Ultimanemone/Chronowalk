@@ -60,7 +60,7 @@ The replay is command-based, where each log stores the ordered action type and d
 \hline
 Player action & The accepted player command is applied first. A successful move is animated to the target cell; a wait or interaction is resolved as a turn action. \\
 \hline
-Ghost replay & Each ghost, in creation order, checks the same turn index and applies the command stored at that position in its own log. \\
+Ghost replay & Ghosts check the same turn index in reverse creation order, beginning with the newest completed loop, and each ghost applies the command stored at that position in its own log. \\
 \hline
 Turn systems and hazards & Registered turn systems are called after all actors. The stage then checks traps and laser beams for the player and living ghosts. \\
 \hline

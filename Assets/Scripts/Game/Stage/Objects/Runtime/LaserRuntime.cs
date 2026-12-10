@@ -7,6 +7,7 @@ namespace ChronowalkGame.Game.Stage.Objects.Runtime
     {
         private Vector2Int beamDirection = Vector2Int.up;
         private LineRenderer beamRenderer;
+        private Vector3 beamStartOffset;
 
         public Vector2Int BeamDirection => beamDirection;
 
@@ -41,10 +42,16 @@ namespace ChronowalkGame.Game.Stage.Objects.Runtime
                 return;
             }
 
-            Vector3 sourcePosition = transform.position;
+            Vector3 sourcePosition = transform.TransformPoint(beamStartOffset);
             int beamLength = grid.GetLaserBeamLength(sourcePosition, beamDirection);
-            Vector3 direction = new Vector3(beamDirection.x, beamDirection.y, 0f);
-            Vector3 beamEnd = sourcePosition + direction * (beamLength + 0.5f);
+            Vector2Int endCell = grid.WorldToCell(sourcePosition) + beamDirection * (beamLength + 1);
+            Vector3 endCellCenter = grid.CellToWorld(endCell);
+            Vector3 beamEnd = sourcePosition;
+            if (beamDirection.x != 0)
+                beamEnd.x = endCellCenter.x - Mathf.Sign(beamDirection.x) * 0.5f;
+            else
+                beamEnd.y = endCellCenter.y - Mathf.Sign(beamDirection.y) * 0.5f;
+
             beamRenderer.positionCount = 2;
             beamRenderer.SetPosition(0, sourcePosition);
             beamRenderer.SetPosition(1, beamEnd);
@@ -54,6 +61,14 @@ namespace ChronowalkGame.Game.Stage.Objects.Runtime
         {
             if (beamRenderer == null)
                 beamRenderer = GetComponentInChildren<LineRenderer>(true);
+
+            if (beamRenderer == null || beamRenderer.positionCount == 0)
+                return;
+
+            Vector3 prefabStartPosition = beamRenderer.GetPosition(0);
+            beamStartOffset = beamRenderer.useWorldSpace
+                ? prefabStartPosition
+                : transform.InverseTransformPoint(beamRenderer.transform.TransformPoint(prefabStartPosition));
         }
     }
 }

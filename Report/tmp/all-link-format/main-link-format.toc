@@ -1,0 +1,108 @@
+\babel@toc {english}{}\relax 
+\contentsline {section}{Acknowledgements}{i}{section*.2}%
+\contentsline {section}{List of Figures}{v}{section*.4}%
+\contentsline {section}{\numberline {1}Introduction}{1}{section.1}%
+\contentsline {subsection}{\numberline {1.1}Project Background}{1}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.2}Motivation}{2}{subsection.1.2}%
+\contentsline {subsection}{\numberline {1.3}Project Challenges}{3}{subsection.1.3}%
+\contentsline {subsubsection}{\numberline {1.3.1}Action recording and replay.}{3}{subsubsection.1.3.1}%
+\contentsline {subsubsection}{\numberline {1.3.2}Reset and state ownership.}{3}{subsubsection.1.3.2}%
+\contentsline {subsubsection}{\numberline {1.3.3}Interaction and resolution rules.}{4}{subsubsection.1.3.3}%
+\contentsline {subsubsection}{\numberline {1.3.4}Puzzle communication and progression.}{4}{subsubsection.1.3.4}%
+\contentsline {subsubsection}{\numberline {1.3.5}Level authoring and validation.}{4}{subsubsection.1.3.5}%
+\contentsline {subsection}{\numberline {1.4}Project Objectives}{4}{subsection.1.4}%
+\contentsline {subsection}{\numberline {1.5}Project Scope}{6}{subsection.1.5}%
+\contentsline {subsubsection}{\numberline {1.5.1}Gameplay}{6}{subsubsection.1.5.1}%
+\contentsline {subsubsection}{\numberline {1.5.2}Interface and presentation}{6}{subsubsection.1.5.2}%
+\contentsline {subsection}{\numberline {1.6}Report Structure}{6}{subsection.1.6}%
+\contentsline {section}{\numberline {2}Background}{7}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Time-Loop and Time-Manipulation Games}{7}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Game Concepts and Proposals}{8}{subsection.2.2}%
+\contentsline {subsubsection}{\numberline {2.2.1}Puzzle Game Design}{8}{subsubsection.2.2.1}%
+\contentsline {subsubsection}{\numberline {2.2.2}Action Recording and Replay}{8}{subsubsection.2.2.2}%
+\contentsline {subsubsection}{\numberline {2.2.3}State Management}{9}{subsubsection.2.2.3}%
+\contentsline {subsubsection}{\numberline {2.2.4}Level Representation and Creation}{9}{subsubsection.2.2.4}%
+\contentsline {subsubsection}{\numberline {2.2.5}Comparison with the Proposed Game}{9}{subsubsection.2.2.5}%
+\contentsline {subsection}{\numberline {2.3}Technologies}{10}{subsection.2.3}%
+\contentsline {subsubsection}{\numberline {2.3.1}Unity}{10}{subsubsection.2.3.1}%
+\contentsline {subsubsubsection}{\numberline {2.3.1.a}Engine version and lifecycle}{10}{subsubsubsection.2.3.1.1}%
+\contentsline {subsubsubsection}{\numberline {2.3.1.b}GameObjects and components}{11}{subsubsubsection.2.3.1.2}%
+\contentsline {subsubsubsection}{\numberline {2.3.1.c}Input actions}{13}{subsubsubsection.2.3.1.3}%
+\contentsline {subsubsubsection}{\numberline {2.3.1.d}Coroutines}{14}{subsubsubsection.2.3.1.4}%
+\contentsline {subsubsubsection}{\numberline {2.3.1.e}Animator Controller}{16}{subsubsubsection.2.3.1.5}%
+\contentsline {subsubsubsection}{\numberline {2.3.1.f}ScriptableObject}{17}{subsubsubsection.2.3.1.6}%
+\contentsline {subsubsubsection}{\numberline {2.3.1.g}Universal Render Pipeline}{18}{subsubsubsection.2.3.1.7}%
+\contentsline {subsubsubsection}{\numberline {2.3.1.h}Shader Graph}{19}{subsubsubsection.2.3.1.8}%
+\contentsline {subsubsection}{\numberline {2.3.2}GIMP and Spritesheets}{20}{subsubsection.2.3.2}%
+\contentsline {subsection}{\numberline {2.4}Architecture and Design Patterns}{22}{subsection.2.4}%
+\contentsline {subsubsection}{\numberline {2.4.1}Architecture}{22}{subsubsection.2.4.1}%
+\contentsline {subsubsubsection}{\numberline {2.4.1.a}Component-Based Architecture}{22}{subsubsubsection.2.4.1.1}%
+\contentsline {subsubsubsection}{\numberline {2.4.1.b}Inheritance Hierarchy}{24}{subsubsubsection.2.4.1.2}%
+\contentsline {subsubsection}{\numberline {2.4.2}Design Patterns}{26}{subsubsection.2.4.2}%
+\contentsline {subsubsubsection}{\numberline {2.4.2.a}Singleton Pattern}{26}{subsubsubsection.2.4.2.1}%
+\contentsline {subsubsubsection}{\numberline {2.4.2.b}Observer Pattern}{27}{subsubsubsection.2.4.2.2}%
+\contentsline {subsubsubsection}{\numberline {2.4.2.c}Memento Pattern}{28}{subsubsubsection.2.4.2.3}%
+\contentsline {subsubsubsection}{\numberline {2.4.2.d}Finite-State Machine}{29}{subsubsubsection.2.4.2.4}%
+\contentsline {subsubsubsection}{\numberline {2.4.2.e}Factory Pattern}{30}{subsubsubsection.2.4.2.5}%
+\contentsline {section}{\numberline {3}Design and Implementation}{30}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Game Overview and Core Gameplay Loop}{30}{subsection.3.1}%
+\contentsline {subsubsection}{\numberline {3.1.1}ChronoWalk Game Concept}{30}{subsubsection.3.1.1}%
+\contentsline {subsubsection}{\numberline {3.1.2}Puzzle Objective and Level Completion}{30}{subsubsection.3.1.2}%
+\contentsline {subsubsection}{\numberline {3.1.3}Attempts and Loop Progression}{31}{subsubsection.3.1.3}%
+\contentsline {subsection}{\numberline {3.2}Gameplay Design}{31}{subsection.3.2}%
+\contentsline {subsubsection}{\numberline {3.2.1}Player Movement and Facing Direction}{31}{subsubsection.3.2.1}%
+\contentsline {subsubsection}{\numberline {3.2.2}Player Actions and Loop Recording}{32}{subsubsection.3.2.2}%
+\contentsline {subsubsection}{\numberline {3.2.3}Cooperation Through Action Replay}{34}{subsubsection.3.2.3}%
+\contentsline {subsubsection}{\numberline {3.2.4}Attempt Termination Conditions}{35}{subsubsection.3.2.4}%
+\contentsline {subsubsection}{\numberline {3.2.5}Loop Reset, Loop Removal, and Level Restart}{35}{subsubsection.3.2.5}%
+\contentsline {subsubsection}{\numberline {3.2.6}Level Completion}{36}{subsubsection.3.2.6}%
+\contentsline {subsubsection}{\numberline {3.2.7}Grid Cells, Coordinates, and Room Bounds}{37}{subsubsection.3.2.7}%
+\contentsline {subsubsection}{\numberline {3.2.8}Tile and Object Placement Rules}{37}{subsubsection.3.2.8}%
+\contentsline {subsubsection}{\numberline {3.2.9}Walls and Movement Blocking}{38}{subsubsection.3.2.9}%
+\contentsline {subsubsection}{\numberline {3.2.10}Levers and Door Control}{38}{subsubsection.3.2.10}%
+\contentsline {subsubsection}{\numberline {3.2.11}Pushable Objects and Object Entry Rules}{38}{subsubsection.3.2.11}%
+\contentsline {subsubsection}{\numberline {3.2.12}Traps and Fillable Holes}{39}{subsubsection.3.2.12}%
+\contentsline {subsubsection}{\numberline {3.2.13}Movement Timing and Animation}{39}{subsubsection.3.2.13}%
+\contentsline {subsubsection}{\numberline {3.2.14}Laser Direction, Beam Blocking, and Hazards}{39}{subsubsection.3.2.14}%
+\contentsline {subsubsection}{\numberline {3.2.15}Defined Elements Without Active Turn Mechanics}{40}{subsubsection.3.2.15}%
+\contentsline {subsection}{\numberline {3.3}System Design}{40}{subsection.3.3}%
+\contentsline {subsubsection}{\numberline {3.3.1}Use-Case Diagram}{41}{subsubsection.3.3.1}%
+\contentsline {subsubsection}{\numberline {3.3.2}Class Diagram}{42}{subsubsection.3.3.2}%
+\contentsline {subsubsection}{\numberline {3.3.3}Activity Diagrams}{43}{subsubsection.3.3.3}%
+\contentsline {subsubsection}{\numberline {3.3.4}State-Transition Diagram}{48}{subsubsection.3.3.4}%
+\contentsline {subsubsection}{\numberline {3.3.5}Sequence Diagram}{48}{subsubsection.3.3.5}%
+\contentsline {section}{\numberline {4}Implementation Results and Testing}{49}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Game Introduction}{49}{subsection.4.1}%
+\contentsline {subsubsection}{\numberline {4.1.1}ChronoWalk Game Overview}{49}{subsubsection.4.1.1}%
+\contentsline {subsubsection}{\numberline {4.1.2}Title Screen and Stage Selection}{50}{subsubsection.4.1.2}%
+\contentsline {subsubsection}{\numberline {4.1.3}Playable Scenes and Stage Content}{51}{subsubsection.4.1.3}%
+\contentsline {subsection}{\numberline {4.2}Gameplay}{51}{subsection.4.2}%
+\contentsline {subsubsection}{\numberline {4.2.1}Grid-Based Player Actions and Stamina}{51}{subsubsection.4.2.1}%
+\contentsline {subsubsection}{\numberline {4.2.2}Time-Loop Gameplay and Ghost Replay}{53}{subsubsection.4.2.2}%
+\contentsline {subsubsection}{\numberline {4.2.3}Objects, Hazards, and Puzzle Completion}{56}{subsubsection.4.2.3}%
+\contentsline {subsubsubsection}{\numberline {4.2.3.a}Boxes}{56}{subsubsubsection.4.2.3.1}%
+\contentsline {subsubsubsection}{\numberline {4.2.3.b}Lasers}{58}{subsubsubsection.4.2.3.2}%
+\contentsline {subsubsubsection}{\numberline {4.2.3.c}Levers and Doors}{59}{subsubsubsection.4.2.3.3}%
+\contentsline {subsubsubsection}{\numberline {4.2.3.d}Exit}{59}{subsubsubsection.4.2.3.4}%
+\contentsline {subsubsection}{\numberline {4.2.4}Stage Progression and User Interface}{59}{subsubsection.4.2.4}%
+\contentsline {subsection}{\numberline {4.3}System}{59}{subsection.4.3}%
+\contentsline {subsubsection}{\numberline {4.3.1}Stage Initialization and Level Configuration}{59}{subsubsection.4.3.1}%
+\contentsline {subsubsection}{\numberline {4.3.2}Action Resolution During a Stage}{61}{subsubsection.4.3.2}%
+\contentsline {subsubsection}{\numberline {4.3.3}Loop Completion, Room Reset, and Ghost Creation}{63}{subsubsection.4.3.3}%
+\contentsline {subsubsection}{\numberline {4.3.4}Stage Completion and Progression}{68}{subsubsection.4.3.4}%
+\contentsline {subsection}{\numberline {4.4}Testing and Evaluation}{68}{subsection.4.4}%
+\contentsline {subsubsection}{\numberline {4.4.1}Unit Testing}{68}{subsubsection.4.4.1}%
+\contentsline {subsubsubsection}{\numberline {4.4.1.a}Objectives and test basis}{68}{subsubsubsection.4.4.1.1}%
+\contentsline {subsubsubsection}{\numberline {4.4.1.b}Execution approach}{68}{subsubsubsection.4.4.1.2}%
+\contentsline {subsubsubsection}{\numberline {4.4.1.c}Core data and grid test cases}{68}{subsubsubsection.4.4.1.3}%
+\contentsline {subsubsubsection}{\numberline {4.4.1.d}Room-element and action-resolution test cases}{69}{subsubsubsection.4.4.1.4}%
+\contentsline {subsubsubsection}{\numberline {4.4.1.e}Stage lifecycle and gameplay test cases}{70}{subsubsubsection.4.4.1.5}%
+\contentsline {subsubsubsection}{\numberline {4.4.1.f}Coverage and conclusion}{71}{subsubsubsection.4.4.1.6}%
+\contentsline {subsubsection}{\numberline {4.4.2}Performance}{72}{subsubsection.4.4.2}%
+\contentsline {section}{\numberline {5}Conclusion}{72}{section.5}%
+\contentsline {subsection}{\numberline {5.1}Project Summary}{72}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}Limitations}{73}{subsection.5.2}%
+\contentsline {subsection}{\numberline {5.3}Objectives}{73}{subsection.5.3}%
+\contentsline {subsubsection}{\numberline {5.3.1}Achieved Objectives}{73}{subsubsection.5.3.1}%
+\contentsline {subsubsection}{\numberline {5.3.2}Unachieved Objectives}{74}{subsubsection.5.3.2}%
+\contentsline {subsection}{\numberline {5.4}Future Development}{74}{subsection.5.4}%

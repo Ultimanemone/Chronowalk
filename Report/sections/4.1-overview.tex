@@ -15,7 +15,7 @@ The title interface is implemented in the \texttt{DemoTitle} scene and provides 
 \label{fig:title-screen}
 \end{figure}
 
-Available stages are listed in the ordered \texttt{MainStageProgression} asset. The current configuration contains five stage entries. When the player selects an entry, \texttt{TitleMenuController} checks that the progression data and stage scene are available, then asks \texttt{GameManager} to load the stage scene with the selected \texttt{LevelData}. The stage manager receives that pending data after the scene loads, so the selection determines which stage configuration is initialized.
+Available stages are listed in the ordered \texttt{MainStageProgression} asset. The current configuration contains ten stage entries. Ten corresponding level-selection buttons are configured in the title scene, with indices 0 to 9 mapped to the ordered progression entries. When the player selects an entry, \texttt{TitleMenuController} checks that the progression data and stage scene are available, then asks \texttt{GameManager} to load the stage scene with the selected \texttt{LevelData}. The stage manager receives that pending data after the scene loads, so the selection determines which stage configuration is initialized.
 
 \begin{figure}[H]
 \centering

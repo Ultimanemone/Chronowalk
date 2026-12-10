@@ -12,12 +12,135 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a8b6b09b76987f346b5996e17350313f, type: 3}
   m_Name: DemoStage5
   m_EditorClassIdentifier: Assembly-CSharp::ChronowalkGame.Game.Stage.LevelData
-  Width: 8
-  Height: 8
-  Stamina: 20
+  Width: 7
+  Height: 1
+  Stamina: 12
   Origin: {x: 0, y: 0, z: 0}
   PlayerStart: {x: 0, y: 0}
   PlayerDirection: 0
-  Placements: []
-  Levers: []
+  Placements:
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 0, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 1, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 2, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 3, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 4, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 6039dd60519bea44d91796c54db4051a, type: 2}
+    Position: {x: 5, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: -1, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 7, y: 0}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 0, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 1, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 2, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 3, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 4, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 5, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 6, y: -1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 0, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 1, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 2, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 3, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 4, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 5, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 9f6a9a01ede24094f87559dcd37e8353, type: 2}
+    Position: {x: 6, y: 1}
+    Direction: 0
+    HasDirection: 1
+    CanBePushed: 1
+  - Definition: {fileID: 11400000, guid: 269f089f683fc0f45b2f4c68a94dee08, type: 2}
+    Position: {x: 4, y: 0}
+    Direction: 0
+    HasDirection: 0
+    CanBePushed: 0
+  - Definition: {fileID: 11400000, guid: 058773f47ec116c42b5200e3641339d2, type: 2}
+    Position: {x: 6, y: 0}
+    Direction: 0
+    HasDirection: 0
+    CanBePushed: 0
+  Levers:
+  - Definition: {fileID: 11400000, guid: d4f1b9e5c0364c68ab3a39390c20a506, type: 2}
+    Position: {x: 2, y: 0}
+    LinkedDoorPosition: {x: 4, y: 0}
   Tutorials: []

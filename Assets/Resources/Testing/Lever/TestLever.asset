@@ -1,0 +1,16 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 75ec5ad19fe44b92a13d099177ec4152, type: 3}
+  m_Name: TestLever
+  m_EditorClassIdentifier: Assembly-CSharp::ChronowalkGame.Game.Stage.Objects.Definitions.LeverDefinition
+  sprite: {fileID: -7341407202210888751, guid: 3a4197c20ff31c64db78fd4517e23950, type: 3}
+  prefab: {fileID: 0}

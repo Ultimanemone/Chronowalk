@@ -298,7 +298,7 @@ namespace ChronowalkGame.Game.Stage
             if (State != StageState.ResolvingTurn)
                 yield break;
 
-            for (int i = 0; i < ghosts.Count; i++)
+            for (int i = ghosts.Count - 1; i >= 0; i--)
             {
                 yield return ghosts[i].ReplayTurn(turnIndex);
                 if (State != StageState.ResolvingTurn)
